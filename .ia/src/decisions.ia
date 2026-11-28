@@ -701,3 +701,19 @@
     rationale "One exact CLI keeps every packed archive reproducible. The 3.10.0 CLI carries every published 3.x base up to 3.4.0 while keeping inventarch/language 3.2.0 unchanged, and its SLSA provenance matches tag v3.10.0 (3429ee56). It supersedes public-cli-3-8-0."
   relationships
     supersedes @decision public-cli-3-8-0
+
+@decision public-method-packet-activation
+  meaning
+    says "Preserve unresolved rule activation in a separately negotiated method packet contract without changing resolved version-1 packets."
+  work
+    title "Negotiate conditional rule references in method packets"
+    status made
+    start "2026-11-20"
+    ended "2026-11-28"
+    owner "InventArch maintainers"
+    source "docs/decisions.md"
+  decision
+    question "How shall the current method packet contract carry rules whose activation is undecided?"
+    decider "Operator"
+    choice "A contract 3 packet requires explicit receiver negotiation on the MCP door or the standalone resolver. It preserves the position condition verbatim and hashes the contract and reference. A default contract-1 request with an undecided rule refuses, rather than returning a false unconditional rule. Do not change the qualified packet/2 or switch transports after a refusal."
+    rationale "A resolved version-1 packet keeps its existing bytes. Retained and current authority are independent of a packet, and an old producer cannot recover conditions it did not carry. The same public 0.9.6 KB carrier on released door 3.10.0 and the standalone resolver agreed on the existing and opted-in packet digests, refusals and replay of each other's task pins. This decision covers source compatibility; tagging a plugin release and activating its default routes have separate standing."
