@@ -22,16 +22,13 @@ export function planTags(root, head, target, requestedTag) {
     const match = tag.match(tagPattern);
     if (!match) throw new Error('Invalid release record ' + tag);
     const [, plugin, version] = match;
-    if (git('tag', '--list', tag) === tag) {
-      if (!requestedTag) continue;
-      if (git('rev-parse', 'refs/tags/' + tag + '^{commit}') !== target) {
-        throw new Error('Existing tag points to another commit: ' + tag);
-      }
-    }
     const record = 'releases/changesets/' + plugin + '-' + version + '.json';
     const origin = git('log', '--first-parent', '--diff-filter=A', '--format=%H', target, '--', record).split('\n');
     if (origin.length !== 1 || !fullSha.test(origin[0])) throw new Error('Cannot identify the recorded release for ' + tag);
     if (!requestedTag && origin[0] !== target) continue;
+    if (git('tag', '--list', tag) === tag && git('rev-parse', 'refs/tags/' + tag + '^{commit}') !== target) {
+      throw new Error('Existing tag points to another commit: ' + tag);
+    }
     if (git('diff', '--name-only', target, head, '--', record)) throw new Error('The recorded changeset has changed');
     const changeset = JSON.parse(git('show', target + ':' + record));
     if (changeset.plugin !== plugin || changeset.version !== version) throw new Error('Release identity differs for ' + tag);

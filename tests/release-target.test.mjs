@@ -37,6 +37,8 @@ test('delayed recovery uses the corrected ancestor and refuses different shipped
   assert.throws(() => planTags(root, later, fixed, tag), /Existing tag/);
   assert.deepEqual(planTags(root, later, released, tag), [tag]);
   assert.equal(git('rev-parse', 'refs/tags/'+tag), released);
+  assert.deepEqual(planTags(root, later, released, ''), [tag], 'retry can finish a release after the tag was created');
+  assert.deepEqual(planTags(root, later, later, ''), [], 'old tags do not become due on unrelated pushes');
 });
 
 test('an exact successful push still needs completed gates and native verification for all three platforms', () => {
