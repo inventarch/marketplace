@@ -123,20 +123,20 @@ function textField(record, originals, section, key) {
   return sourceText(record, originals, section, key, fields[0].value.text);
 }
 
-function assertCanonicalShape(value, type, keys) {
-  assert.ok(value && Object.getPrototypeOf(value)?.constructor === type, 'native representation object shape');
+function assertCanonicalShape(value, prototype, keys) {
+  assert.ok(value && Object.getPrototypeOf(value) === prototype, 'native representation object shape');
   const fields = Reflect.ownKeys(value).filter(key => Object.prototype.propertyIsEnumerable.call(value, key));
   assert.deepEqual(new Set(fields), new Set(keys), 'native representation must retain exactly its canonical fields');
 }
 
 export function extractNativeDraft(draft) {
-  assertCanonicalShape(draft, Object, ['companion', 'sources']);
+  assertCanonicalShape(draft, Object.prototype, ['companion', 'sources']);
   const { sources: inputSources, companion } = draft;
   assert.ok(Array.isArray(inputSources) && companion, 'native representation draft shape');
-  assertCanonicalShape(inputSources, Array, Array.from({ length: inputSources.length }, (_, index) => String(index)));
+  assertCanonicalShape(inputSources, Array.prototype, Array.from({ length: inputSources.length }, (_, index) => String(index)));
   const paths = new Set();
   const authoredSources = inputSources.map(source => {
-    assertCanonicalShape(source, Object, ['path', 'text']);
+    assertCanonicalShape(source, Object.prototype, ['path', 'text']);
     const { path, text } = source;
     assert.ok(typeof path === 'string' && /^\.ia\/src\/[a-z0-9/.-]+\.ia$/.test(path) && !path.split('/').includes('..'), 'native representation path');
     assert.ok(!paths.has(path), 'native representation duplicate source');

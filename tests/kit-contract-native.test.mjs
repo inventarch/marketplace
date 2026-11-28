@@ -277,6 +277,10 @@ test('native: materialization preserves refusal of noncanonical fields and objec
     draft => { Object.setPrototypeOf(draft.sources[0], SourceRecord.prototype); },
     draft => { Object.setPrototypeOf(draft.sources, SourceList.prototype); },
     draft => { Object.setPrototypeOf(draft, null); },
+    draft => { Object.setPrototypeOf(draft.sources[0], Object.create(Object.prototype)); },
+    draft => { Object.setPrototypeOf(draft.sources, Object.create(Array.prototype)); },
+    draft => { Object.setPrototypeOf(draft.sources[0], Object.create(Object.prototype)); },
+    draft => { Object.setPrototypeOf(draft.sources, Object.create(Array.prototype)); },
   ];
   assert.equal(qualifyNativeDraft(renderNativeDraft()).status, 'equivalent');
   for (const change of controls) {
