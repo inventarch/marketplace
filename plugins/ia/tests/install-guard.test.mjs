@@ -6,6 +6,7 @@ import { join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { installedKit, installedKits, installRemedy, installRoute, kitInstallMatches, kitInstallation, publicKitsPackage, requireKitInstalled, shadowingRows } from '../scripts/lib/kit.mjs';
+import { unlockedBoundKits } from '../scripts/bootstrap.mjs';
 import { envFor, fakeCli, makeKit, makeRepo, recordSources, run, sandbox } from './helpers/fixtures.mjs';
 
 // Which kits a repository's own lock installs: presence is one question, identity another.
@@ -15,6 +16,33 @@ const base = { id: 'inventarch/language', version: '3.2.0', archive: 'b'.repeat(
 const carrier = kits => ({ kind: 'package', name: '@inventarch/public-kits', version: '1.0.0', integrity: 'sha512-' + 'E'.repeat(86) + '==', kits });
 const repoWith = (t, lock) => makeRepo(join(sandbox(t, 'ia-install-guard-'), 'repo'), lock === undefined ? {} : { lock });
 const codeOf = action => { try { action(); } catch (error) { return error.code ?? `other:${error.message}`; } return undefined; };
+
+const hosted = { kind: 'hosted', hosted: true, id: KIT, version: '0.9.0', archive: ARCHIVE, manifest: OTHER };
+
+test('hosted coordinates route to the service without admitting a local method', t => {
+  const repo = repoWith(t, { packages: [base], entries: [hosted] });
+  assert.equal(kitInstallation(repo, KIT), null);
+  assert.equal(kitInstallMatches(repo, hosted), false);
+  assert.throws(() => requireKitInstalled(repo, { id: KIT }), e =>
+    e.code === 'IA-CORE-KIT-HOSTED' && e.kit === KIT && e.message.includes(hosted.version));
+});
+
+test('a hosted binding refuses a local copy even when its version and archive match', t => {
+  const repo = repoWith(t, { packages: [base, { id: KIT, version: hosted.version, archive: ARCHIVE }], entries: [hosted] });
+  assert.equal(codeOf(() => requireKitInstalled(repo, { id: KIT })), 'IA-CORE-KIT-HOSTED');
+});
+
+test('ambiguous hosted coordinates cannot authorize local execution', t => {
+  const repo = repoWith(t, { packages: [base], entries: [hosted, { ...hosted, archive: OTHER }] });
+  assert.equal(codeOf(() => requireKitInstalled(repo, { id: KIT })), 'IA-CORE-LOCK-MALFORMED');
+});
+
+test('a malformed hosted coordinate cannot authorize local execution', t => {
+  for (const invalid of [{ archive: 'x' }, { manifest: '0' }, { version: '^0.9.0' }, { hosted: false }, { location: 'local' }]) {
+    const repo = repoWith(t, { packages: [base, { id: KIT, version: hosted.version, archive: ARCHIVE }], entries: [{ ...hosted, ...invalid }] });
+    assert.equal(codeOf(() => requireKitInstalled(repo, { id: KIT })), 'IA-CORE-LOCK-MALFORMED');
+  }
+});
 
 test('a packages row installs', t => {
   const repo = repoWith(t, { packages: [base, { id: KIT, version: '0.9.0', archive: ARCHIVE }] });
@@ -175,6 +203,31 @@ const recording = f => {
   return { NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`, IA_TEST_SPAWN_LOG: f.spawnLog };
 };
 const NO_CLI = f => ({ IA_CLI_PATH: join(f.dir, 'no-such-cli', 'main.js'), ...recording(f) });
+
+test('uncarried hosted bindings route resolve and explicit or implicit checks to the service', t => {
+  const f = fixture(t);
+  const pin = { ...hosted, id: 'vendor/remote-kit' };
+  f.setLock({ packages: [base], entries: [pin] });
+  const binding = { kit: pin.id, capability: 'remote-method' };
+  writeFileSync(join(f.repo, '.ia', 'bindings.json'), JSON.stringify({ format: 1, bindings: { 'work.task': binding } }));
+  for (const result of [f.resolve(), f.check(['--kit', pin.id]), f.check()]) {
+    assert.equal(result.status, 1);
+    assert.equal(result.json.error.code, 'IA-CORE-KIT-HOSTED');
+    assert.equal(result.json.error.kit, pin.id);
+  }
+  assert.deepEqual(unlockedBoundKits(f.repo, { bindings: { 'work.task': binding } }), []);
+  assert.equal(f.spawned(), '');
+});
+
+test('a hosted binding does not prevent a local bound kit from providing its own check', t => {
+  const f = fixture(t, { lock: packagesLock() });
+  const pin = { ...hosted, id: 'vendor/remote-kit' };
+  f.setLock({ ...packagesLock()(f.kit), entries: [pin] });
+  const rows = { 'work.task': { kit: f.kit.id, capability: f.kit.capability }, 'delivery.change': { kit: pin.id, capability: 'remote-method' } };
+  writeFileSync(join(f.repo, '.ia', 'bindings.json'), JSON.stringify({ format: 1, bindings: rows }));
+  const result = f.check();
+  assert.equal(result.status, 0, JSON.stringify(result.json));
+});
 
 test('the child-process recorder logs a spawn the script makes', t => {
   const f = fixture(t, { lock: unrelatedLock });
