@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "c0fea75f2d663ba24b89e51e3ac7d99f31d8d4087de77a6ef3968bb80f990d8d"
+      "sha256": "0a5c3e93fbe2e245f6949a113893f5cac8bbaa92258a5c76c46951f04b9315a1"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1033,7 +1033,7 @@
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
-      "sha256": "a952ef08f3ca8e20b11a92d52318445eb8238fcf45706ab1d88021389e7426c6"
+      "sha256": "cc80ebe045a08753687e4f96594f9dac47fc311059c0921cec6d8f57e4ffeef7"
     },
     {
       "path": "plugins/ia/scripts/ceiling.mjs",
@@ -1041,7 +1041,7 @@
     },
     {
       "path": "plugins/ia/scripts/check.mjs",
-      "sha256": "605a17ad3ff84dfe3582c31e3ffe0f0640a8906b69f4abd2de6d0e24b2f95c80"
+      "sha256": "4c41b71efcfdd32e7a77cd0bc3c63e23f1d7d0d7c29857c92a95afa3fb7d2067"
     },
     {
       "path": "plugins/ia/scripts/delegate.mjs",
@@ -1149,7 +1149,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/kit.mjs",
-      "sha256": "9d562fd4ba306b2b88cd3f265d9c0a5844529857d923e3ba977b8dbcd75b64e4"
+      "sha256": "b7b6afa98f655ecdc80a9bc4df4e9b3e2375a321471f10ca31db2417e1d6a411"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1185,7 +1185,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/packet.mjs",
-      "sha256": "2cc774db92e82c2a1871d99faf9be90fa45f1babd17f0bcecf220afb4aa6d13c"
+      "sha256": "85db91420c9a4c8b2e53dbff5629cf6e3e7a63d73e30fc51da182e537ef29aff"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",
@@ -1217,7 +1217,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workspace.mjs",
-      "sha256": "4aab33991e8b7e136e87250d0b91f925d06e8b02e67860871b0cf2a13f3bd68c"
+      "sha256": "4035685afac180ca968a0aa3f2cbdfe241d7ae0b7b119c382ee0f5f465090544"
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
@@ -1237,7 +1237,7 @@
     },
     {
       "path": "plugins/ia/scripts/resolve.mjs",
-      "sha256": "3abbd656bf1cee6e80ced3e1d11c1a8dfebe5f02aec3c8f56d0d6decd338091f"
+      "sha256": "5621c0f5b762e7a59e8f5f715a41df30193bb86e7523e4653bb967ec94c5262b"
     },
     {
       "path": "plugins/ia/scripts/upkeep.mjs",

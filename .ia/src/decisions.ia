@@ -34,7 +34,7 @@
 
 @decision public-kit-naming
   meaning
-    says "Every kit: folder ia-<n>, kit id inventarch/ia-<n>-kit, main system ia-<n>, workspace ia-<n>-kit, distribution ia-<n>-distribution, steward ia-<n>-steward; a kit with several systems names the extra ones ia-<n>-<part>. Public or private is shown by the repository that holds a kit, never by its name."
+    says "Every kit uses folder ia-<n>, kit id inventarch/ia-<n>-kit, workspace ia-<n>-kit and distribution ia-<n>-distribution. The default main system is ia-<n>, its steward is ia-<n>-steward and additional systems use ia-<n>-<part>. The existing public base kit assignments are ia-approval (approval-system), ia-design-base (design-base-system), ia-product-base (product-base-system), ia-repo (repo-system) and ia-slack-base (slack-system). Each of these five systems declares <system>-steward and <system>-stewardship under public-system-steward-hygiene. Their kit and system identities were established by public-base-kits-approval-and-repo and public-base-kits-slack-design-product. The repository determines public or private custody."
   work
     title "Name every kit ia-<name>"
     status made
@@ -45,7 +45,7 @@
   decision
     question "How are kits named?"
     decider "Operator"
-    choice "Every kit: folder ia-<n>, kit id inventarch/ia-<n>-kit, main system ia-<n>, workspace ia-<n>-kit, distribution ia-<n>-distribution, steward ia-<n>-steward; a kit with several systems names the extra ones ia-<n>-<part>. Public or private is shown by the repository that holds a kit, never by its name."
+    choice "Every kit uses folder ia-<n>, kit id inventarch/ia-<n>-kit, workspace ia-<n>-kit and distribution ia-<n>-distribution. The default main system is ia-<n>, its steward is ia-<n>-steward and additional systems use ia-<n>-<part>. The existing public base kit assignments are ia-approval (approval-system), ia-design-base (design-base-system), ia-product-base (product-base-system), ia-repo (repo-system) and ia-slack-base (slack-system). Each of these five systems declares <system>-steward and <system>-stewardship under public-system-steward-hygiene. Their kit and system identities were established by public-base-kits-approval-and-repo and public-base-kits-slack-design-product. The repository determines public or private custody."
     rationale "One pattern makes a kit's records predictable from its name, and moving a kit between repositories never renames it."
 
 @decision public-default-kits
@@ -402,7 +402,7 @@
 
 @decision public-release-notes
   meaning
-    says "A pull request that changes a plugin's shipped files adds a release note, releases/pending/<id>.json (format inventarch-marketplace.release-note.v1: bump patch, minor, major or none, a title, a summary and the plugins it names), with node tools/release.mjs note, and never bumps the plugin by hand; consistency --base refuses a shipped change unless the plugin's version rose or a note new or changed since the base names it, and release.mjs check, a gate, refuses a malformed note. The release pull request workflow, started only by an operator's dispatch from main, runs release.mjs version --write (the highest bump among each plugin's notes; both manifests, sources.lock.json pluginVersion and the CHANGELOG entry; releases/changesets/<plugin>-<version>.json; the consumed notes removed) and selection.py --write with GITHUB_TOKEN and no dependency install, force-pushes release/next, opens its pull request as a draft or updates the existing pull request without changing its readiness, and dispatches Gates on it. Merging it with a merge commit starts the release workflow, which waits for Gates on that main commit and then creates the <plugin>-v<version> tag and GitHub release. Kit releases keep their own two-commit flow, and publishing @inventarch/public-kits stays its own dispatch."
+    says "A pull request that changes a plugin's shipped files adds a release note, releases/pending/<id>.json (format inventarch-marketplace.release-note.v1: bump patch, minor, major or none, a title, a summary and the plugins it names), with node tools/release.mjs note, and never bumps the plugin by hand; consistency --base refuses a shipped change unless the plugin's version rose or a note new or changed since the base names it, and release.mjs check, a gate, refuses a malformed note. The release pull request workflow, started only by an operator's dispatch from main, runs release.mjs version --write (the highest bump among each plugin's notes; both manifests, sources.lock.json pluginVersion and the CHANGELOG entry; releases/changesets/<plugin>-<version>.json; the consumed notes removed) and selection.py --write with GITHUB_TOKEN and no dependency install, force-pushes release/next, opens its pull request as a draft or updates the existing pull request without changing its readiness, and dispatches Gates on it. Merging it with a merge commit starts the release workflow, which waits for Gates on that main commit and then creates the <plugin>-v<version> tag and GitHub release. Kit releases keep their own two-commit flow, and publishing @inventarch/public-kits stays its own dispatch. An operator may recover a delayed tag at a main first-parent commit whose selected shipping files and recorded changeset match the original release and whose push passed Gates and Native verified on Ubuntu, macOS and Windows. An existing tag keeps its target."
   work
     title "Release plugins from pending notes through an operator-started release pull request"
     status made
@@ -413,7 +413,7 @@
   decision
     question "How does a change to a plugin reach a released version, and who starts a release?"
     decider "Operator"
-    choice "A pull request that changes a plugin's shipped files adds a release note, releases/pending/<id>.json (format inventarch-marketplace.release-note.v1: bump patch, minor, major or none, a title, a summary and the plugins it names), with node tools/release.mjs note, and never bumps the plugin by hand; consistency --base refuses a shipped change unless the plugin's version rose or a note new or changed since the base names it, and release.mjs check, a gate, refuses a malformed note. The release pull request workflow, started only by an operator's dispatch from main, runs release.mjs version --write (the highest bump among each plugin's notes; both manifests, sources.lock.json pluginVersion and the CHANGELOG entry; releases/changesets/<plugin>-<version>.json; the consumed notes removed) and selection.py --write with GITHUB_TOKEN and no dependency install, force-pushes release/next, opens its pull request as a draft or updates the existing pull request without changing its readiness, and dispatches Gates on it. Merging it with a merge commit starts the release workflow, which waits for Gates on that main commit and then creates the <plugin>-v<version> tag and GitHub release. Kit releases keep their own two-commit flow, and publishing @inventarch/public-kits stays its own dispatch."
+    choice "A pull request that changes a plugin's shipped files adds a release note, releases/pending/<id>.json (format inventarch-marketplace.release-note.v1: bump patch, minor, major or none, a title, a summary and the plugins it names), with node tools/release.mjs note, and never bumps the plugin by hand; consistency --base refuses a shipped change unless the plugin's version rose or a note new or changed since the base names it, and release.mjs check, a gate, refuses a malformed note. The release pull request workflow, started only by an operator's dispatch from main, runs release.mjs version --write (the highest bump among each plugin's notes; both manifests, sources.lock.json pluginVersion and the CHANGELOG entry; releases/changesets/<plugin>-<version>.json; the consumed notes removed) and selection.py --write with GITHUB_TOKEN and no dependency install, force-pushes release/next, opens its pull request as a draft or updates the existing pull request without changing its readiness, and dispatches Gates on it. Merging it with a merge commit starts the release workflow, which waits for Gates on that main commit and then creates the <plugin>-v<version> tag and GitHub release. Kit releases keep their own two-commit flow, and publishing @inventarch/public-kits stays its own dispatch. An operator may recover a delayed tag at a main first-parent commit whose selected shipping files and recorded changeset match the original release and whose push passed Gates and Native verified on Ubuntu, macOS and Windows. An existing tag keeps its target."
     rationale "The operator asked for the public repository to release the way inventarch/ia does, with changesets (2026-11-01). Bumping in every pull request made parallel pull requests collide on the version and let a merged change ship unreleased when its bump was forgotten, as the upkeep spike did; a note per change and one release pull request remove both. The release starts only on dispatch, as the inventarch/ia ruling on release automation chose, and the push to release/next and the release pull request stay on the workflow's own token until the dedicated release credential of issue 3 lands. A note pending at the base does not count for a later change, so every shipped change is described by the pull request that made it."
 
 @decision public-main-rulesets
@@ -701,3 +701,19 @@
     rationale "One exact CLI keeps every packed archive reproducible. The 3.10.0 CLI carries every published 3.x base up to 3.4.0 while keeping inventarch/language 3.2.0 unchanged, and its SLSA provenance matches tag v3.10.0 (3429ee56). It supersedes public-cli-3-8-0."
   relationships
     supersedes @decision public-cli-3-8-0
+
+@decision public-method-packet-activation
+  meaning
+    says "Preserve unresolved rule activation in a separately negotiated method packet contract without changing resolved version-1 packets."
+  work
+    title "Negotiate conditional rule references in method packets"
+    status made
+    start "2026-11-20"
+    ended "2026-11-28"
+    owner "InventArch maintainers"
+    source "docs/decisions.md"
+  decision
+    question "How shall the current method packet contract carry rules whose activation is undecided?"
+    decider "Operator"
+    choice "A contract 3 packet requires explicit receiver negotiation on the MCP door or the standalone resolver. It preserves the position condition verbatim and hashes the contract and reference. A default contract-1 request with an undecided rule refuses, rather than returning a false unconditional rule. Do not change the qualified packet/2 or switch transports after a refusal."
+    rationale "A resolved version-1 packet keeps its existing bytes. Retained and current authority are independent of a packet, and an old producer cannot recover conditions it did not carry. The same public 0.9.6 KB carrier on released door 3.10.0 and the standalone resolver agreed on the existing and opted-in packet digests, refusals and replay of each other's task pins. This decision covers source compatibility; tagging a plugin release and activating its default routes have separate standing."
