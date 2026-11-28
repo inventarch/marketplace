@@ -1,10 +1,10 @@
 # 🧩 IA marketplace · the public InventArch plugin catalogue
 
-[![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![ia plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Finventarch%2Fmarketplace%2Fmain%2Fplugins%2Fia%2F.claude-plugin%2Fplugin.json&query=%24.version&label=ia%20plugin)](plugins/ia/CHANGELOG.md) [![IA CLI](https://img.shields.io/badge/%40inventarch%2Fcli-3.8.0-blue)](sources.lock.json) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE) [![Node](https://img.shields.io/badge/node-22.x-brightgreen)](package.json) [![Hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%C2%B7%20Codex-8a63d2)](docs/hosts.md)
+[![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![ia plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Finventarch%2Fmarketplace%2Fmain%2Fplugins%2Fia%2F.claude-plugin%2Fplugin.json&query=%24.version&label=ia%20plugin)](plugins/ia/CHANGELOG.md) [![IA CLI](https://img.shields.io/badge/%40inventarch%2Fcli-3.10.0-blue)](sources.lock.json) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE) [![Node](https://img.shields.io/badge/node-22.x-brightgreen)](package.json) [![Hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%C2%B7%20Codex-8a63d2)](docs/hosts.md)
 
 > The **IA marketplace** is the plugin catalogue `inventarch` for Claude Code and Codex. It ships one plugin, **`ia`**, which gives a coding agent three lanes: Work, Knowledge and Delivery. Each lane delivers the method a repository binds as one packet the agent follows, instead of a prompt it improvises.
 >
-> This is the **public catalogue**: the `ia` plugin, the three public method kits it carries as lane defaults, and the five public base vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). It is licensed under Apache-2.0 and needs no account. More kits are available with an InventArch account, and they install into your IA home, never into this repository.
+> This is the **public catalogue**: the `ia` plugin, the three public method kits it carries as lane defaults, and the five public base vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). It is licensed under Apache-2.0 and needs no account. Under the target hosted-kit custody model, their required **systems** (vocabulary) and **routing specifications** ("when to call it" and expected inputs/outputs) pin locally, while proprietary kit methodology stays on the InventArch API and does not enter this repository. This boundary is not proof of hosted availability.
 
 ## Why the ia plugin
 
@@ -52,11 +52,13 @@ Google Antigravity (Antigravity 2.0, Antigravity IDE and `agy`):
 Gemini CLI (`@google/gemini-cli`):
 
 ```sh
-gemini extensions install https://github.com/inventarch/marketplace --path hosts/gemini/ia
-# or from a local checkout: gemini extensions link ./hosts/gemini/ia
+# From a local checkout of inventarch/marketplace:
+gemini extensions install ./hosts/gemini/ia
+# or link in place for updates from git pull:
+gemini extensions link ./hosts/gemini/ia
 ```
 
-Installing the plugin also gives Claude Code, Google Antigravity and Gemini CLI the IA door: the plugin's launcher (`scripts/door.mjs`, run with `node`) starts `npx -y @inventarch/mcp-door@3.8.0`, never through a shell (on Windows it runs npm's `npx-cli.js` with `node`), so the first session in a new environment needs network access to fetch it once.
+Installing the plugin also gives Claude Code, Google Antigravity and Gemini CLI the IA door: the plugin's launcher (`scripts/door.mjs`, run with `node`) starts `npx -y @inventarch/mcp-door@3.10.0`, never through a shell (on Windows it runs npm's `npx-cli.js` with `node`), so the first session in a new environment needs network access to fetch it once.
 
 ### 2. Set up a repository
 
@@ -108,9 +110,23 @@ The core carries eight public kits: three lane defaults and five public base voc
 
 Each lane's entry capability is a whole procedure: a request with no specific activity gets all four phases, and `--phase` selects one.
 
-More kits (meetings, governed work, organisation-wide knowledge custody, workspace and system design, and others) are available with an InventArch account. They are served by the InventArch API and installed into your IA home, never into this repository.
-
 All eight carried kits are also published together as the npm package [`@inventarch/public-kits`](packages/public-kits/README.md), for a door or workspace that has no plugin; [docs/public-kits-package.md](docs/public-kits-package.md) describes it.
+
+### Systems, kits and where contributions belong
+
+InventArch separates **vocabulary**, **routing** and **methodology** across distinct layers and repositories (decision `public-systems-and-kits-custody`):
+
+1. **Systems (`@system` and `@schema`s) — locally authored or adopted at exact pins.** A system defines vocabulary: what each word represents, its required fields, its permitted relationships and how that word lowers into validation or code execution in the open Engine ([`inventarch/ia`](https://github.com/inventarch/ia)) or hooks into your own application code. Locally authored systems need no external pin. Adopted systems are pinned by exact version or revision and applicable digests; with their required inputs and a compatible verifier present, validation can run offline. The floor reserves its words. For other registrations, the unique highest authority band wins, lower bands may be shadowed, and highest-band ties block the word. Pins fix inputs, not word meaning across accounts. See [L21–L22](https://github.com/inventarch/ia/blob/45ede1e13fad4f0debbe0507548150b56c65466d/packages/language/SPEC.md#L71-L73).
+2. **Kit routing specifications — lightweight local contract.** Under the target custody model, a version-pinned routing specification ("use this kit when …", expected inputs and outputs) lets a local harness agent decide when and how to call the hosted service without seeing its internal playbooks (complemented by optional KB-driven intent routing on the hosted side).
+3. **Kit bodies — public starter kits vs. hosted proprietary kits.**
+   - **Public starter and base kits (this repository):** Impart foundational capability and offline verifiers onto public vocabulary so anyone can run a complete baseline locally and experience the intended mission of the words.
+   - **Proprietary advanced kits (InventArch API):** Build on public and extra systems for multi-stage architecture, studio scaffolding, governed delivery and cross-system orchestration. Proprietary kit bodies execute strictly on the InventArch API and isolated execution pods; they are never vendored into repositories or downloaded as kit bodies.
+
+| You want to contribute or build | Where it belongs |
+|---|---|
+| How declared words lower into language validation, mandates, projections, MCP door tools or Engine execution | [`inventarch/ia`](https://github.com/inventarch/ia) (Framework & Engine) |
+| A shared public system and a foundational starter kit built on the open Engine (or an improvement to the `ia` host plugin) | `inventarch/marketplace` (this repository — submit any needed Engine lowering change to `inventarch/ia` alongside your proposed system and starter kit here) |
+| Code that wires IA words to your own backend API, custom MCP server or user authentication, or a proprietary domain kit | Your own repository or private catalogue — never in `inventarch/marketplace` |
 
 ### Kit names
 
@@ -168,13 +184,13 @@ A repository can carry its own way in, so that a clone works the same for everyo
    - Claude Code, `.mcp.json`:
 
      ```json
-     { "mcpServers": { "ia": { "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.8.0"] } } }
+     { "mcpServers": { "ia": { "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.10.0"] } } }
      ```
 
      On native Windows, Claude Code cannot start `npx` (a `.cmd` shim) directly; a repository whose people work there commits the `cmd /c` form instead:
 
      ```json
-     { "mcpServers": { "ia": { "command": "cmd", "args": ["/c", "npx", "-y", "@inventarch/mcp-door@3.8.0"] } } }
+     { "mcpServers": { "ia": { "command": "cmd", "args": ["/c", "npx", "-y", "@inventarch/mcp-door@3.10.0"] } } }
      ```
 
      With this plugin installed you need neither: its own door entry runs `node` on its launcher, which starts npx without a shell on Windows too.
@@ -184,22 +200,22 @@ A repository can carry its own way in, so that a clone works the same for everyo
      ```toml
      [mcp_servers.ia]
      command = "npx"
-     args = ["-y", "@inventarch/mcp-door@3.8.0"]
+     args = ["-y", "@inventarch/mcp-door@3.10.0"]
      ```
 
-     On Windows, use `command = "cmd"` and `args = ["/c", "npx", "-y", "@inventarch/mcp-door@3.8.0"]`.
+     On Windows, use `command = "cmd"` and `args = ["/c", "npx", "-y", "@inventarch/mcp-door@3.10.0"]`.
 
    - GitHub Copilot in VS Code, `.vscode/mcp.json`:
 
      ```json
-     { "servers": { "ia": { "type": "stdio", "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.8.0"] } } }
+     { "servers": { "ia": { "type": "stdio", "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.10.0"] } } }
      ```
 
      For the Copilot coding agent, add the same server under the repository's Copilot MCP configuration on GitHub. Copilot has no plugin and no hooks, so the door and the instruction block are its only way in: the lanes' names in the block are what it calls through the door.
 
 `ia init` and `ia host` (IA CLI) write these pieces for you once the framework release that commits them ships; until then, copy them by hand. With this plugin installed, Claude Code already has the door (the plugin ships it as its MCP server `ia`, whose tools are `mcp__plugin_ia_ia__<tool>`); a committed `.mcp.json` entry then adds a second copy under `mcp__ia__<tool>`, which is harmless, and is still what a teammate without the plugin, or another host, uses. The door finds the kits in `<IA home>/kits`; the plugin's own door also finds the kits it bundles.
 
-The 3.8.0 door serves `ia_session`, `ia_catalogue` and `ia_method`, and this plugin's lanes use only them (a door older than 3.5.0 does not serve them, so a committed entry should pin 3.5.0 or later).
+The 3.10.0 door serves `ia_session`, `ia_catalogue` and `ia_method`, and this plugin's lanes use only them (a door older than 3.5.0 does not serve them, so a committed entry should pin 3.5.0 or later).
 
 ---
 
@@ -211,7 +227,7 @@ Everything user-facing starts with `ia`: the plugin `ia`; its skills `ia:work`, 
 
 ### An InventArch account
 
-The core bundles the InventArch account connector, an MCP server named `inventarch` (`https://api.inventarch.dev/mcp`) with the public Claude Code OAuth client already filled in, so there is nothing to add by hand. Sign in once through `/mcp` (or `claude mcp login inventarch`); the host runs the OAuth sign-in and keeps the token, and the plugin ships no secret and stores no token. Then run `ia:init`: with the connector's tools available it lists the kits your account offers, downloads each one through a short-lived signed URL, checks the archive's SHA-256, installs it into your IA home and binds it as the kit recommends, previewing each write until you agree. At the start of a session the core points at the sign-in, once, in one line, never blocking and with no network call; it reads none of the host's credentials, so after you sign in it still shows once per session: ignore it, or turn it off. To stop the pointer, set `"accountOffer": false` in `~/.ia/config.json` or `IA_NO_ACCOUNT_OFFER=1`; it never appears when `CI` is set.
+The core bundles the InventArch account connector, an MCP server named `inventarch` (`https://api.inventarch.dev/mcp`) with the public Claude Code OAuth client already filled in, so there is nothing to add by hand. Sign in once through `/mcp` (or `claude mcp login inventarch`); the host runs the OAuth sign-in and keeps the token, and the plugin ships no secret and stores no token. The target custody model (decision `public-systems-and-kits-custody`) pins required **systems** and a **routing specification** locally and keeps proprietary methods in remote service custody. *(Transition tracked in [IA-KB #285](https://github.com/inventarch/ia-kb/issues/285): `ia:init` in `plugins/ia` 1.x still uses the `public-account-connector` flow—calling `kit_offerings` and `kit_download` over a short-lived signed URL, verifying SHA-256, installing into `<IA home>/kits` and binding recommended keys after preview.)* At the start of a session the core points at the sign-in, once, in one line, never blocking and with no network call; it reads none of the host's credentials, so after you sign in it still shows once per session: ignore it, or turn it off. To stop the pointer, set `"accountOffer": false` in `~/.ia/config.json` or `IA_NO_ACCOUNT_OFFER=1`; it never appears when `CI` is set.
 
 ### Governed repositories
 
@@ -227,7 +243,7 @@ Only trusted kits run code, through `handlers.json`, `onwrite.json` or `checks.j
 
 ### Delegating to another model
 
-`/ia:delegate` hands one resolved step to `codex exec`, `claude -p` or `gemini --approval-mode plan -p`, with the IA door and the packet, one level deep and with a timeout. It is off until you set `"delegation": true` in `~/.ia/config.json`, and it runs nothing until you confirm the command it shows.
+`/ia:delegate` hands one resolved step to `codex exec`, `claude -p` or `gemini --approval-mode plan --policy <policy.toml> --allowed-mcp-server-names ia -p`, with the IA door and the packet, one level deep and with a timeout. It is off until you set `"delegation": true` in `~/.ia/config.json`, and it runs nothing until you confirm the command it shows.
 
 ### Where workspaces live
 
@@ -254,7 +270,7 @@ A pull request that changes a file the plugin ships adds a release note (`node t
 
 ## ✅ Contributing and verification
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [docs/decisions.md](docs/decisions.md) and [docs/adding-plugins.md](docs/adding-plugins.md) first. Open work is in the [GitHub issues](https://github.com/inventarch/marketplace/issues). You need Python 3.11+ and Node 22.22.x. Run `npm ci` at the root once in each checkout: it installs lefthook, Biome and the pinned `@inventarch/cli` 3.8.0, and lefthook installs this repository's Git hooks. `npm run kits:install` then installs the three kits this repository's own lanes run (see CONTRIBUTING.md). CI runs the same gates on every pull request into `main` (`.github/workflows/gates.yml`):
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [docs/decisions.md](docs/decisions.md) and [docs/adding-plugins.md](docs/adding-plugins.md) first. Open work is in the [GitHub issues](https://github.com/inventarch/marketplace/issues). You need Python 3.11+ and Node 22.22.x. Run `npm ci` at the root once in each checkout: it installs lefthook, Biome and the pinned `@inventarch/cli` 3.10.0, and lefthook installs this repository's Git hooks. `npm run kits:install` then installs the three kits this repository's own lanes run (see CONTRIBUTING.md). CI runs the same gates on every pull request into `main` (`.github/workflows/gates.yml`):
 
 | Command | What it checks |
 | --- | --- |

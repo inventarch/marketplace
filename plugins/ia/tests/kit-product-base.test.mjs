@@ -398,8 +398,8 @@ test('REQ-PRODUCT-BASE-03 success: consented relationships to spec, decision, pl
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
-  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
+  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system approval-system, @system product-base-system]'));
 
@@ -726,7 +726,7 @@ test('REQ-PRODUCT-BASE-05 success: check.mjs runs product-check-validate and che
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system product-base-system]'));
 
@@ -777,7 +777,7 @@ test('REQ-PRODUCT-BASE-05 failure: check.mjs exits 3 when check-prds detects vio
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system product-base-system]'));
 
@@ -909,8 +909,8 @@ test('REQ-PRODUCT-BASE-06: check-prds refuses forged/zero-signature approvals, e
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
-  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-product-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
+  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   const wsText = readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system approval-system, @system product-base-system]');
   writeFileSync(wsFile, wsText);
@@ -1115,4 +1115,29 @@ test('REQ-PRODUCT-BASE-07: sequential quorum-2 current-revision seals pass as in
   assert.equal(stale.status, 3, stale.output);
   assert.equal(pair.sealPasses(), false);
   assert.ok(stale.findings.some(f => f.code === 'PRD_UNSEALED'), stale.output);
+});
+
+test('REQ-PRODUCT-BASE-07 failure: a current-revision seal counts for nothing when no revision is accepted', () => {
+  // An empty set of accepted revisions (no revision could be captured) accepts no current-revision seal, as in check-seal
+  const { key } = generateSigningKey();
+  const prdDigest = '8'.repeat(64);
+  const ruleDigest = '7'.repeat(64);
+  const rule = synApprovalRule('current-prd-rule', ['prd'], 1, ruleDigest);
+  rule.sections[0].fields.push({ key: 'staleness', value: strVal('current-revision') });
+  const prd = synPrd('current-prd', { status: 'active', digest: prdDigest, requirements: ['CUR-01: Seal the current revision'] });
+  const records = [
+    synDecision('current-dec', 'made', ['current-prd']),
+    prd,
+    synApprover('product-lead', 'acct-product', key),
+    rule,
+    synSignedApproval(prd, prdDigest, key, 'acct-product', [{ identity: rule.identity, digest: ruleDigest }]),
+  ];
+  const unsealed = report => report.findings.some(f => f.identity === prd.identity && f.code === 'PRD_UNSEALED');
+
+  // Control: the revision synSignedApproval signs is accepted, so the seal counts
+  const accepted = checkPrds({ revision: '9'.repeat(64), validRevisions: [], records });
+  assert.equal(unsealed(accepted), false, JSON.stringify(accepted.findings));
+
+  const none = checkPrds({ revision: null, validRevisions: [], records });
+  assert.equal(unsealed(none), true, JSON.stringify(none.findings));
 });

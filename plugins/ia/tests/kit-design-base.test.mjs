@@ -470,8 +470,8 @@ test('REQ-DESIGN-BASE-03 success: six design words coexist with floor @template 
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
-  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
+  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(
     wsFile,
@@ -867,7 +867,7 @@ test('REQ-DESIGN-BASE-05 success: check.mjs runs design-check-validate and check
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system design-base-system]'));
 
@@ -953,7 +953,7 @@ test('REQ-DESIGN-BASE-05 failure: check.mjs exits 3 when check-design-patterns d
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system design-base-system]'));
 
@@ -1092,8 +1092,8 @@ test('REQ-DESIGN-BASE-06: forged/zero-signature seals, missing digests and varia
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
-  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.8.0' }, env });
+  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
+  adopt(ws, findKit('ia-approval'), { cli: { argv: [process.execPath, CLI], version: '3.10.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   const wsText = readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system approval-system, @system design-base-system]');
   writeFileSync(wsFile, wsText);
@@ -1298,4 +1298,37 @@ test('REQ-DESIGN-BASE-07: sequential quorum-2 current-revision seals pass as in 
   assert.equal(stale.status, 3, stale.output);
   assert.equal(pair.sealPasses(), false);
   assert.ok(stale.findings.some(f => f.code === 'ACTIVE_RECIPE_UNSEALED'), stale.output);
+});
+
+test('REQ-DESIGN-BASE-07 failure: a current-revision seal counts for nothing when no revision is accepted', () => {
+  // An empty set of accepted revisions (no revision could be captured) accepts no current-revision seal, as in check-seal
+  const { key } = generateSigningKey();
+  const recDigest = '2'.repeat(64);
+  const ruleDigest = '7'.repeat(64);
+  const rule = synApprovalRule('current-recipe-rule', ['recipe'], 1, ruleDigest);
+  rule.sections[0].fields.push({ key: 'staleness', value: strVal('current-revision') });
+  const recipe = synRecipe('btn-use', {
+    part: 'design-base-system/definition/part/btn',
+    mode: 'use',
+    variants: ['variant=Default -> variant=action'],
+    standing: 'active',
+    digest: recDigest,
+  });
+  const records = [
+    synToken('sem-action', 'semantic', ['bg-action-primary']),
+    synLevel('lvl-atom', 'atom', 10),
+    synPart('btn', 'lvl-atom', { displayName: 'Button', tokens: ['sem-action'], codeExport: '@acme/ui#Button' }),
+    recipe,
+    synApprover('design-lead', 'acct-design', key),
+    rule,
+    synSignedApproval(recipe, recDigest, key, 'acct-design', [{ identity: rule.identity, digest: ruleDigest }]),
+  ];
+  const unsealed = report => report.findings.some(f => f.name === recipe.name && f.code === 'ACTIVE_RECIPE_UNSEALED');
+
+  // Control: the revision synSignedApproval signs is accepted, so the seal counts
+  const accepted = checkDesignPatterns({ revision: '9'.repeat(64), validRevisions: [], records });
+  assert.equal(unsealed(accepted), false, JSON.stringify(accepted.findings));
+
+  const none = checkDesignPatterns({ revision: null, validRevisions: [], records });
+  assert.equal(unsealed(none), true, JSON.stringify(none.findings));
 });

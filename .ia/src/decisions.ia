@@ -546,7 +546,7 @@
     says "Exactly @inventarch/cli 3.8.0 and @inventarch/mcp-door 3.8.0, in one release. The 3.8.0 CLI carries every published 3.x language base and its newest is 3.3.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
   work
     title "Pin @inventarch/cli 3.8.0"
-    status made
+    status superseded
     owner "InventArch maintainers"
     start "2026-11-13"
     ended "2026-11-13"
@@ -559,7 +559,7 @@
 
 @decision public-gemini-and-antigravity-hosts
   meaning
-    says "Ship deterministic first-class host bundles for Google Antigravity (hosts/antigravity/ia, registered via .agents/plugins.json) and Gemini CLI (hosts/gemini/ia), backed by agy-hook.mjs and gemini-hook.mjs over the core's bootstrap and kit handler runners, with headless gemini --approval-mode plan -p support in delegate.mjs."
+    says "Ship deterministic first-class host bundles for Google Antigravity (hosts/antigravity/ia, registered via .agents/plugins.json) and Gemini CLI (hosts/gemini/ia), backed by agy-hook.mjs and gemini-hook.mjs over the core's bootstrap and kit handler runners, with headless read-only gemini --approval-mode plan --policy support in delegate.mjs."
   work
     title "Support Google Antigravity and Gemini CLI as first-class hosts"
     status made
@@ -643,6 +643,64 @@
     decider "Maintainers"
     choice "A when process.platform is win32 and argv[0] is npm, npx, pnpm or yarn, resolve a standalone .exe or the underlying .cmd shim's JS entrypoint (or the entrypoint beside process.execPath) and spawn it directly with process.execPath and shell: false; pass every other command and non-Windows platform through unchanged."
     rationale "Direct execution under process.execPath fixes spawn ENOENT on Windows (issue #32) while keeping cmd.exe completely out of the execution path so environment-variable expansion and batch quote mangling remain impossible."
+
+# Canonical custody of systems, routing specifications and kits (2026-11-19).
+
+@decision public-systems-and-kits-custody
+  meaning
+    says "Separate vocabulary systems, kit routing specifications and kit methodology bodies across the open framework, the public marketplace, hosted platform execution and private estates. Locally authored systems need no external pin. Adopted systems are pinned by exact version or revision and applicable digests; with their required inputs and a compatible verifier present, validation can run offline; public starter and base vocabulary kits ship in inventarch/marketplace; proprietary kit bodies execute strictly on the InventArch API and isolated execution pods rather than downloading to client machines or vendoring into repositories, while adopters pin their required systems and a lightweight routing specification locally. Organisation-specific API, MCP and authentication bindings stay in private estates."
+  work
+    title "Separate locally pinned systems and routing specs from hosted proprietary kit bodies"
+    status made
+    owner "InventArch maintainers"
+    start "2026-11-19"
+    ended "2026-11-19"
+    source "docs/decisions.md"
+  decision
+    question "What is downloaded and pinned locally versus executed remotely for kits, and what belongs in inventarch/ia, inventarch/marketplace and private repositories?"
+    options ["A separate systems (local source or exact adopted pins), kit routing specifications (local stub) and kit bodies (public starter and base kits in marketplace; proprietary kit bodies hosted-only on the InventArch API), while keeping private API/MCP/auth glue out of marketplace", "B download full proprietary kit archives into ~/.ia/kits or vendor/ia on client machines", "C keep both systems and proprietary kits remote-only with no local vocabulary pins"]
+    decider "Owner"
+    choice "A separate systems (local source or exact adopted pins), kit routing specifications (local stub) and kit bodies (public starter and base kits in marketplace; proprietary kit bodies hosted-only on the InventArch API), while keeping private API/MCP/auth glue out of marketplace"
+    rationale "Earlier choices flip-flopped because vocabulary (@system and @schema) and methodology (playbooks, rubrics and roles) travelled as one archive. The floor reserves its words. For other registrations, the unique highest authority band wins, lower bands may be shadowed, and highest-band ties block the word. Pinning fixes inputs, not word meaning across accounts. Under the target custody model a local harness agent also needs a lightweight routing specification stating when to call a hosted kit and what inputs apply, without seeing how the proprietary method works internally. Keeping proprietary kit bodies strictly on the InventArch API and execution pods protects proprietary methodology while preserving offline validation. plugins/ia 1.x retains public-account-connector's transitional kit_download path pending the hosted custody migration tracked in inventarch/ia-kb#285. This decision does not establish hosted availability."
+
+# Public punt runner and Antigravity local swarm plan sync (2026-11-26).
+
+@decision public-punt-bridge
+  meaning
+    says "The ia plugin ships two zero-dependency helper scripts for public-kit task punting and Antigravity local swarm plan projection: plugins/ia/scripts/punt.mjs validates PublicPuntEnvelopeV1 payloads against the eight-kit public catalogue allowlist, enforces single-hash subjectSha256 parity with subjectLabel, resolves methods through scripts/resolve.mjs with fallbackUnbound to inventarch/ia-method-kit#method-operate on IA-CORE-NO-WORKSPACE only (refusing silent fallback on IA-CORE-NO-METHOD), renders repoVerificationCommands in preview-by-default mode unless --execute-repo-commands runs them shell-free under an allowlisted environment and symlink-checked --cwd, verifies declaredKitChecks receipts and emits WitnessedPuntReceiptV1; plugins/ia/scripts/agy-swarm-sync.mjs validates SwarmControlViewV1 plan fields (goal.title 4 to 8 words, goal.line at most 12 words, checkpoints/roster or tasks, and 1 to 6 threads) and atomically writes plan.json to an explicit --swarm-dir without touching builtin directories or hardcoded OS paths."
+  work
+    title "Ship public punt runner and Antigravity swarm plan sync in plugins/ia"
+    status made
+    owner "InventArch maintainers"
+    start "2026-11-26"
+    ended "2026-11-26"
+    source "docs/decisions.md"
+  decision
+    question "How does the public ia plugin execute punted public-kit work envelopes and project swarm plans to Antigravity without bundling proprietary kits or hardcoded host paths?"
+    options ["A ship plugins/ia/scripts/punt.mjs (public-kit allowlist, single-hash subject parity, unbound fallback on IA-CORE-NO-WORKSPACE only, preview-by-default repo commands unless --execute-repo-commands, shell-free verification receipts) and plugins/ia/scripts/agy-swarm-sync.mjs (explicit --swarm-dir atomic plan.json writer supporting checkpoints/roster or tasks)", "B bundle proprietary orchestration kits into plugins/ia", "C write directly into host builtin or hardcoded user directories"]
+    decider "Operator"
+    choice "A ship plugins/ia/scripts/punt.mjs (public-kit allowlist, single-hash subject parity, unbound fallback on IA-CORE-NO-WORKSPACE only, preview-by-default repo commands unless --execute-repo-commands, shell-free verification receipts) and plugins/ia/scripts/agy-swarm-sync.mjs (explicit --swarm-dir atomic plan.json writer supporting checkpoints/roster or tasks)"
+    rationale "Keeping the public plugin strictly limited to allowlisted public kits, explicit directory arguments, preview-by-default command handling and shell-free verification preserves custody boundaries, fails closed on missing method bindings and maintains offline reproducibility while enabling cross-host punted execution and local Antigravity swarm overview rendering."
+
+# The move to IA 3.10.0 (2026-11-28): one release. Kits remain locked on inventarch/language 3.2.0.
+
+@decision public-cli-3-10-0
+  meaning
+    says "Exactly @inventarch/cli 3.10.0 and @inventarch/mcp-door 3.10.0, in one release. The 3.10.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+  work
+    title "Pin @inventarch/cli 3.10.0"
+    status made
+    owner "InventArch maintainers"
+    start "2026-11-28"
+    ended "2026-11-28"
+    source "docs/decisions.md"
+  decision
+    question "Which IA CLI do the catalogue and its kits target after the 3.10.0 release?"
+    decider "Operator"
+    choice "Exactly @inventarch/cli 3.10.0 and @inventarch/mcp-door 3.10.0, in one release. The 3.10.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+    rationale "One exact CLI keeps every packed archive reproducible. The 3.10.0 CLI carries every published 3.x base up to 3.4.0 while keeping inventarch/language 3.2.0 unchanged, and its SLSA provenance matches tag v3.10.0 (3429ee56). It supersedes public-cli-3-8-0."
+  relationships
+    supersedes @decision public-cli-3-8-0
 
 @decision public-method-packet-activation
   meaning
