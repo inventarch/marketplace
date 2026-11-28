@@ -1,0 +1,88 @@
+name: Verify public host smoke evidence
+on:
+  push:
+    branches: [qualify/public-host-evidence-20261128]
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.23.4
+      - name: Verify public kit package versions and tarballs
+        run: |
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto';
+          for (const version of ['1.0.7','1.3.0']) {
+            const meta = await fetch('https://registry.npmjs.org/@inventarch%2Fpublic-kits/' + version);
+            if (meta.status === 404) {
+              console.log('PUBLIC-KITS', JSON.stringify({version, status:404}));
+              continue;
+            }
+            if (!meta.ok) throw Error('metadata HTTP ' + meta.status);
+            const pkg = await meta.json();
+            if (pkg.version !== version || pkg.name !== '@inventarch/public-kits') throw Error('unexpected package');
+            const url = new URL(pkg.dist.tarball);
+            if (url.origin !== 'https://registry.npmjs.org') throw Error('unexpected registry');
+            const tar = await fetch(url);
+            if (!tar.ok) throw Error('tarball HTTP ' + tar.status);
+            const bytes = Buffer.from(await tar.arrayBuffer());
+            const sri = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+            if (sri !== pkg.dist.integrity) throw Error('tarball integrity mismatch');
+            console.log('PUBLIC-KITS', JSON.stringify({version, status:200, bytes:bytes.length, integrity:sri, gitHead:pkg.gitHead??null}));
+          }
+          JS
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [e1af262a9bdd92b2e5e82a848211c1454feee41e, 1f1b9816480931eeb9f381bf0f0e550f8cdf53bd]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.23.4
+      - name: Install the repository's pinned packages
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the recorded Codex version and the public Claude CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/host-tools" --no-audit --no-fund @openai/codex@0.164.0 @anthropic-ai/claude-code
+          "$RUNNER_TEMP/host-tools/node_modules/.bin/claude" --version
+          "$RUNNER_TEMP/host-tools/node_modules/.bin/codex" --version
+      - name: Validate the actual plugin with Claude
+        env:
+          DISABLE_TELEMETRY: '1'
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+        run: |
+          "$RUNNER_TEMP/host-tools/node_modules/.bin/claude" plugin validate --strict ./plugins/ia
+      - name: Run the unchanged Codex host probe against the clean revision
+        if: success() || failure()
+        env:
+          EXPECTED_REV: ${{ matrix.ref }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REV"
+          test -z "$(git status --porcelain)"
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          import subprocess
+          tool = Path(os.environ['RUNNER_TEMP']) / 'host-tools' / 'node_modules'
+          found = [p for p in tool.rglob('codex') if p.is_file() and os.access(p,os.X_OK) and p.read_bytes()[:4] == b'\x7fELF']
+          assert len(found) == 1, found
+          report = Path(os.environ['RUNNER_TEMP']) / 'host-report.json'
+          subprocess.run(['node','tools/smoke-codex.mjs','--codex',str(found[0]),'--report',str(report)],check=True)
+          import json, hashlib
+          text=report.read_bytes()
+          row=json.loads(text)
+          assert row['repository']['head']==os.environ['EXPECTED_REV'] and not row['repository']['dirty']
+          assert row['cliVersion']=='codex-cli 0.164.0' and row['status']=='passed'
+          print('HOST-REPORT',hashlib.sha256(text).hexdigest(),json.dumps(row,sort_keys=True,separators=(',',':')))
+          PY
