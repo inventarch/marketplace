@@ -1,9 +1,4 @@
-# Tags each release a merged release pull request recorded (decision public-release-notes). A push to main that adds a
-# releases/changesets/<plugin>-<version>.json starts it for that exact commit, so a re-run tags the same commit even
-# after main moves on; a dispatch from main retries. For each changeset without its <plugin>-v<version> tag, it waits for
-# Gates to pass on this commit, then creates the tag and the GitHub release from the changeset. The tags ruleset keeps a
-# tag from moving or being deleted once made. Publishing @inventarch/public-kits stays a separate operator dispatch
-# (publish-public-kits.yml). tests/test_gates.py holds its shape.
+# Tag a new changeset at its merge, or recover it at an explicitly qualified main ancestor.
 name: Release
 
 on:
@@ -11,6 +6,15 @@ on:
     branches: [main]
     paths: ['releases/changesets/**']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Recorded tag to recover, such as ia-v1.8.0'
+        type: string
+        required: false
+      release_sha:
+        description: 'Full main commit SHA to qualify (defaults to this main commit)'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -24,11 +28,12 @@ jobs:
     name: Tag the recorded releases
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Gates on three systems can take most of this; the wait below polls it.
     timeout-minutes: 120
     permissions:
       contents: write
       actions: read
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,47 +42,33 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.22.0'
-      - name: The recorded releases without a tag
+      - name: Select matching releases from main history
         id: due
         shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          due=''
-          for tag in $(node tools/release.mjs list); do
-            git rev-parse -q --verify "refs/tags/$tag" > /dev/null || due="$due $tag"
-          done
-          echo "tags=${due# }" >> "$GITHUB_OUTPUT"
-          echo "Due:${due:- nothing}"
-      - name: Wait for Gates on this exact main commit
+          tags="$(node tools/release-target.mjs plan "$GITHUB_SHA" "$RELEASE_SHA" "$REQUESTED_TAG")"
+          echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
+      - name: Wait for Gates on the selected main commit
         if: steps.due.outputs.tags != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
-          # A passing pull-request run does not substitute: only a main run qualifies the merged commit.
           for attempt in $(seq 1 110); do
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/gates.yml/runs?head_sha=$RELEASE_SHA&branch=main&per_page=100" > "$RUNNER_TEMP/gates-runs.json"
-            state="$(node -e '
-              const runs = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).workflow_runs.filter(
-                run => run.head_sha === process.env.RELEASE_SHA && run.head_branch === "main" && ["push", "workflow_dispatch"].includes(run.event));
-              const passed = runs.find(run => run.conclusion === "success");
-              if (passed) console.log("success " + passed.html_url);
-              else if (runs.some(run => run.status !== "completed")) console.log("running");
-              else if (runs.length) console.log("failed " + runs[0].html_url);
-              else console.log("absent");
-            ' "$RUNNER_TEMP/gates-runs.json")"
+            state="$(node tools/release-target.mjs gates "$RELEASE_SHA")"
             case "$state" in
-              success*) echo "Gates passed on $RELEASE_SHA: ${state#success }"; exit 0 ;;
-              failed*) echo "::error::Gates failed on $RELEASE_SHA: ${state#failed }. Re-run it, then re-run this workflow."; exit 1 ;;
+              success) echo "All release gates passed on $RELEASE_SHA"; exit 0 ;;
+              failed) echo "::error::Gates failed or required jobs were absent on $RELEASE_SHA"; exit 1 ;;
             esac
-            echo "Gates on $RELEASE_SHA is $state (check $attempt)"
             sleep 60
           done
           echo "::error::Gates did not pass on $RELEASE_SHA in time"
           exit 1
-      - name: Tag and publish the GitHub releases
+      - name: Create immutable tags and publish the recorded GitHub releases
         if: steps.due.outputs.tags != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,5 +78,14 @@ jobs:
           set -euo pipefail
           for tag in $TAGS; do
             node tools/release.mjs show "$tag" > "$RUNNER_TEMP/$tag.md"
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/$tag.md"
+            # Creation never moves an existing ref. A retry after ref creation can finish the release.
+            if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+              if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$RELEASE_SHA" >/dev/null; then
+                existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)"
+                test "$existing" = "$RELEASE_SHA"
+              fi
+            fi
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+              gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/$tag.md"
+            fi
           done

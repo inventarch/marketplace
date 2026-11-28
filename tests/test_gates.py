@@ -196,10 +196,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn('permissions:\n      contents: write\n      actions: read\n', self.text)
         for absent in ('id-token:', 'secrets.', 'npm publish', 'npm ci', '--force'):
             self.assertNotIn(absent, self.text)
-        self.assertIn('actions/workflows/gates.yml/runs?head_sha=$RELEASE_SHA&branch=main', self.text)
-        order = ['node tools/release.mjs list', 'Wait for Gates', 'gh release create']
+        self.assertIn('node tools/release-target.mjs gates "$RELEASE_SHA"', self.text)
+        order = ['node tools/release-target.mjs plan', 'Wait for Gates', 'gh api --method POST', 'gh release create']
         self.assertEqual(sorted(order, key=self.text.index), order)
-        self.assertIn('--target "$GITHUB_SHA"', self.text)
+        self.assertIn('-f "sha=$RELEASE_SHA"', self.text)
+        self.assertIn('--verify-tag', self.text)
+        self.assertNotIn('git push', self.text)
         pinned_actions(self, self.text)
 
 
