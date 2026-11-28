@@ -137,10 +137,10 @@
 
 @spec kit-contract-public-baseline
   meaning
-    says "Preserves proposed public kit-contract expectation data and normative context with integrity tests, without claiming behavioral execution, native admission or release permission."
+    says "Preserves the owner-frozen public kit-contract expectation and context digests, their bounded acceptance and their integrity tests."
   work
     title "Public kit contract expectation baseline"
     status draft
     owner "InventArch maintainers"
     source "docs/kit-contract/SPEC.md"
-    covers ["docs/kit-contract/SPEC.md", "docs/kit-contract/expectations.json", "docs/kit-contract/context.md", "docs/kit-contract/review.md", "docs/kit-contract/verification.md", "tests/kit-contract-baseline.test.mjs"]
+    covers ["docs/kit-contract/SPEC.md", "docs/kit-contract/acceptance.md", "docs/kit-contract/expectations.json", "docs/kit-contract/context.md", "docs/kit-contract/review.md", "docs/kit-contract/verification.md", "tests/kit-contract-baseline.test.mjs"]
