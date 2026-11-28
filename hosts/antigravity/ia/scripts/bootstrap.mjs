@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
-import { canonicalKitId, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
+import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 import { iaHome } from './lib/home.mjs';
@@ -77,7 +77,8 @@ export function unlockedBoundKits(root, bindings) {
       const id = typeof kit === 'string' ? canonicalKitId(kit) : null;
       if (id && !ids.includes(id)) ids.push(id);
     }
-    return ids.filter(id => kitInstallation(root, id) === null);
+    const lock = readLock(root);
+    return ids.filter(id => !hostedKitPin(lock, id) && kitInstallation(root, id) === null);
   } catch { return []; }
 }
 
