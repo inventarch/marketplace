@@ -265,3 +265,23 @@ test('native: admission and lexical extraction read each caller-supplied source 
   assert.equal(qualifyNativeDraft(draft).status, 'equivalent');
   assert.deepEqual(counts, { path: 1, text: 1 });
 });
+
+test('native: materialization preserves refusal of noncanonical fields and object types', async () => {
+  const { renderNativeDraft, qualifyNativeDraft } = await api();
+  class SourceRecord {}
+  class SourceList extends Array {}
+  const controls = [
+    draft => { draft.sources.extra = 'unexpected'; },
+    draft => { draft[Symbol('extra')] = true; },
+    draft => { draft.sources[0][Symbol('extra')] = true; },
+    draft => { Object.setPrototypeOf(draft.sources[0], SourceRecord.prototype); },
+    draft => { Object.setPrototypeOf(draft.sources, SourceList.prototype); },
+    draft => { Object.setPrototypeOf(draft, null); },
+  ];
+  assert.equal(qualifyNativeDraft(renderNativeDraft()).status, 'equivalent');
+  for (const change of controls) {
+    const draft = renderNativeDraft();
+    change(draft);
+    assert.throws(() => qualifyNativeDraft(draft), /native representation/);
+  }
+});
