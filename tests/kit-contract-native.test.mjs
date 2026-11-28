@@ -12,23 +12,31 @@ const baseline = () => JSON.parse(readFileSync(new URL('../docs/kit-contract/exp
 const context = () => readFileSync(new URL('../docs/kit-contract/context.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const first = () => baseline().contracts[0].requirements[0].cases[0];
 const clone = value => structuredClone(value);
-const archiveDigest = '7b36e4b4959a7bead1c57906cd346b419f32570dac0ac764af805ad20cd63b16';
+const archiveDigest = 'c7f34843359616b7e9c4677d773fea80c8d3fd22f3bb05e29b12a2d66a97e367';
 
 // Observe admission ourselves; do not call the candidate extractor for this evidence.
 function observeNative(draft) {
   const archive = verifyArchive(readFileSync(new URL(`../node_modules/@inventarch/cli/assets/base/${archiveDigest}.ia.tgz`, import.meta.url)), archiveDigest);
+  assert.equal(archive.manifest.id, 'inventarch/language');
+  assert.equal(archive.manifest.version, '3.4.0');
+  assert.equal(archive.manifestDigest, '8e90731ed1d7a5e11fede4a0de97a8ba649f34a5c8c57b7fa1c673a10ca1602f');
   const authored = { placement: { kind: 'authored', band: 100, reach: '' }, provenance: 'workspace' };
   const floor = { placement: { kind: 'floor', band: 10, reach: '' }, provenance: 'bootstrap' };
+  const adopted = { placement: { kind: 'adopted', band: 90, reach: '' }, provenance: 'methodology' };
   const sources = [
     ...KERNEL_SOURCES.map(s => ({ ...s, location: floor })),
-    ...archive.manifest.files.filter(f => f.role === 'source').map(f => ({ path: f.path, text: archive.files.get(f.path).toString('utf8'), location: authored })),
+    ...archive.manifest.files.filter(f => f.role === 'source').map(f => ({ path: `.ia/pinned-base/${archiveDigest}/${f.path}`, text: archive.files.get(f.path).toString('utf8'), location: adopted })),
     ...draft.sources.map(s => ({ ...s, location: authored })),
   ].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   const reader = new EditorSnapshot({ root: process.cwd(), sources, folders: [], floorOrigin: 'embedded', fingerprint: archiveDigest });
   try {
     assert.deepEqual(reader.report.findings.filter(f => f.severity === 'error'), [], 'independent pinned DB admission');
     assert.equal(reader.inspect().unadmitted.length, 0, 'every native source occurrence must admit');
-    return { revision: reader.revision, records: reader.snapshot().records };
+    const { records, membership } = reader.snapshot();
+    const { graph } = reader.inspect();
+    const edges = new Map(records.filter(record => record.discriminator === 'case').map(record =>
+      [record.identity, graph.out.get(record.identity)?.get('implement') ?? []]));
+    return { revision: reader.revision, records, membership, edges };
   } finally { reader.close(); }
 }
 
@@ -89,6 +97,24 @@ test('native: full admitted extraction preserves every frozen value and context 
   const records = independentlyAdmitted.records.filter(r => paths.has(r.source.path));
   assert.equal(records.filter(r => r.discriminator === 'contract').length, 4);
   assert.equal(records.filter(r => r.discriminator === 'case').length, 163);
+  const roots = new Map(independentlyAdmitted.membership.map(row => [row.identity, row.root]));
+  const byName = new Map(records.map(record => [record.name, record]));
+  for (const contract of baseline().contracts) {
+    const root = `.ia/src/systems/${contract.owner}`;
+    const target = byName.get(contract.id);
+    assert.equal(roots.get(target.identity), root);
+    for (const requirement of contract.requirements) {
+      for (const example of requirement.cases) {
+        const record = byName.get(example.id);
+        assert.equal(roots.get(record.identity), root);
+        const bindings = independentlyAdmitted.edges.get(record.identity);
+        assert.equal(bindings.length, 1);
+        assert.equal(bindings[0].to, target.identity);
+        assert.equal(bindings[0].fragment, requirement.id);
+        assert.equal(bindings[0].condition, undefined);
+      }
+    }
+  }
 });
 
 test('native: optional metadata absence never omits a case', async () => {
@@ -222,4 +248,20 @@ test('native: compiled scenario extraction preserves quotes, slashes and multili
   editCaseField(draft, 'given', literal);
   const extracted = extractNativeDraft(draft);
   assert.equal(extracted.expectations.contracts[0].requirements[0].cases[0].given, literal);
+});
+
+test('native: admission and lexical extraction read each caller-supplied source value once', async () => {
+  const { renderNativeDraft, qualifyNativeDraft } = await api();
+  const draft = renderNativeDraft();
+  const content = draft.sources.find(source => source.text.includes('@contract kit-conformance-contract\n'));
+  const counts = { path: 0, text: 0 };
+  for (const key of Object.keys(counts)) {
+    const value = content[key];
+    Object.defineProperty(content, key, { enumerable: true, get() {
+      assert.equal(++counts[key], 1, `source ${key} was read more than once`);
+      return value;
+    } });
+  }
+  assert.equal(qualifyNativeDraft(draft).status, 'equivalent');
+  assert.deepEqual(counts, { path: 1, text: 1 });
 });
