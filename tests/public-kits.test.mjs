@@ -158,3 +158,35 @@ test('package --build packs every recorded release; its archives and manifests c
   mkdirSync(join(pkg, 'archives', 'stray'));
   assert.match(builtProblems(root).join('\n'), /archives holds stray/);
 });
+
+test('the kit naming decision and its index match the five released base systems and their stewards', () => {
+  const file = path => readFileSync(join(ROOT, path), 'utf8');
+  const decision = file('.ia/src/decisions.ia').split(/^@/m).find(block => block.startsWith('decision public-kit-naming\n'));
+  assert.ok(decision);
+  const choice = decision.split('\n').find(line => line.startsWith('    choice '));
+  const index = file('docs/decisions.md').split('\n').find(line => line.endsWith(' | `public-kit-naming` |'));
+  assert.ok(choice && index);
+  const publishedBaseSystems = {
+    'ia-approval': 'approval-system',
+    'ia-design-base': 'design-base-system',
+    'ia-product-base': 'product-base-system',
+    'ia-repo': 'repo-system',
+    'ia-slack-base': 'slack-system',
+  };
+  for (const description of [choice, index.replaceAll('`', '')]) {
+    const assignments = [...description.matchAll(/\b(ia-[a-z-]+) \(([a-z-]+-system)\)/g)].map(match => match.slice(1));
+    assert.equal(assignments.length, 5);
+    assert.deepEqual(Object.fromEntries(assignments), publishedBaseSystems);
+  }
+  const claims = packageClaim(ROOT);
+  for (const [folder, system] of Object.entries(publishedBaseSystems)) {
+    const claim = claims.find(kit => kit.folder === folder);
+    assert.equal(claim?.id, `inventarch/${folder}-kit`);
+    const systemFile = `.ia/src/systems/${system}/system.ia`;
+    const source = file(`kits/${folder}/${systemFile}`);
+    assert.equal(file(`plugins/ia/config/kits/${folder}/${systemFile}`), source);
+    assert.match(source, new RegExp(`^@system ${system}$`, 'm'));
+    assert.match(source, new RegExp(`^@agent ${system}-steward$`, 'm'));
+    assert.match(source, new RegExp(`^@mandate ${system}-stewardship$`, 'm'));
+  }
+});

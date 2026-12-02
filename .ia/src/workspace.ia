@@ -90,7 +90,7 @@
     status draft
     owner "InventArch maintainers"
     source "docs/hosts.md"
-    covers ["hosts/", ".agents/plugins.json"]
+    covers ["hosts/", ".agents/plugins.json", "docs/smoke/"]
 
 @spec marketplace-public-kits
   meaning

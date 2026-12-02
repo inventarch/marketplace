@@ -39,7 +39,7 @@ import { childEnv } from './lib/hygiene.mjs';
 import { kitTrust } from './lib/trust.mjs';
 import { checkArguments } from './lib/check-arguments.mjs';
 import { readBindings, selectBinding } from './lib/binding.mjs';
-import { assertPinnedKit, canonicalKitId, findKit, installedKits, kitChecks, listKits, requireKitInstalled } from './lib/kit.mjs';
+import { assertPinnedKit, canonicalKitId, hostedKitPin, readLock, findKit, installedKits, kitChecks, listKits, requireKitInstalled } from './lib/kit.mjs';
 import { retainedKit } from './lib/retained.mjs';
 import { closureStore } from './lib/home.mjs';
 import { pinRootFor, readPin } from './lib/pin.mjs';
@@ -64,7 +64,7 @@ const boundKitIds = bindings => (bindings ? [...new Set([...Object.values(bindin
 function candidateKits(options, workspaceRoot) {
   const pin = readPin(pinRootFor({ project: options.project, task: options.task }), workspaceRoot);
   if (pin) {
-    const ids = options.kit ? [Object.hasOwn(pin.kits, options.kit) ? options.kit : findKit(options.kit).id] : Object.keys(pin.kits);
+    const ids = options.kit ? [canonicalKitId(options.kit)] : Object.keys(pin.kits);
     const bound = boundKitIds(readBindings(workspaceRoot));
     for (const id of ids) if (Object.hasOwn(pin.kits, id) || bound.includes(id)) requireKitInstalled(workspaceRoot, { id });
     const kits = ids.map(id => {
@@ -79,13 +79,17 @@ function candidateKits(options, workspaceRoot) {
   }
   const bindings = readBindings(workspaceRoot);
   if (options.kit) {
-    const kit = findKit(options.kit);
-    if (boundKitIds(bindings).includes(kit.id)) requireKitInstalled(workspaceRoot, { id: kit.id });
-    return { kits: [kit], via: 'option' };
+    const id = canonicalKitId(options.kit);
+    if (boundKitIds(bindings).includes(id) || hostedKitPin(readLock(workspaceRoot), id)) requireKitInstalled(workspaceRoot, { id });
+    return { kits: [findKit(id)], via: 'option' };
   }
   if (bindings) {
+    const bound = boundKitIds(bindings);
+    const lock = readLock(workspaceRoot);
+    const hosted = bound.filter(id => hostedKitPin(lock, id));
     const carried = listKits().map(k => k.id);
-    const ids = boundKitIds(bindings).filter(id => carried.includes(id));
+    const ids = bound.filter(id => !hosted.includes(id) && carried.includes(id));
+    if (!ids.length && hosted.length) requireKitInstalled(workspaceRoot, { id: hosted[0] });
     // Every carried kit the bindings name, not only the one that declares the check: running none of them would read as no kit being bound.
     for (const id of ids) requireKitInstalled(workspaceRoot, { id });
     return { kits: ids.map(id => findKit(id)), via: 'bindings' };
