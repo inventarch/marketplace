@@ -8,7 +8,7 @@
 //   SKILL.md are byte-identical to plugins/<name>/;
 // - a directly spawned stdio `codex app-server` (initialize, plugin/list, plugin/read, and skills/list from a separate
 //   consumer directory) reports every plugin installed and enabled, every skill folder loaded from the installed cache
-//   (Codex ignores disable-model-invocation), zero MCP servers and apps for every plugin, and zero hooks;
+//   (Codex ignores disable-model-invocation), the expected IA door and its tools, and zero apps;
 // - the installed core holds hooks/hooks.json, and its empty hook list shows its Codex manifest's `"hooks": {"hooks": {}}`
 //   switched the Claude hooks off (decision public-core-hooks); no other installed copy has a hooks/ folder.
 // Does not prove: any model turn or end-to-end skill workflow; a Git install from GitHub (the catalogue is added from
@@ -30,7 +30,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
@@ -102,6 +102,13 @@ const inventory = catalog.plugins.map(entry => {
   }
   return { name: entry.name, root, skillsRoot, version: manifest.version, manifestHooks: manifest.hooks ?? null, manifestInterface: manifest.interface ?? null, skills, hooks };
 });
+// A release-named receipt identifies the plugin version that Codex must install. Other report names remain free-form.
+const releaseReport = reportPath && /^codex-(.+)-(\d+\.\d+\.\d+)(?:-requalified)?\.json$/.exec(basename(reportPath));
+if (releaseReport) {
+  const [, name, version] = releaseReport;
+  const plugin = inventory.find(entry => entry.name === name);
+  assert.equal(plugin?.version, version, `release smoke filename names ${name} ${version}, catalogue declares ${plugin?.version ?? 'no such plugin'}`);
+}
 const head = run('git', ['-C', ROOT, 'rev-parse', 'HEAD']).trim();
 // --no-optional-locks: reading the status must not refresh (write) the index.
 const changed = run('git', ['-C', ROOT, '--no-optional-locks', 'status', '--porcelain']).split('\n').filter(Boolean);
@@ -259,7 +266,7 @@ try {
     repository: { head, dirty: changed.length > 0, changedEntries: changed.length }, validator: { command: 'python tools/validate.py', status: validated.status },
     marketplace: catalog.name, marketplaceInterface: marketplace.interface ?? null, plugins, totalLoadedSkills,
     isolation: 'Temporary CODEX_HOME; OS-only child environment; removed after run',
-    verification: ['tools/validate.py passes and lists every skill folder', 'CLI marketplace discovery', 'CLI isolated installation', 'app-server plugin/list', 'app-server plugin/read', 'app-server skills/list from a separate consumer directory', 'installed skill and host-guide bytes match source', 'zero MCP servers, apps and hooks', 'the core hooks.json installed yet reported as zero hooks; no hooks/ folder elsewhere'],
+    verification: ['tools/validate.py passes and lists every skill folder', 'CLI marketplace discovery', 'CLI isolated installation', 'app-server plugin/list', 'app-server plugin/read', 'app-server skills/list from a separate consumer directory', 'installed skill and host-guide bytes match source', 'expected MCP servers and IA door tools', 'zero apps', 'expected per-plugin hook counts and installed hook files'],
     limitations: ['No model turn or end-to-end domain workflow', 'No Git install from GitHub', 'No router-trigger check', 'No desktop UI installation', 'No native registration of Claude agents or hooks'],
   });
   assert(!MACHINE_PATH.test(JSON.stringify(report)), 'report would carry a machine path');
