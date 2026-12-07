@@ -166,3 +166,14 @@
     owner "InventArch maintainers"
     source "docs/kit-contract/NATIVE-SPEC.md"
     covers ["docs/kit-contract/NATIVE-SPEC.md", "docs/kit-contract/native-review.md", "tests/kit-contract-native.test.mjs", "tools/kit-contract/native.mjs"]
+
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 6dc6601fec79e107822b8d19c809324782c1aca1275f46521fb25bb3da37a248
+@spec kit-contract-local-predicates
+  meaning
+    says "Defines the development profile and independent fixtures for eight public local kit predicates."
+  work
+    title "Local kit predicate assessment"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/kit-contract/PREDICATES.md"
+    covers ["docs/kit-contract/PREDICATES.md", "tools/kit-contract/predicate.mjs", "tests/kit-contract-predicate.test.mjs", "tests/fixtures/kit-contract/predicates-v1.json"]
