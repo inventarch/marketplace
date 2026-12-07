@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-method-kit",
-  "latest": "0.9.3",
+  "latest": "0.9.4",
   "releases": [
     {
       "version": "0.1.0",
@@ -172,6 +172,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "666da68fea35f41362a120f84285c4b0ac410279"
+      }
+    },
+    {
+      "version": "0.9.4",
+      "archive": "2252a57969e963777827ebd46e03265bbfa41190dfe783aefc63ab6e2eaf988a",
+      "manifest": "97915f2fd5ac75810ce4c11209440329db187eaad250a32cbb3e243a5f4cc2d8",
+      "sources": "b8253151e9ea84c022995b7e32cfb2e2069e65a5ef8eb71736ed46258c2d338b",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.1",
+      "file": "releases/0.9.4.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
       }
     }
   ]

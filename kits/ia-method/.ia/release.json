@@ -48,8 +48,8 @@
   "description": "The IA methodology kit: principles, a law, conventions, a contract with cases, the operating loop and the provisional-foundation ceiling, and one method capability with a four-phase playbook for every public IA record word, plus one over the vocabulary taxonomy, for thinking and operating by the IA methodology (ia-method).",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "666da68fea35f41362a120f84285c4b0ac410279",
+    "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720",
     "recipe": "ustar-v1",
-    "epoch": 1796599841
+    "epoch": 1796632780
   }
 }

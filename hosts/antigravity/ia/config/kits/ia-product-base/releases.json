@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-product-base-kit",
-  "latest": "0.1.4",
+  "latest": "0.1.5",
   "releases": [
     {
       "version": "0.1.0",
@@ -66,6 +66,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "666da68fea35f41362a120f84285c4b0ac410279"
+      }
+    },
+    {
+      "version": "0.1.5",
+      "archive": "007f652ce6cb4211e624913ad55b629fa6fb51b223d6e112172014daac074158",
+      "manifest": "7b01ff87e3cf34154bf70b81f44b87bc81dcc4916db2645d3921b8b2c5cee419",
+      "sources": "8b85862a10829ecca2663531d7699ff2d1596970a232d646cc38cac2cef1fc1f",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.1",
+      "file": "releases/0.1.5.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
       }
     }
   ]
