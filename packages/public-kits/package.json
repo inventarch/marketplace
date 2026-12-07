@@ -1,6 +1,6 @@
 {
   "name": "@inventarch/public-kits",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "The public InventArch method kits as one package: each kit's IA archive and manifest, with its folder, for an IA engine to expand (contract C7b).",
   "license": "Apache-2.0",
   "repository": {
@@ -19,66 +19,66 @@
     "kits": [
       {
         "id": "inventarch/ia-approval-kit",
-        "version": "0.1.3",
-        "archive": "a6b65f2408263751692d22a444c93f3b47eae52b3ad354284003171c30684f42",
-        "manifest": "330c0acb0e2cef79631c77b43bd3c6359b39af73eab72d2153aeef27bc0549e0",
-        "sources": "3d191b5fae26d0822626c5543fc9b96e823b29648ac47a1f1e9efd93f34c9024",
+        "version": "0.1.4",
+        "archive": "6763cbb730def44f24a731132159b0282f3370291880df3c637f1b5a5010903d",
+        "manifest": "544ec02d3dd78a8025f4d99824d0852ad7ce39692ebdd4187462627d1d066435",
+        "sources": "d978ccaf9823cbf60c010e6e057f3d3ac28749ff0bce70277f975f2096231ad8",
         "folder": "ia-approval"
       },
       {
         "id": "inventarch/ia-authoring-kit",
-        "version": "0.1.7",
-        "archive": "3b4b6ef0a71bb0b4211e739b87ddc61781678e35c85c1d2ed48435118c7cda6d",
-        "manifest": "92c82aa06327a41353e326c6f7090ef2645d60d2cfcc86126b8e26a162628879",
-        "sources": "8243fd31a4cab8195bccd16d45b9e6f947bb3410b7dd693d5f24aa4971ccb088",
+        "version": "0.1.8",
+        "archive": "641e8bbef3c2f5f208e6546cda67f0becbf98efe4644a679e410d7d63903b1ac",
+        "manifest": "31f9abf578273478623bf1b346cf97514a29d915892d799c63529825494a08be",
+        "sources": "a04340be5531b48a042e1223ec8f4b16af65494f4b174f8bcb525c06f9d86187",
         "folder": "ia-authoring"
       },
       {
         "id": "inventarch/ia-design-base-kit",
-        "version": "0.1.4",
-        "archive": "57183e392be10d51daa0bc32585a0aa2b8eb62361026e478e59b81a56ae5592c",
-        "manifest": "01f6c5f0761a7fa8a4c0871fc89fb5da899b32ab883bb10ae9564fc5b76287de",
-        "sources": "9ad662f87ef02d25f6a33691ddcfe4d30e5ee1654aedcbb60fc377987bbacbfd",
+        "version": "0.1.5",
+        "archive": "04b9ad7e34e6f97262f7beb676a97f5cb6d5c668e75216dfc416847a4d095ee5",
+        "manifest": "e33dd1c53c5c319becae0d4fb1fa42c4de7c1acc6fd7d9a2ed6c637da39ee893",
+        "sources": "ef2f3bc09554b8b16684d10a16f7747cb56e5ea44bf41addd3e784c4016cef3e",
         "folder": "ia-design-base"
       },
       {
         "id": "inventarch/ia-kb-kit",
-        "version": "0.9.7",
-        "archive": "8498861ceb088329dec9e8ab233381ca740ff9f9caa49aa1dbb2741c4bfc931f",
-        "manifest": "919cdbff8f0788c73f0c23914b3c46723a417da7f594ce02fa25c4249274f954",
-        "sources": "67e9f65d7622b094e3facd15606b8662355ec6a7dfd5da28c6367e7162b2a161",
+        "version": "0.9.8",
+        "archive": "73f204964cfa115dd37766b19e2554be1826af4f4f2ca041923c19153797e0b4",
+        "manifest": "7924a9f15892e795c050a0b074f69f53f81d13ca6fe7776589c569662e5ce617",
+        "sources": "50e00cf41991c110624f2f707cf3db4f21c0cf5ae4f81337b9f8ec61510ce0bc",
         "folder": "ia-kb"
       },
       {
         "id": "inventarch/ia-method-kit",
-        "version": "0.9.3",
-        "archive": "33bbd7d2f1bac932d572a4638c0af49aa0969be103e9d778d7a48b7286c18240",
-        "manifest": "b43d57e812ca133c6ee10c43b751dc0aefb75342f0770e22130bf3b580bafdf4",
-        "sources": "65a002e3bf7ee545b2354c4affcec04fd7a35496d796cf7640bc247348dab68b",
+        "version": "0.9.4",
+        "archive": "2252a57969e963777827ebd46e03265bbfa41190dfe783aefc63ab6e2eaf988a",
+        "manifest": "97915f2fd5ac75810ce4c11209440329db187eaad250a32cbb3e243a5f4cc2d8",
+        "sources": "b8253151e9ea84c022995b7e32cfb2e2069e65a5ef8eb71736ed46258c2d338b",
         "folder": "ia-method"
       },
       {
         "id": "inventarch/ia-product-base-kit",
-        "version": "0.1.4",
-        "archive": "9781f9fa016c0f4a45bf3f4dd3db03f2bfd8d9e082396e736e55edb84bb13316",
-        "manifest": "ce15addaba473000fab89b0dcb73d72de1b5bf1975bb06c3d8d354eb89b9e5fb",
-        "sources": "b7b597476359c7ebd886c0c024c5d7ce301bf30d476af7d267c479779fb8b231",
+        "version": "0.1.5",
+        "archive": "007f652ce6cb4211e624913ad55b629fa6fb51b223d6e112172014daac074158",
+        "manifest": "7b01ff87e3cf34154bf70b81f44b87bc81dcc4916db2645d3921b8b2c5cee419",
+        "sources": "8b85862a10829ecca2663531d7699ff2d1596970a232d646cc38cac2cef1fc1f",
         "folder": "ia-product-base"
       },
       {
         "id": "inventarch/ia-repo-kit",
-        "version": "0.1.2",
-        "archive": "1873fb28d0409d092aaf41d40e71dc0f12f3b5bfc8b3acfe387480d580dff38c",
-        "manifest": "a5e5e1cc949cca95b2401e18d6d86db68fcc755ace5b93fae1cc268a56e12c18",
-        "sources": "3f71a3a340a01364e27dedbffeadf2f53946a3b1a261e7afcbd3f67d32ae08ea",
+        "version": "0.1.3",
+        "archive": "c69632758be6237220bad8c85ead27a51d4dc1ada62c17afbcf8eb56cf318edd",
+        "manifest": "0681937c6b335aa24531a236ccda7bde9d462a97f3b57550fc54af049e4d04f4",
+        "sources": "35dacc36e0dab3472d6ac0f906b0d0b34cac4cf854ce5c155fc418a61f11e97a",
         "folder": "ia-repo"
       },
       {
         "id": "inventarch/ia-slack-base-kit",
-        "version": "0.1.2",
-        "archive": "a3e069d64ee28f449df9bea6e8b9c5ebd1ea86458149320ae0f5422ee280a078",
-        "manifest": "285498259e3afc2726eb20284dfe9948cb9b598489e59f5534629089e00102ab",
-        "sources": "57867262da01e8aa8003a5c1cfe5e0109bd941ec20dc9e265da0b7ae2b27409b",
+        "version": "0.1.3",
+        "archive": "5d4f35764924ab05eb993594e64b7f9d16216ebf992cb8aafddc7e60ec5510df",
+        "manifest": "c0b269a81d4c036694cc0a5741dc4653f9495a65bcd539ba9784b8aa63927a47",
+        "sources": "20d669b2fe131dfec380bd174cba011c40b75b28bcbe536a02d0a47558fa34d7",
         "folder": "ia-slack-base"
       }
     ]

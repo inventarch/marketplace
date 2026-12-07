@@ -725,7 +725,7 @@
     says "Exactly @inventarch/cli 3.11.0 and @inventarch/mcp-door 3.11.0, in one release. The 3.11.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
   work
     title "Pin @inventarch/cli 3.11.0"
-    status made
+    status superseded
     owner "InventArch maintainers"
     start "2026-12-06"
     ended "2026-12-06"
@@ -737,3 +737,23 @@
     rationale "One exact CLI keeps every packed archive reproducible. The 3.11.0 CLI carries every published 3.x base up to 3.4.0 while keeping inventarch/language 3.2.0 unchanged, and its SLSA provenance matches tag v3.11.0 (538546e7). It supersedes public-cli-3-10-0."
   relationships
     supersedes @decision public-cli-3-10-0
+
+# The move to IA 3.11.1 (2026-12-07): one release. Kits remain locked on inventarch/language 3.2.0.
+
+@decision public-cli-3-11-1
+  meaning
+    says "Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The 3.11.1 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+  work
+    title "Pin @inventarch/cli 3.11.1"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-07"
+    ended "2026-12-07"
+    source "docs/decisions.md"
+  decision
+    question "Which IA CLI do the catalogue and its kits target after the 3.11.1 release?"
+    decider "Operator"
+    choice "Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The 3.11.1 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+    rationale "One exact CLI keeps every packed archive reproducible. 3.11.1 is a patch over 3.11.0 (position reads claimants at the key's phase; dependency and compiler moves with byte-identical emitted JavaScript). Its npm SLSA provenance names inventarch/ia commit c511d5f4 on main; no v3.11.1 tag exists on GitHub yet. It supersedes public-cli-3-11-0, which no plugin release shipped."
+  relationships
+    supersedes @decision public-cli-3-11-0

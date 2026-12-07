@@ -187,7 +187,7 @@ flowchart LR
 
 </details>
 
-The CLI is resolved the same way everywhere (`scripts/lib/cli.mjs`): `--cli`, then `IA_CLI_PATH`, then the repository's own pinned `@inventarch/cli` (searching up to the nearest `.git`), then exactly 3.11.0 through npm's npx. Never an `ia` on PATH and never a shell. A CLI from an older major than the one a kit was packed with is refused (`IA-CORE-CLI-UNSUPPORTED`).
+The CLI is resolved the same way everywhere (`scripts/lib/cli.mjs`): `--cli`, then `IA_CLI_PATH`, then the repository's own pinned `@inventarch/cli` (searching up to the nearest `.git`), then exactly 3.11.1 through npm's npx. Never an `ia` on PATH and never a shell. A CLI from an older major than the one a kit was packed with is refused (`IA-CORE-CLI-UNSUPPORTED`).
 
 ## Systems, kits and where contributions belong
 

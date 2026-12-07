@@ -65,7 +65,7 @@ A kit release is two commits: a sources commit, then a stamp commit that records
 
 ## The gates
 
-`npm ci` at the root installs Biome, lefthook and the pinned `@inventarch/cli` 3.11.0, and lefthook installs the Git hooks. The same checks run in three places:
+`npm ci` at the root installs Biome, lefthook and the pinned `@inventarch/cli` 3.11.1, and lefthook installs the Git hooks. The same checks run in three places:
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>

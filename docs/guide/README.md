@@ -68,7 +68,7 @@ flowchart LR
   end
 
   HomeKits["IA home kits<br/>~/.ia/kits/kit/version/"]
-  CLI["IA CLI @inventarch/cli 3.11.0<br/>(scripts/lib/cli.mjs)"]
+  CLI["IA CLI @inventarch/cli 3.11.1<br/>(scripts/lib/cli.mjs)"]
   Account["InventArch account connector<br/>api.inventarch.dev/mcp"]
 
   Skills -- "ia_session, ia_catalogue, ia_method" --> Door
