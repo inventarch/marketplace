@@ -1,5 +1,23 @@
 # Install and host support
 
+> [!TIP]
+> **In short**
+>
+> - Install the `ia` plugin in your coding tool (two commands).
+> - Run `/ia:init` in your repository to set it up.
+> - Teams can commit two small files so everyone, in any tool, gets the same setup.
+
+```mermaid
+flowchart LR
+  A["1️⃣ Install the plugin"]:::blue --> B["2️⃣ /ia:init<br/>in your repository"]:::purple --> C["3️⃣ Ask for work"]:::green
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 The catalogue is named `inventarch` and holds one plugin, `ia`. This page covers installing it in each host, setting it up for a team, and what each host actually loads. [docs/hosts.md](../hosts.md) has the full host table and what has been qualified on a real host.
 
 ## Install
@@ -44,6 +62,9 @@ Every host starts the IA door through the plugin's launcher, `scripts/door.mjs`,
 
 The Claude Code plugin under `plugins/ia` is the source. The Antigravity and Gemini CLI bundles under `hosts/` are generated from it by `tools/build-host-plugins.mjs`, and `tests/host-bundles.test.mjs` fails when a checked-in bundle differs from what the generator writes. Codex reads the same `plugins/ia` folder through its own manifest.
 
+<details>
+<summary>🔍 Show the detailed diagram</summary>
+
 ```mermaid
 flowchart TB
   Source["plugins/ia<br/>(the source)"]
@@ -68,6 +89,8 @@ flowchart TB
   GEM --> GEMh["Hooks: hooks/hooks.json<br/>scripts/gemini-hook.mjs"]
 ```
 
+</details>
+
 | Host | Door | Account connector | Hooks |
 | --- | --- | --- | --- |
 | Claude Code | Yes, `plugins/ia/.mcp.json` (tools are named `mcp__plugin_ia_ia__<tool>`) | Yes, same file, public OAuth client `claude-code` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
@@ -76,11 +99,14 @@ flowchart TB
 | Gemini CLI | Yes, `gemini-extension.json` | Yes, OAuth client `gemini-cli` | `scripts/gemini-hook.mjs`, an adapter around the same bootstrap and handlers |
 | GitHub Copilot | Only through a door entry the repository commits | No | None |
 
-Sources: `plugins/ia/.mcp.json`, `plugins/ia/.codex-mcp.json`, `plugins/ia/.codex-plugin/plugin.json` (`"hooks": {"hooks": {}}`), `hosts/antigravity/ia/mcp_config.json`, `hosts/gemini/ia/gemini-extension.json`, and the imports at the top of `scripts/agy-hook.mjs` and `scripts/gemini-hook.mjs`.
+<sub>📎 Sources: `plugins/ia/.mcp.json`, `plugins/ia/.codex-mcp.json`, `plugins/ia/.codex-plugin/plugin.json` (`"hooks": {"hooks": {}}`), `hosts/antigravity/ia/mcp_config.json`, `hosts/gemini/ia/gemini-extension.json`, and the imports at the top of `scripts/agy-hook.mjs` and `scripts/gemini-hook.mjs`.</sub>
 
 ### How the door launcher starts
 
 The door is a separate npm package. `scripts/door.mjs` never starts it through a shell, so it works the same on Windows, where `npx` is a `.cmd` shim.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -97,7 +123,9 @@ flowchart TD
   RunPath --> Pipe
 ```
 
-Source: `plugins/ia/scripts/door.mjs` (`doorCommand`). The pinned version is `PINNED` in `scripts/lib/cli.mjs`, which `tools/consistency.py` holds equal to `sources.lock.json`.
+<sub>📎 Source: `plugins/ia/scripts/door.mjs` (`doorCommand`). The pinned version is `PINNED` in `scripts/lib/cli.mjs`, which `tools/consistency.py` holds equal to `sources.lock.json`.</sub>
+
+</details>
 
 ## Set up a repository
 
@@ -112,6 +140,9 @@ node "<plugin root>/scripts/kit.mjs" bind inventarch/ia-authoring-kit --install 
 ```
 
 Always run IA through the plugin's `scripts/ia.mjs`, never an `ia` on your PATH. [Kits](kits.md#installing-and-binding-a-kit) explains what `bind --install` does.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 sequenceDiagram
@@ -137,7 +168,9 @@ sequenceDiagram
   Init->>Kit: bind <default kit> --install --apply
 ```
 
-Source: `plugins/ia/skills/init/SKILL.md`, section 0.
+<sub>📎 Source: `plugins/ia/skills/init/SKILL.md`, section 0.</sub>
+
+</details>
 
 ## Set it up for a team
 

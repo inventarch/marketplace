@@ -1,5 +1,25 @@
 # Lanes, the door and the packet
 
+> [!TIP]
+> **In short**
+>
+> - There are three lanes: 🗂️ **Work**, 📚 **Knowledge** and 🚀 **Delivery**.
+> - Each request becomes a **key** such as `work.task`. Your repository says which kit answers each key.
+> - The answer is a **packet**: the steps to follow, the rules that apply, and the checks to run.
+
+```mermaid
+flowchart LR
+  Q["🙋 'plan the next task'"]:::blue --> K["🔑 key<br/>work.task"]:::purple
+  K --> B["📄 .ia/bindings.json<br/>says: use ia-method"]:::amber
+  B --> P["📋 packet<br/>steps · rules · checks"]:::green
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 The `ia` plugin carries no method. It carries three lanes that turn a request into a key, and a way to fetch the method a repository binds for that key as one JSON packet. The agent then follows only the packet. This page explains that path.
 
 ## The three lanes
@@ -38,13 +58,16 @@ sequenceDiagram
   Agent-->>Person: result, with its evidence state
 ```
 
-Source: the "Resolve before acting" section of `plugins/ia/skills/work/SKILL.md`, `knowledge/SKILL.md` and `delivery/SKILL.md`. The door is the separate package `@inventarch/mcp-door`; this repository holds its launcher, not its code. The door takes structured input only, and the skills say to pass the person's words only as `subject`.
+<sub>📎 Source: the "Resolve before acting" section of `plugins/ia/skills/work/SKILL.md`, `knowledge/SKILL.md` and `delivery/SKILL.md`. The door is the separate package `@inventarch/mcp-door`; this repository holds its launcher, not its code. The door takes structured input only, and the skills say to pass the person's words only as `subject`.</sub>
 
 If the session loses the packet (a compaction, or a new session on the same task), the agent calls `ia_method` again with the same key and task, and the pin returns the same method.
 
 ## The plugin's own resolver
 
 The plugin also ships `scripts/resolve.mjs`, its own resolver over the IA CLI. The `ia:init` protocol documents it, `/ia:delegate` accepts the packet it prints, and `scripts/punt.mjs` resolves through it. It shows step by step how a key becomes a packet:
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -73,11 +96,16 @@ flowchart TD
   R --> S["print the packet, exit 0"]
 ```
 
-Source: `plugins/ia/scripts/resolve.mjs` (`main`, steps 1 to 7). Every script prints one JSON value and exits 0 when done, 1 on a refusal (`{ "error": { "code", "message", "candidates"? } }`) and 2 on bad usage.
+<sub>📎 Source: `plugins/ia/scripts/resolve.mjs` (`main`, steps 1 to 7). Every script prints one JSON value and exits 0 when done, 1 on a refusal (`{ "error": { "code", "message", "candidates"? } }`) and 2 on bad usage.</sub>
+
+</details>
 
 ### How a key picks its binding
 
 `.ia/bindings.json` maps keys to a kit and a capability. An exact key wins over the lane's wildcard, which wins over the lane's default:
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -97,7 +125,9 @@ flowchart TD
   Prec -- no --> Conf["refuse IA-CORE-CONFLICT,<br/>listing the candidates"]
 ```
 
-Source: `plugins/ia/scripts/lib/binding.mjs` (`selectBinding`) and `resolve.mjs` (`bound`). The skills tell the agent to ask the person when there is a conflict, never to pick. `bind.mjs precedence <kit...>` records the person's answer.
+<sub>📎 Source: `plugins/ia/scripts/lib/binding.mjs` (`selectBinding`) and `resolve.mjs` (`bound`). The skills tell the agent to ask the person when there is a conflict, never to pick. `bind.mjs precedence <kit...>` records the person's answer.</sub>
+
+</details>
 
 A sidecar looks like this:
 
@@ -119,11 +149,14 @@ The activity sets which shape and phase the position is read at. `--shape` and `
 | Delivery | `understand`, `diagnose`: context / orient · `design`: governance / plan · `change`: execution / act · `review`, `deliver`: learning / learn | execution / act |
 | Knowledge | `find`, `explain`, `packet`: context / orient · `place`: governance / plan · `maintain`: execution / act · `reconcile`: learning / learn | context / orient |
 
-Source: `plugins/ia/scripts/lib/workspace.mjs` (`SCOPE_KEYS`). A kit can declare a capability "whole" in its `delivery.json`. Each lane's entry capability is one (`method-operate`, `kb-knowledge`, `authoring-deliver`), and its packet then carries every cell in the order orient, plan, act, learn (`PHASES`).
+<sub>📎 Source: `plugins/ia/scripts/lib/workspace.mjs` (`SCOPE_KEYS`). A kit can declare a capability "whole" in its `delivery.json`. Each lane's entry capability is one (`method-operate`, `kb-knowledge`, `authoring-deliver`), and its packet then carries every cell in the order orient, plan, act, learn (`PHASES`).</sub>
 
 ## Task pins
 
 A pin keeps a task on the same method across runs and sessions. It is written only when the resolve names a task (`--project` and `--task`, or `IA_CORE_RUN_ROOT`), under `<IA home>/work-v1/<project>/<task>/binding.json`. Each change writes a new revision and keeps the old one as `binding.<n>.json`.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 stateDiagram-v2
@@ -137,9 +170,14 @@ stateDiagram-v2
   Refused: IA-CORE-REBIND-REQUIRED
 ```
 
-Source: `plugins/ia/scripts/lib/pin.mjs` (format 3) and step 3 of `resolve.mjs`. One task holds one version per kit. A pin belongs to one workspace: reading it from another root is refused (`IA-CORE-RUN-MISMATCH`).
+<sub>📎 Source: `plugins/ia/scripts/lib/pin.mjs` (format 3) and step 3 of `resolve.mjs`. One task holds one version per kit. A pin belongs to one workspace: reading it from another root is refused (`IA-CORE-RUN-MISMATCH`).</sub>
+
+</details>
 
 ## What a packet holds
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 classDiagram
@@ -162,7 +200,9 @@ classDiagram
   }
 ```
 
-Source: `plugins/ia/scripts/lib/packet.mjs` (`assemblePacket`).
+<sub>📎 Source: `plugins/ia/scripts/lib/packet.mjs` (`assemblePacket`).</sub>
+
+</details>
 
 How the agent reads it, from the `ia:init` protocol:
 
@@ -177,6 +217,9 @@ How the agent reads it, from the `ia:init` protocol:
 
 A result moves through fixed states. The agent may move it up to `verified` only with the output of a check or command it ran. Only the person accepts.
 
+<details>
+<summary>🔍 Show the detailed diagram</summary>
+
 ```mermaid
 stateDiagram-v2
   direction LR
@@ -187,11 +230,16 @@ stateDiagram-v2
   verified --> accepted: the person says so
 ```
 
-Source: `EVIDENCE_STATES` in `plugins/ia/scripts/lib/packet.mjs`. The rules for moving between states are in `plugins/ia/skills/init/SKILL.md`, section 3.
+<sub>📎 Source: `EVIDENCE_STATES` in `plugins/ia/scripts/lib/packet.mjs`. The rules for moving between states are in `plugins/ia/skills/init/SKILL.md`, section 3.</sub>
+
+</details>
 
 ## Running a kit's checks
 
 Checks run only through `scripts/check.mjs <check-name>`. It runs a `@check` that the bound or pinned kit declares, with the fixed argv from the kit's `checks.json`, and refuses anything else.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -211,7 +259,9 @@ flowchart TD
   X -- other --> F["exit 3: a finding, never a pass"]
 ```
 
-Source: the header of `plugins/ia/scripts/check.mjs`. Trust is explained in [Hooks, handlers and kit trust](hooks-and-trust.md#kit-trust).
+<sub>📎 Source: the header of `plugins/ia/scripts/check.mjs`. Trust is explained in [Hooks, handlers and kit trust](hooks-and-trust.md#kit-trust).</sub>
+
+</details>
 
 ## The agents
 

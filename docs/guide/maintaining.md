@@ -1,5 +1,23 @@
 # Maintaining this repository
 
+> [!TIP]
+> **In short**
+>
+> - Edit kits only under `kits/`. Tools copy them everywhere else.
+> - Every pull request runs the same checks you can run locally.
+> - Nobody bumps versions by hand: add a release note, and an operator cuts the release.
+
+```mermaid
+flowchart LR
+  E["✏️ Edit"]:::blue --> C["🧪 Checks<br/>local + CI"]:::purple --> R["👀 Review<br/>code owner"]:::amber --> M["🔀 Merge"]:::green --> V["🏷️ Release<br/>operator"]:::green
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 This page is for contributors and maintainers. Read [CONTRIBUTING.md](../../CONTRIBUTING.md) and [AGENTS.md](../../AGENTS.md) first; they hold the rules. This page shows how the pieces fit.
 
 ## Repository layout
@@ -24,6 +42,9 @@ Every Markdown file must be a record's `source` or sit under a spec's `covers` p
 
 `kits/<kit>` is the only place a kit is edited. Tools copy and pack it into everything else, and the gates fail when a copy drifts.
 
+<details>
+<summary>🔍 Show the detailed diagram</summary>
+
 ```mermaid
 flowchart LR
   Src["kits/ia-name/<br/>(edit here)"]
@@ -36,13 +57,18 @@ flowchart LR
   Bun --> Plug
 ```
 
-Sources: the headers of `tools/kit.mjs`, `tools/pack-kit.mjs`, `tools/bundle-kits.mjs`, `tools/public-kits.mjs` and `tools/build-host-plugins.mjs`, and `kits/bundle.json`.
+<sub>📎 Sources: the headers of `tools/kit.mjs`, `tools/pack-kit.mjs`, `tools/bundle-kits.mjs`, `tools/public-kits.mjs` and `tools/build-host-plugins.mjs`, and `kits/bundle.json`.</sub>
+
+</details>
 
 A kit release is two commits: a sources commit, then a stamp commit that records it. The release row pins the sources commit, so a pull request that records a kit release must merge with a merge commit; `tools/consistency.py` refuses a `source.commit` that is not an ancestor of `HEAD`. A recorded release is immutable once published. The steps are in [kits/README.md](../../kits/README.md#release-a-kit).
 
 ## The gates
 
 `npm ci` at the root installs Biome, lefthook and the pinned `@inventarch/cli` 3.11.0, and lefthook installs the Git hooks. The same checks run in three places:
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -63,7 +89,9 @@ flowchart TD
   Merge --> Push
 ```
 
-Sources: `lefthook.yml`, `.github/workflows/gates.yml`, `.github/workflows/method-gate.yml` and `.github/rulesets/main.json` (required checks `Gates (ubuntu-latest)` and `Native verified (ubuntu-latest)`) with `.github/rulesets/main-review.json` (code-owner review, merge commits only).
+<sub>📎 Sources: `lefthook.yml`, `.github/workflows/gates.yml`, `.github/workflows/method-gate.yml` and `.github/rulesets/main.json` (required checks `Gates (ubuntu-latest)` and `Native verified (ubuntu-latest)`) with `.github/rulesets/main-review.json` (code-owner review, merge commits only).</sub>
+
+</details>
 
 | Command | What it checks |
 | --- | --- |
@@ -82,6 +110,9 @@ Two host checks stay local because they need the hosts installed: `claude plugin
 ## Releasing a plugin version
 
 Nobody bumps a plugin version by hand. A pull request that changes a shipped file adds a release note, and an operator-started workflow folds the notes into the next version.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 sequenceDiagram
@@ -102,6 +133,8 @@ sequenceDiagram
   Rel->>Rel: tag plugin-vversion, create the GitHub release
 ```
 
-Sources: [releases/README.md](../../releases/README.md), `.github/workflows/release-pr.yml`, `.github/workflows/release.yml` (triggered by `releases/changesets/**` on `main`) and `tools/release.mjs` (which calls `buildHostPlugins`). Claude Code and Codex install the catalogue from `main`, so users get a merged release the next time they update the plugin. Publishing `@inventarch/public-kits` is a separate workflow only an operator dispatches ([docs/public-kits-package.md](../public-kits-package.md)).
+<sub>📎 Sources: [releases/README.md](../../releases/README.md), `.github/workflows/release-pr.yml`, `.github/workflows/release.yml` (triggered by `releases/changesets/**` on `main`) and `tools/release.mjs` (which calls `buildHostPlugins`). Claude Code and Codex install the catalogue from `main`, so users get a merged release the next time they update the plugin. Publishing `@inventarch/public-kits` is a separate workflow only an operator dispatches ([docs/public-kits-package.md](../public-kits-package.md)).</sub>
+
+</details>
 
 A change that touches only repository docs, tooling, workflows or tests ships nothing and needs no release note.

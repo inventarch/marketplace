@@ -1,5 +1,27 @@
 # How the IA marketplace works
 
+> [!TIP]
+> **In short**
+>
+> - You ask the agent for work in plain words.
+> - A **lane** decides what kind of work it is, and a **kit** supplies the method for it.
+> - The agent gets the method as a **packet** of step-by-step instructions and follows only that.
+
+```mermaid
+flowchart LR
+  You["🙋 You"]:::blue --> Lane["🛣️ Lane<br/>Work · Knowledge · Delivery"]:::purple
+  Lane --> Door["🚪 IA door<br/>looks up the method"]:::purple
+  Door --> Kit["📦 Kit<br/>the method itself"]:::green
+  Kit --> Packet["📋 Packet<br/>steps to follow"]:::purple
+  Packet --> Agent["🤖 Agent<br/>does the work"]:::blue
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 These pages explain the parts of this repository one at a time, with diagrams drawn from the code. Each page names the files it describes, so you can check a claim against the source. When a page and the code disagree, the code is right and the page is a bug.
 
 | Page | Read it when you want to know |
@@ -17,6 +39,9 @@ Older pages that go deeper on one subject: [docs/hosts.md](../hosts.md) (host de
 ## The whole system on one page
 
 The `ia` plugin carries no method of its own. A host loads the plugin, the plugin's lanes ask the IA door for a method, and the door answers from a kit the repository binds. Hooks add context around the session and run the handlers that trusted kits declare.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -63,7 +88,9 @@ flowchart LR
   UserSkills -. "after sign-in" .-> Account
 ```
 
-Sources: `plugins/ia/.mcp.json`, `plugins/ia/hooks/hooks.json`, `plugins/ia/scripts/door.mjs`, `plugins/ia/scripts/lib/kit.mjs` (`listKits`), `plugins/ia/scripts/lib/cli.mjs`. The door itself is the separate package `@inventarch/mcp-door`; its internals are not in this repository.
+<sub>📎 Sources: `plugins/ia/.mcp.json`, `plugins/ia/hooks/hooks.json`, `plugins/ia/scripts/door.mjs`, `plugins/ia/scripts/lib/kit.mjs` (`listKits`), `plugins/ia/scripts/lib/cli.mjs`. The door itself is the separate package `@inventarch/mcp-door`; its internals are not in this repository.</sub>
+
+</details>
 
 ## Words used on these pages
 

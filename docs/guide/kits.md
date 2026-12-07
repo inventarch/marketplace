@@ -1,5 +1,24 @@
 # Kits
 
+> [!TIP]
+> **In short**
+>
+> - A **kit** is a packaged, versioned method: records that describe how to do a kind of work.
+> - The plugin comes with **8 public kits**. Three of them are the default methods for the three lanes.
+> - You **install** a kit into your repository, then **bind** it to the keys it should answer.
+
+```mermaid
+flowchart LR
+  K["📦 Kit<br/>ia-method"]:::green -- "kit.mjs bind --install" --> R["📁 Your repository<br/>lock + bindings"]:::amber
+  R --> L["🛣️ Lane keys<br/>work.task, work.plan ..."]:::purple
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 A kit is a versioned, released set of IA records with a few sidecar files. The `ia` plugin carries eight public kits and can use kits installed in the IA home. A repository binds a kit's capabilities to lane keys, and the lanes deliver the bound capability as a packet ([Lanes, the door and the packet](lanes-and-packets.md)).
 
 ## The eight public kits
@@ -20,6 +39,9 @@ Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../
 Only the three lane defaults offer binding keys. The five base vocabulary kits offer none; they carry vocabulary and checks. All eight are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
 
 ## Anatomy of a kit
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart LR
@@ -44,7 +66,9 @@ flowchart LR
   Hand --> HookAll["handlers.mjs session, prompt, pre, post, stop"]
 ```
 
-Sources: `plugins/ia/scripts/lib/kit.mjs` (`SIDECARS`, `kitChecks`, `kitBindings`, `kitDelivery`, `kitOnWrite`) and `scripts/lib/handlers.mjs` (`kitHandlers`).
+<sub>📎 Sources: `plugins/ia/scripts/lib/kit.mjs` (`SIDECARS`, `kitChecks`, `kitBindings`, `kitDelivery`, `kitOnWrite`) and `scripts/lib/handlers.mjs` (`kitHandlers`).</sub>
+
+</details>
 
 Which public kits carry which sidecars today:
 
@@ -61,6 +85,9 @@ Every public kit depends only on the language base, `inventarch/language ^3.0.0`
 
 The plugin's own folder wins. A kit from the IA home is used only when the plugin does not carry a kit with the same id, and then only its newest installed version.
 
+<details>
+<summary>🔍 Show the detailed diagram</summary>
+
 ```mermaid
 flowchart TD
   Q["findKit(id or folder)"] --> P{"In the plugin's config/kits?<br/>(IA_CORE_KITS_DIR overrides, for tests)"}
@@ -70,7 +97,9 @@ flowchart TD
   H -- no --> R["refuse IA-CORE-KIT-UNKNOWN"]
 ```
 
-Source: `plugins/ia/scripts/lib/kit.mjs` (`listKits`, `homeKits`, `findKit`). The door finds kits through `IA_KITS_DIR`, which the plugin sets to its `config/kits`, and in `<IA home>/kits` ([docs/hosts.md](../hosts.md#the-ia-door)).
+<sub>📎 Source: `plugins/ia/scripts/lib/kit.mjs` (`listKits`, `homeKits`, `findKit`). The door finds kits through `IA_KITS_DIR`, which the plugin sets to its `config/kits`, and in `<IA home>/kits` ([docs/hosts.md](../hosts.md#the-ia-door)).</sub>
+
+</details>
 
 Finding a kit is not enough to run it. A key bound in a repository runs only when the repository's own lock, `.ia/distributions.lock.json`, installs that kit (`requireKitInstalled`). A carried copy or a home copy never stands in for a missing lock row.
 
@@ -95,11 +124,14 @@ Every verb that writes previews unless you pass `--apply`. The exception is `ado
 | `repin --project <p> --task <t>` | Moves a task pin's keys to the kits now available |
 | `rebind <from-kit> <to-kit> [--keys a,b]` | Moves bound keys to another kit with the same capabilities, for a renamed or split kit |
 
-Source: the header of `plugins/ia/scripts/kit.mjs`. Binding by hand is `scripts/bind.mjs` (`show`, `set`, `default`, `precedence`, `recommend`).
+<sub>📎 Source: the header of `plugins/ia/scripts/kit.mjs`. Binding by hand is `scripts/bind.mjs` (`show`, `set`, `default`, `precedence`, `recommend`).</sub>
 
 ## Installing and binding a kit
 
 `bind` refuses a kit the repository's lock does not install, on a preview too (`IA-CORE-KIT-NOT-INSTALLED`). `--install` installs it first. There are two routes:
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -120,7 +152,9 @@ flowchart TD
   R -- "timed out, or the lock moved" --> U["refuse IA-CORE-INSTALL-UNCERTAIN:<br/>nothing removed, inspect before retrying"]
 ```
 
-Source: `plugins/ia/scripts/lib/kit.mjs` (`installForBind`, `installRoute`, `shadowingRows`). The package route needs npm on PATH and a reachable registry. The package name and version live in `plugins/ia/config/public-kits.json`.
+<sub>📎 Source: `plugins/ia/scripts/lib/kit.mjs` (`installForBind`, `installRoute`, `shadowingRows`). The package route needs npm on PATH and a reachable registry. The package name and version live in `plugins/ia/config/public-kits.json`.</sub>
+
+</details>
 
 The public defaults:
 
@@ -134,6 +168,9 @@ node "<plugin root>/scripts/kit.mjs" bind inventarch/ia-authoring-kit --install 
 
 The resolver never reads a kit's records in place. It copies the kit's `.ia/` and declared assets into a per-user cache folder under the system temp folder (`inventarch-core-<user>`), restores it offline with the IA CLI, and checks the copy against the source digests every time it reuses it. A copy that changed is refused with `IA-CORE-CLOSURE-INTEGRITY`.
 
+<details>
+<summary>🔍 Show the detailed diagram</summary>
+
 ```mermaid
 flowchart LR
   K["kit folder"] --> D["digest .ia/ and declared assets"]
@@ -146,7 +183,9 @@ flowchart LR
   M --> Read
 ```
 
-Source: `plugins/ia/scripts/lib/kit.mjs` (`readRoot`, `userCache`). The cache folder is refused when another user owns it; under a sandbox that forbids the temp folder, set `TMPDIR` (or `TEMP` on Windows).
+<sub>📎 Source: `plugins/ia/scripts/lib/kit.mjs` (`readRoot`, `userCache`). The cache folder is refused when another user owns it; under a sandbox that forbids the temp folder, set `TMPDIR` (or `TEMP` on Windows).</sub>
+
+</details>
 
 The CLI is resolved the same way everywhere (`scripts/lib/cli.mjs`): `--cli`, then `IA_CLI_PATH`, then the repository's own pinned `@inventarch/cli` (searching up to the nearest `.git`), then exactly 3.11.0 through npm's npx. Never an `ia` on PATH and never a shell. A CLI from an older major than the one a kit was packed with is refused (`IA-CORE-CLI-UNSUPPORTED`).
 

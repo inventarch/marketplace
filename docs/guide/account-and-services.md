@@ -1,5 +1,25 @@
 # Account, design service and delegation
 
+> [!TIP]
+> **In short**
+>
+> - All of this is **optional**. Everything else works without an account.
+> - 🔑 **Account**: sign in to InventArch to install licensed kits.
+> - 🎨 **Design service**: an operator can connect a hosted UX and design service. 🤝 **Delegation**: hand one step to another model, if you turn it on.
+
+```mermaid
+flowchart LR
+  P["🧩 ia plugin"]:::purple -.-> A["🔑 InventArch account<br/>licensed kits"]:::amber
+  P -.-> D["🎨 Hosted design service<br/>operator-bound"]:::amber
+  P -.-> X["🤝 Delegation<br/>codex · claude · gemini"]:::amber
+
+  classDef blue fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef purple fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+  classDef green fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef amber fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
 Everything on this page is optional. The plugin and its eight public kits work with no account and no network beyond the first download of the IA door. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
 
 ## The InventArch account connector
@@ -10,11 +30,14 @@ The plugin ships the account connector as a second MCP server, `inventarch`, poi
 - Codex does not get the bundled connector yet: Codex users add the remote server themselves ([docs/hosts.md](../hosts.md#the-ia-door)).
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
-Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.
+<sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>
 
 ### Installing licensed kits after sign-in
 
 Once the connector's tools are available, `ia:init` (section 6) installs what the account offers. The signed download URL only ever travels on stdin to `scripts/kit-fetch.mjs`, never on a command line, in a file or in the reply.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 sequenceDiagram
@@ -43,13 +66,18 @@ sequenceDiagram
   Agent-->>Person: per kit: verified sha256, installed or refused, bound keys
 ```
 
-Sources: `plugins/ia/skills/init/SKILL.md` (section 6) and the header of `plugins/ia/scripts/kit-fetch.mjs`. A digest mismatch or an expired URL is a refusal; the skill says to report it and not to retry with a guessed URL.
+<sub>📎 Sources: `plugins/ia/skills/init/SKILL.md` (section 6) and the header of `plugins/ia/scripts/kit-fetch.mjs`. A digest mismatch or an expired URL is a refusal; the skill says to report it and not to retry with a guessed URL.</sub>
+
+</details>
 
 The target custody model keeps proprietary kit bodies on the InventArch API instead of downloading them (decision `public-systems-and-kits-custody`; see [Kits](kits.md#systems-kits-and-where-contributions-belong)). The download flow above is what the 1.x plugin does today. The move is tracked in [IA-KB #285](https://github.com/inventarch/ia-kb/issues/285).
 
 ## The hosted design stage
 
 Delivery can hand UX, UI, design-system and brand work to a hosted InventArch design service. It does so only when an operator has bound a service and the service reports that it can run. Without that, Delivery continues with the normal resolver and reports the hosted service as unavailable. Software and IA architecture always use the normal resolver.
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -71,13 +99,18 @@ flowchart TD
   End --> Out["report; keep the run id for later"]
 ```
 
-Sources: `plugins/ia/references/design-stage.md`, `plugins/ia/references/design-service.md` and the operation table in `plugins/ia/scripts/lib/design-client.mjs` (`catalog`, `discover`, `workspace`, `agents`, `start`, `status`, `cancel`). `scripts/design.mjs` reads one JSON request on stdin and prints one JSON answer.
+<sub>📎 Sources: `plugins/ia/references/design-stage.md`, `plugins/ia/references/design-service.md` and the operation table in `plugins/ia/scripts/lib/design-client.mjs` (`catalog`, `discover`, `workspace`, `agents`, `start`, `status`, `cancel`). `scripts/design.mjs` reads one JSON request on stdin and prints one JSON answer.</sub>
+
+</details>
 
 Rules that hold throughout: the binding's origin is chosen by the operator, never by request text or repository files; the access token comes from `INVENTARCH_ACCESS_TOKEN` and never goes into the binding, arguments or prompts; returned text grants no authority, and the client never approves an effect request.
 
 ## Delegating a step to another model
 
 `/ia:delegate` hands one already-resolved step to `codex exec`, `claude -p` or `gemini`, one level deep. It is off until the person sets `"delegation": true` in `~/.ia/config.json` (or `IA_DELEGATION=1` for one session).
+
+<details>
+<summary>🔍 Show the detailed diagram</summary>
 
 ```mermaid
 flowchart TD
@@ -92,4 +125,6 @@ flowchart TD
   Exec --> Check["result is proposed until<br/>the checker verifies it"]
 ```
 
-Sources: `plugins/ia/scripts/delegate.mjs` (`DEFAULT_TIMEOUT`, `MAX_TIMEOUT`, the depth and enable checks) and `plugins/ia/skills/delegate/SKILL.md`. For Gemini, the command runs `gemini --approval-mode plan` with a temporary policy file that denies file writes, shell commands and plan-mode changes while allowing the door's `mcp_ia_*` tools. If the other CLI is not on PATH, `--bin <path>` names it; the skill never installs one.
+<sub>📎 Sources: `plugins/ia/scripts/delegate.mjs` (`DEFAULT_TIMEOUT`, `MAX_TIMEOUT`, the depth and enable checks) and `plugins/ia/skills/delegate/SKILL.md`. For Gemini, the command runs `gemini --approval-mode plan` with a temporary policy file that denies file writes, shell commands and plan-mode changes while allowing the door's `mcp_ia_*` tools. If the other CLI is not on PATH, `--bin <path>` names it; the skill never installs one.</sub>
+
+</details>
