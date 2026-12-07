@@ -1,9 +1,0 @@
-{
-  "format": "inventarch-marketplace.release-note.v1",
-  "bump": "patch",
-  "title": "Recognize hosted kit pins during local method resolution",
-  "summary": "A repository-bound hosted kit now reports IA-CORE-KIT-HOSTED before local resolution or checks. Malformed hosted coordinates are refused. Hosted pins never grant local execution or service access.",
-  "plugins": [
-    "ia"
-  ]
-}

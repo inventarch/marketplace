@@ -13,7 +13,7 @@
     },
     {
       "path": "plugins/ia/.claude-plugin/plugin.json",
-      "sha256": "9c3ab2d6fd65138658914ad5613b5a80f10db30ad734ed5b9c1e6dbeddb11eaf"
+      "sha256": "29863b524dd105a9edae25ea57531955e3a7281adad0e57752444563098e286b"
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
@@ -21,7 +21,7 @@
     },
     {
       "path": "plugins/ia/.codex-plugin/plugin.json",
-      "sha256": "d417b89baf9bf02090019cc0f22abea3a2c3822da4ad58b8e461c40bec8fb58a"
+      "sha256": "c761459314d97e2fd3af1a9d5f83674711de0c8523577890b094ff5c4b05b3d0"
     },
     {
       "path": "plugins/ia/.mcp.json",
@@ -29,7 +29,7 @@
     },
     {
       "path": "plugins/ia/CHANGELOG.md",
-      "sha256": "280b06ccd065605746eda7a0805fc1dadb0a7644c71c115b584494714c0817bb"
+      "sha256": "06e1e52ac7fb428ca1386dfaf217d45fe09aa3318a10ea8e9ea79e5d2f3c6108"
     },
     {
       "path": "plugins/ia/CODEX.md",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0
+
+Negotiate conditional method packets; Recognize hosted kit pins during local method resolution; Move to IA 3.11.1.
+
+- **Negotiate conditional method packets.** Preserve undecided position rules in opt-in contract 3. Contract 1 refuses an unresolved rule without changing resolved responses; qualified packet 2 is unchanged.
+- **Recognize hosted kit pins during local method resolution.** A repository-bound hosted kit now reports IA-CORE-KIT-HOSTED before local resolution or checks. Malformed hosted coordinates are refused. Hosted pins never grant local execution or service access.
+- **Move to IA 3.11.1.** The plugin, its IA door and all eight bundled public kits now target `@inventarch/cli` and `@inventarch/mcp-door` 3.11.1, keeping `inventarch/language` locked on 3.2.0 (`^3.0.0`) so older CLIs still restore them. Pin 3.11.1 in your repository: `npm install --save-dev --save-exact @inventarch/cli@3.11.1`.
+
 ## 1.8.0
 
 Release `ia-design-base` and `ia-product-base` 0.1.1: accept sequential signer revisions in `check-design-patterns` and `check-prds`; Add Google Antigravity and Gemini CLI host support; Enforce read-only Gemini plan-mode delegation and map Gemini agent door tools; Move to IA 3.10.0; Move to IA 3.8.0; Bundle the `ia-approval` and `ia-repo` public base kits; Bundle `ia-slack-base`, `ia-design-base` and `ia-product-base` and fix Windows `npm` checks; Public punt runner and Antigravity swarm plan sync; Harden seal checking in `check-seal`, `check-design-patterns` and `check-prds` (`ia-design-base` / `ia-product-base` 0.1.2, `@inventarch/public-kits` 1.2.2); Vendor the retained consumer language base on kit adoption.
