@@ -56,6 +56,8 @@ codex plugin add ia@inventarch
 
 **2. Set up your repository.** Run `/ia:init`. It turns the folder into an IA workspace and offers to add the three default kits.
 
+For a hosted workspace, ask your agent to “Set up this project with InventArch and register my organization.” Follow the link from the agent and approve the organization in your browser. The plugin registers the workstation and installs the public Work, Knowledge and Delivery kits. Existing members can connect their organization the same way. [Organization and workstation setup](https://api.inventarch.dev/onboarding)
+
 **3. Ask for work.** For example: "plan the next task", "where is the auth decision documented?", "review this change".
 
 > [!TIP]
