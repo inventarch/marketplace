@@ -12,11 +12,11 @@ The person invoked this as `ia:init`. It is also the protocol the three lanes (`
 
 ## Hosted organization and workstation setup
 
-For an organization or workstation setup request, run the hosted setup command from the person's selected project. Their request authorizes initialization and binding the three public kits. Use the installed plugin root as described in CODEX.md on Codex.
+For an organization or workstation setup request, run the hosted setup command from the person's selected project. Their request authorizes initialization and binding the three public kits. Resolve the installed plugin root using this host's instructions.
 
     node "<installed plugin root>/scripts/workspace-setup.mjs" --root "<selected project>" --host codex
 
-Use `--host claude` in Claude Code. Supply `--title "<new organization name>"` if the person named a new organization, or `--organization "<id>"` when the website provided an existing ID. Use `--environment staging` for a staging workspace. Show the InventArch sign-in link and code to the person. They match the code and approve in their browser. Leave the command running. It registers the workstation, initializes this project, binds the public Work, Knowledge and Delivery kits, and runs the workspace doctor. A retry resumes the retained selection.
+Use `--host claude` in Claude Code, Gemini CLI and Antigravity, as required by the pinned IA CLI. Supply `--title "<new organization name>"` if the person named a new organization, or `--organization "<id>"` when the website provided an existing ID. Use `--environment staging` for a staging workspace. Show the InventArch sign-in link and code to the person. They match the code and approve in their browser. Leave the command running. It registers the workstation, initializes this project, binds the public Work, Knowledge and Delivery kits, and runs the workspace doctor. A retry resumes the retained selection.
 
 The helper calls `POST /v1/onboarding/requests` and `POST /v1/onboarding/result`. An authenticated MCP client can begin the same confirmation with `organization_setup` and a locally generated S256 challenge. Keep the verifier in the originating process. After setup, use the host's OAuth login for account operations. In Codex, check whether the InventArch remote MCP server is configured. If absent, run `codex mcp add inventarch --url https://api.inventarch.dev/mcp`, then `codex mcp login inventarch` if the host still needs sign-in. Use the staging issuer and a distinct server name for staging. Claude Code includes the production account connector. Complete the host sign-in before calling `workspace_offerings` or `kit_offerings`.
 
