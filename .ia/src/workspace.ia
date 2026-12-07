@@ -30,7 +30,7 @@
 
 @spec marketplace-front-door
   meaning
-    says "The catalogue's front door: what the core plugin and its default kits are for, how kits are named, how to install the catalogue in Claude Code and Codex, how to connect an InventArch account, and the gates a contributor runs."
+    says "The catalogue's front door: what the core plugin and its kits are for, how a request becomes a packet in one diagram, the quick start in Claude Code and Codex, and links to the guide pages for every functional area."
     answers "What is in this catalogue, and how does an engineer install it?"
   work
     title "InventArch marketplace README"
@@ -91,6 +91,17 @@
     owner "InventArch maintainers"
     source "docs/hosts.md"
     covers ["hosts/", ".agents/plugins.json", "docs/smoke/"]
+
+@spec marketplace-guide
+  meaning
+    says "The guide: one page per functional area of the catalogue (install and hosts, lanes and packets, kits, hooks and kit trust, the account and hosted services, method reports, and maintaining the repository), each with Mermaid diagrams that name the source files they are drawn from."
+    answers "How does each part of the catalogue work, shown in diagrams traced to the code?"
+  work
+    title "How the IA marketplace works"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/README.md"
+    covers ["docs/guide/"]
 
 @spec marketplace-public-kits
   meaning
