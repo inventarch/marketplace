@@ -1,6 +1,5 @@
 // Development evaluator for REQ-KACI-01. Both inputs are inert JSON documents.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 const operands = new Map([
   ['field-equality', ['field', 'expected']],
@@ -165,7 +164,7 @@ function readDocument(path) {
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (import.meta.main) {
   const [rule, observations] = process.argv.slice(2);
   const result = process.argv.length === 4
     ? evaluatePredicate(readDocument(rule), readDocument(observations))
