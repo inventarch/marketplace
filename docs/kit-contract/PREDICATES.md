@@ -16,7 +16,9 @@ The corresponding observation can establish that the scope was read completely a
 {"scopes":{"example":{"complete":true,"records":["catalogue/kit"]}}}
 ```
 
-A named scope must contain the literal boolean `complete: true`. Its maps use exact, case-sensitive own keys. A missing selected field or reference value is unresolved. A present reference to an identity absent from a complete target inventory violates. An explicit empty collection is observable. Every collection is a set represented by an array of distinct values. Exact names and selectors are nonempty strings interpreted as data. Scalars are JSON strings, booleans, null and safe integers. Different scalar types compare unequal. Unsupported operands, duplicate object keys, malformed values, unknown rule keys and unknown profile versions resolve to `unresolved`.
+A named scope must contain the literal boolean `complete: true`. Its maps use exact, case-sensitive own keys. A missing selected field or reference value is unresolved. A present reference to an identity absent from a complete target inventory violates. An explicit empty collection is observable. All required inputs must be readable and valid before the checker returns a boolean verdict, including when one composition member already fails.
+
+Every collection is a set represented by an array of distinct values. Exact names and selectors are nonempty strings interpreted as data. Scalars are JSON strings, booleans, null and integers from −9007199254740991 through 9007199254740991. Numeric operands and observed scalar values require an integer token without a decimal point or exponent, so conversion cannot round a fractional value into the accepted range. Different scalar types compare unequal. Unsupported operands, duplicate object keys, malformed values, unknown rule keys and unknown profile versions resolve to `unresolved`.
 
 | Predicate | Rule operands | Observed condition |
 | --- | --- | --- |

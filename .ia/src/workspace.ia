@@ -167,10 +167,10 @@
     source "docs/kit-contract/NATIVE-SPEC.md"
     covers ["docs/kit-contract/NATIVE-SPEC.md", "docs/kit-contract/native-review.md", "tests/kit-contract-native.test.mjs", "tools/kit-contract/native.mjs"]
 
-# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 6dc6601fec79e107822b8d19c809324782c1aca1275f46521fb25bb3da37a248
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 65a5f1dbdc2563e42f36c98cc331235bffb1996b09084b6b8baa4262740c74b1
 @spec kit-contract-local-predicates
   meaning
-    says "Defines the development profile and independent fixtures for eight public local kit predicates."
+    says "Defines the development profile and pinned literal fixtures for eight public local kit predicates."
   work
     title "Local kit predicate assessment"
     status draft

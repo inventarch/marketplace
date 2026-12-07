@@ -55,7 +55,11 @@ test('profile, predicate and unknown rule operands refuse independently of candi
   await control('membership', r => { r.profile = 'future'; }, unresolved('rule', 'profile'));
   await control('membership', r => { r.predicate = 'always-allow'; }, unresolved('rule', 'predicate'));
   await control('membership', r => { r.negate = true; }, unresolved('rule', 'negate'));
-  await control('membership', (r, s, o) => { s.fields.edition = 8; o.standing = 'satisfied'; o.rule = r; }, violated);
+  await control('membership', (r, s, o) => {
+    s.fields.edition = 8;
+    o.rule = { ...r, allowed: [8] };
+  }, violated);
+  await control('membership', (_r, s, o) => { s.fields.edition = 8; o.standing = 'satisfied'; }, violated);
 });
 
 test('scope completeness and own keys distinguish unavailable observations from known absence', async () => {
@@ -65,7 +69,29 @@ test('scope completeness and own keys distinguish unavailable observations from 
   await control('field-equality', (r, s) => { r.field = 'constructor'; s.fields.constructor = 2; }, satisfied);
   await control('field-equality', (r, s) => { r.expected = null; s.fields.edition = null; }, satisfied);
   await control('field-equality', (r, s) => { r.expected = false; s.fields.edition = 0; }, violated);
+  await control('field-equality', (_r, s) => { s.fields.edition = 3; }, violated);
   await control('field-equality', (_r, s) => { s.fields.edition = {}; }, unresolved('scope', 'fields', 'edition'));
+});
+
+test('presence matches the exact name within the selected inventory', async () => {
+  for (const collection of ['assets', 'records']) {
+    const other = collection === 'assets' ? 'records' : 'assets';
+    for (const [predicate, whenPresent, whenAbsent] of [
+      ['required-presence', satisfied, violated],
+      ['forbidden-presence', violated, satisfied],
+    ]) {
+      await control(predicate, (r, s) => {
+        r.collection = collection;
+        s[collection] = ['another', r.item];
+        s[other] = [];
+      }, whenPresent);
+      await control(predicate, (r, s) => {
+        r.collection = collection;
+        s[collection] = ['another'];
+        s[other] = [r.item];
+      }, whenAbsent);
+    }
+  }
 });
 
 test('identifier grammar and finite sets preserve boundaries', async () => {
@@ -87,11 +113,31 @@ test('identifier grammar and finite sets preserve boundaries', async () => {
 });
 
 test('resolution and composition require complete evidence from the selected scope', async () => {
+  await control('field-equality', (r, s, o) => {
+    o.scopes.second = { complete: true, fields: { edition: 3 } };
+    r.scope = 'second';
+  }, violated);
   await control('reference', (_r, s, o) => { o.scopes.other = structuredClone(s); s.targets = []; }, violated);
   await control('composition', (_r, s) => { s.systems = []; }, violated);
   await control('composition', (_r, s) => { s.sources = []; }, violated);
+  await control('composition', r => { r.systems.push('system/second'); }, violated);
+  await control('composition', r => { r.sources.push('source/second'); }, violated);
+  await control('composition', (_r, s) => { s.references.extra = 'system/second'; }, violated);
   await control('composition', (_r, s) => { s.references.extra = 1; }, unresolved('scope', 'references', 'extra'));
+  await control('composition', (_r, s) => { s.systems = []; delete s.targets; }, unresolved('scope', 'targets'));
   await control('composition', (r, s) => { r.systems = []; r.sources = []; s.references = {}; s.targets = []; }, satisfied);
+});
+
+test('the module reads exact integer tokens before a decimal or exponent can round', async () => {
+  const { evaluatePredicate } = await import(moduleUrl);
+  const row = positive('field-equality');
+  const rule = JSON.stringify(row.rule);
+  const observed = JSON.stringify(row.observations);
+  assert.deepEqual(evaluatePredicate(rule, observed), satisfied);
+  for (const number of ['2.000000000000000000001', '1e-400', '9007199254740992']) {
+    assert.deepEqual(evaluatePredicate(rule.replace('"expected":2', '"expected":' + number), observed), unresolved('rule', 'expected'));
+    assert.deepEqual(evaluatePredicate(rule, observed.replace('"edition":2', '"edition":' + number)), unresolved('scope', 'fields', 'edition'));
+  }
 });
 
 test('the CLI assesses two local JSON files and returns three distinct exit codes', t => {
@@ -117,5 +163,11 @@ test('the CLI assesses two local JSON files and returns three distinct exit code
   assert.deepEqual(run(rule.replace('"expected":2', '"expected":3,"expected":2'), observations), [2, unresolved('rule')]);
   assert.deepEqual(run(rule, observations.replace('"edition":2', '"edition":1,"ed\\u0069tion":2')), [2, unresolved('observations')]);
   assert.deepEqual(run(rule, '{'), [2, unresolved('observations')]);
-  assert.deepEqual(run(rule, Buffer.from([0xff])), [2, unresolved('observations')]);
+  const invalidUtf8 = Buffer.concat([Buffer.from(observations.slice(0, -1) + ',"note":"'), Buffer.from([0xff]), Buffer.from('"}')]);
+  assert.deepEqual(run(rule, invalidUtf8), [2, unresolved('observations')]);
+  const missing = spawnSync(process.execPath, [fileURLToPath(moduleUrl), rulePath, join(dir, 'absent.json')], { encoding: 'utf8' });
+  assert.ifError(missing.error);
+  assert.equal(missing.status, 2);
+  assert.equal(missing.stderr, '');
+  assert.deepEqual(JSON.parse(missing.stdout), unresolved('observations'));
 });
