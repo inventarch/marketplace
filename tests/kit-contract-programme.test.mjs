@@ -23,7 +23,7 @@ function fixture(name, digest) {
 const authorities = fixture('authorities', '64f1cc2faf7c20c73d3f864d51edda175f6cd1afb35553f7ccc12f6790e40f8e').documents;
 const registers = fixture('registers', '598aaed8ea00a6b3613a6bc6c635ee5ddbf34dc0ed147c483f99aa4c18563b4c').documents;
 const observations = fixture('observations', '1126e917293490347bb95565bfc42e2ed47d925f00b5274b1be8b9c3123c59d5').documents;
-const oracle = fixture('cases', '636d630340e5d3552ec063a99cbd35c6467a10967d5cd3f961ac1eb552eccd89');
+const oracle = fixture('cases', '123d938177a2d227704e838f1b723a6007cdfefe4237e8bfb76ec8cb46ac41d5');
 const complete = 'kacp-case30-complete';
 const priority = 'kacp-case28-priority';
 const lowering = 'kacp-case34-dispatch';
@@ -103,6 +103,31 @@ test('absent, partial, conflicting or ambiguous input never becomes complete', a
   await change(lowering, a => { a.firstGroupLowerings[0].kit = 'unknown'; }, 'unresolved');
 });
 
+test('independent programme scopes distinguish otherwise identical results and bound conflicting input', async () => {
+  const { auditProgramme } = await import(moduleUrl);
+  const row = oracle.cases.find(item => item.id === priority);
+  const docs = inputs(row);
+  const expected = { ...scopeFields, ...row.expected };
+  assert.deepEqual(auditProgramme(...texts(docs)), expected);
+  for (const doc of docs) doc.scope = 'second-example';
+  assert.deepEqual(auditProgramme(...texts(docs)), { ...expected, scope: 'second-example' });
+  for (const [index, label] of [[1, 'register'], [2, 'observations']]) {
+    const conflict = structuredClone(docs);
+    conflict[index].scope = 'outside-example';
+    const result = auditProgramme(...texts(conflict));
+    assert.equal(result.scope, 'second-example');
+    assert.equal(result.standing, 'unresolved');
+    assert.deepEqual(result.evidence, []);
+    assert.deepEqual(result.findings, [{ code: 'input', subject: label }]);
+  }
+  for (const authority of [undefined, {}, { ...docs[0], complete: false }, { ...docs[0], scope: ' ' }]) {
+    const result = auditProgramme(...texts([authority, docs[1], docs[2]]));
+    assert.equal(result.scope, null);
+    assert.equal(result.standing, 'unresolved');
+    assert.deepEqual(result.evidence, []);
+  }
+});
+
 test('each tracked migration carries accountable work and the policy-defined criterion and revision', async () => {
   for (const key of ['owner', 'issue', 'criterion', 'revision']) {
     await change(complete, (_a, r) => { r.entries[1][key] = key === 'owner' || key === 'issue' ? ' ' : 'other'; },
@@ -139,6 +164,16 @@ test('each public prerequisite requires its own independently observed earlier q
   }
 });
 
+test('qualification and completion must each supply a positive safe integer event order', async () => {
+  for (const collection of ['qualifications', 'completions']) {
+    await change(priority, (_a, _r, o) => { delete o[collection][0].order; }, 'unresolved');
+    for (const invalid of [0, -1, 1.5, '2', null, Number.MAX_SAFE_INTEGER + 1]) {
+      await change(priority, (_a, _r, o) => { o[collection][0].order = invalid; }, 'unresolved');
+    }
+  }
+  await change(priority, (_a, _r, o) => { o.completions[0].order = Number.MAX_SAFE_INTEGER; }, 'satisfied');
+});
+
 test('a first-group lowering binds its own work, kit, dependencies and completion', async () => {
   await change(lowering, (_a, r) => { r.entries.splice(1, 1); }, 'violated', 'missing-lowering', 'lower-package');
   await change(lowering, (_a, r) => { r.entries[1].group = 2; }, 'violated', 'first-group', 'lower-package');
@@ -163,6 +198,10 @@ test('completion evidence binds the exact tuple and an independent verifier exec
   }, 'unresolved', 'completion-evidence', 'lower-package');
   await change(lowering, (_a, _r, o) => { o.completions[1].verifierRun = o.completions[1].authorRun; },
     'unresolved', 'review-independence', 'lower-package');
+  for (const field of ['authorRun', 'verifierRun']) {
+    await change(lowering, (_a, _r, o) => { delete o.completions[1][field]; }, 'unresolved');
+    await change(lowering, (_a, _r, o) => { o.completions[1][field] = ' '; }, 'unresolved');
+  }
   await change(lowering, (_a, _r, o) => { o.completions[1].verifier = ''; }, 'unresolved');
   await change(lowering, (_a, _r, o) => { o.completions[1].record = o.completions[0].record; }, 'unresolved');
   await change(lowering, (_a, _r, o) => {
@@ -203,12 +242,20 @@ test('the local CLI emits scoped JSON and distinguishes success, known failure a
     documents.forEach((doc, i) => writeFileSync(paths[i], doc));
     assert.deepEqual(run(paths, row.expected.standing === 'satisfied' ? 0 : 1), { ...scopeFields, ...row.expected });
   }
-  assert.equal(run(paths.slice(1), 2).standing, 'unresolved');
+  const selected = inputs(oracle.cases[0]);
+  for (const scope of ['first-example', 'second-example']) {
+    selected.forEach((doc, i) => writeFileSync(paths[i], JSON.stringify({ ...doc, scope })));
+    assert.deepEqual(run(paths, 0), { ...scopeFields, ...oracle.cases[0].expected, scope });
+  }
+  writeFileSync(paths[1], JSON.stringify(selected[1]));
+  assert.equal(run(paths, 2).scope, 'second-example');
+  assert.equal(run(paths.slice(1), 2).scope, null);
+  selected.forEach((doc, i) => writeFileSync(paths[i], JSON.stringify(doc)));
   for (let i = 0; i < 3; i++) {
     const docs = texts(inputs(oracle.cases[0]));
     const broken = [...paths];
     broken[i] = join(dir, 'missing.json');
-    assert.equal(run(broken, 2).standing, 'unresolved');
+    assert.equal(run(broken, 2).scope, i === 0 ? null : 'inventory-example');
     assert.equal(auditProgramme(...docs.map((doc, j) => j === i ? undefined : doc)).standing, 'unresolved');
     assert.equal(auditProgramme(...docs.map((doc, j) => j === i ? doc.replace('{', '{"complete":false,') : doc)).standing, 'unresolved');
     writeFileSync(paths[i], Buffer.from([0xff]));
