@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -170,4 +170,21 @@ test('the CLI assesses two local JSON files and returns three distinct exit code
   assert.equal(missing.status, 2);
   assert.equal(missing.stderr, '');
   assert.deepEqual(JSON.parse(missing.stdout), unresolved('observations'));
+});
+
+test('invoking the CLI through a linked directory still reports a violated predicate', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'kit-predicate-entry-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const alias = join(dir, 'tools');
+  symlinkSync(dirname(fileURLToPath(moduleUrl)), alias, process.platform === 'win32' ? 'junction' : 'dir');
+  const row = fixtures.cases.find(example => example.id === 'kaci-01-required-presence-violated');
+  const rule = join(dir, 'rule.json');
+  const observed = join(dir, 'observations.json');
+  writeFileSync(rule, JSON.stringify(row.rule));
+  writeFileSync(observed, JSON.stringify(row.observations));
+  const result = spawnSync(process.execPath, [join(alias, 'predicate.mjs'), rule, observed], { encoding: 'utf8' });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), row.expected);
 });
