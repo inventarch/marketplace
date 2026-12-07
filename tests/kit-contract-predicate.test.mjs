@@ -98,7 +98,7 @@ test('identifier grammar and finite sets preserve boundaries', async () => {
   for (const value of ['a', 'a-0', 'abc12']) {
     await control('identifier-pattern', (_r, s) => { s.fields.id = value; }, satisfied);
   }
-  for (const value of ['', '-a', 'a--b', 'a-', 'é', 'a\n']) {
+  for (const value of ['', '7abc', '-a', 'a--b', 'a-', 'é', 'a\n']) {
     await control('identifier-pattern', (_r, s) => { s.fields.id = value; }, violated);
   }
   await control('membership', r => { r.allowed = []; }, violated);
@@ -110,6 +110,13 @@ test('identifier grammar and finite sets preserve boundaries', async () => {
   await control('cardinality', r => { r.min = -1; }, unresolved('rule', 'min'));
   await control('cardinality', r => { r.max = 2.5; }, unresolved('rule', 'max'));
   await control('cardinality', (_r, s) => { s.assets = ['x', 'x']; }, unresolved('scope', 'assets'));
+  for (const collection of ['records', 'assets', 'systems', 'sources', 'targets']) {
+    await control('cardinality', (r, s) => {
+      r.collection = collection;
+      for (const other of ['records', 'assets', 'systems', 'sources', 'targets']) s[other] = [];
+      s[collection] = ['one'];
+    }, satisfied);
+  }
 });
 
 test('resolution and composition require complete evidence from the selected scope', async () => {
