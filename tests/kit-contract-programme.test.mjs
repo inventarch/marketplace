@@ -222,6 +222,56 @@ test('programme completion is evidenced only after every tracked entry has match
   assert.deepEqual(result.evidence.at(-1), { subject: 'package-kit', record: 'review-j' });
 });
 
+function invalidRole(scope, subject) {
+  return { ...scopeFields, scope, standing: 'unresolved', completion: 'unestablished',
+    findings: [{ code: 'input', subject }], evidence: [] };
+}
+
+for (const [label, roles, expected] of [
+  ['one combined register and observations document supplied twice', ['authority', 'combined', 'combined'], 'register'],
+  ['a combined register supplied with separate observations', ['authority', 'combined', 'observations'], 'register'],
+  ['combined observations supplied with a separate register', ['authority', 'register', 'combined'], 'observations'],
+  ['authority mixed into the register', ['authority', 'authorityRegister', 'observations'], 'register'],
+  ['authority mixed into observations', ['authority', 'register', 'authorityObservations'], 'observations'],
+  ['a register mixed into authority', ['authorityRegister', 'register', 'observations'], 'authority'],
+  ['observations mixed into authority', ['authorityObservations', 'register', 'observations'], 'authority'],
+  ['register and observations swapped', ['authority', 'observations', 'register'], 'register'],
+]) {
+  test('programme module refuses ' + label, async () => {
+    const { auditProgramme } = await import(moduleUrl);
+    const row = oracle.cases.find(item => item.id === lowering);
+    const [authority, register, observed] = inputs(row);
+    assert.deepEqual(auditProgramme(...texts([authority, register, observed])), { ...scopeFields, ...row.expected });
+    const docs = { authority, register, observations: observed, combined: { ...register, ...observed },
+      authorityRegister: { ...authority, ...register }, authorityObservations: { ...authority, ...observed } };
+    assert.deepEqual(auditProgramme(...texts(roles.map(role => docs[role]))),
+      invalidRole(expected === 'authority' ? null : 'lowering-example', expected));
+  });
+}
+
+test('the CLI refuses a combined register and observations at one path and at two paths with identical bytes', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'kit-programme-roles-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const paths = ['authority.json', 'register.json', 'observations.json'].map(name => join(dir, name));
+  const row = oracle.cases.find(item => item.id === lowering);
+  const [authority, register, observed] = inputs(row);
+  function run(args) {
+    const child = spawnSync(process.execPath, [fileURLToPath(moduleUrl), ...args], { encoding: 'utf8' });
+    assert.ifError(child.error);
+    assert.equal(child.stderr, '');
+    return { exit: child.status, result: JSON.parse(child.stdout) };
+  }
+  texts([authority, register, observed]).forEach((doc, i) => writeFileSync(paths[i], doc));
+  assert.deepEqual(run(paths), { exit: 0, result: { ...scopeFields, ...row.expected } });
+  const combined = JSON.stringify({ ...register, ...observed });
+  writeFileSync(paths[1], combined);
+  writeFileSync(paths[2], combined);
+  const refused = { exit: 2, result: invalidRole('lowering-example', 'register') };
+  const separateFiles = run(paths);
+  const sameFile = run([paths[0], paths[1], paths[1]]);
+  assert.deepEqual([separateFiles, sameFile], [refused, refused]);
+});
+
 test('the local CLI emits scoped JSON and distinguishes success, known failure and missing input', async t => {
   const { auditProgramme } = await import(moduleUrl);
   const dir = mkdtempSync(join(tmpdir(), 'kit-programme-'));
