@@ -36,7 +36,7 @@ function baseSources() {
   if (languageSources) return languageSources;
   for (const name of ['cli', 'db', 'language', 'graph', 'compliance', 'distribution']) {
     const pkg = JSON.parse(readFileSync(new URL(`../../node_modules/@inventarch/${name}/package.json`, import.meta.url), 'utf8'));
-    assert.equal(pkg.version, '3.10.0', `native library pin differs: ${name}`);
+    assert.equal(pkg.version, '3.11.0', `native library pin differs: ${name}`);
   }
   const selection = JSON.parse(readFileSync(new URL('../../node_modules/@inventarch/cli/assets/base.json', import.meta.url), 'utf8'));
   assert.deepEqual(selection, { id: 'inventarch/language', version: '3.4.0', archive: pins.archive, manifest: pins.manifest }, 'native CLI language selection differs');

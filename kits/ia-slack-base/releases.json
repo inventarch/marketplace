@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-slack-base-kit",
-  "latest": "0.1.1",
+  "latest": "0.1.2",
   "releases": [
     {
       "version": "0.1.0",
@@ -27,6 +27,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "6af434c6de541c753dd9811779357932ea0de50f"
+      }
+    },
+    {
+      "version": "0.1.2",
+      "archive": "a3e069d64ee28f449df9bea6e8b9c5ebd1ea86458149320ae0f5422ee280a078",
+      "manifest": "285498259e3afc2726eb20284dfe9948cb9b598489e59f5534629089e00102ab",
+      "sources": "57867262da01e8aa8003a5c1cfe5e0109bd941ec20dc9e265da0b7ae2b27409b",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.0",
+      "file": "releases/0.1.2.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "666da68fea35f41362a120f84285c4b0ac410279"
       }
     }
   ]
