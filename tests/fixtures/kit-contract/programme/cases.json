@@ -1,0 +1,18 @@
+{
+  "format": "kit-programme-fixtures/v1",
+  "mediaType": "application/json",
+  "cases": [
+    {"id": "kacp-case30-complete", "authority": "inventory", "register": "inventory", "observations": "inventory",
+      "expected": {"standing": "satisfied", "completion": "open", "findings": [], "evidence": []}},
+    {"id": "kacp-case30-omitted", "authority": "inventory", "register": "omitted", "observations": "inventory",
+      "expected": {"standing": "violated", "completion": "unestablished", "findings": [{"code": "missing-entry", "subject": "embedded-kit"}], "evidence": []}},
+    {"id": "kacp-case28-priority", "authority": "priority", "register": "priority", "observations": "priority",
+      "expected": {"standing": "satisfied", "completion": "open", "findings": [], "evidence": [{"subject": "blocker", "record": "review-d"}]}},
+    {"id": "kacp-case28-premature", "authority": "priority", "register": "priority", "observations": "premature",
+      "expected": {"standing": "violated", "completion": "unestablished", "findings": [{"code": "prerequisite-order", "subject": "blocker", "related": "checker-v2"}], "evidence": [{"subject": "blocker", "record": "review-d"}]}},
+    {"id": "kacp-case34-dispatch", "authority": "lowering", "register": "lowering", "observations": "lowering",
+      "expected": {"standing": "satisfied", "completion": "open", "findings": [], "evidence": [{"subject": "base-kit", "record": "review-g"}, {"subject": "lower-package", "record": "review-h"}]}},
+    {"id": "kacp-case34-dispatch-omitted", "authority": "lowering", "register": "untracked-package", "observations": "lowering",
+      "expected": {"standing": "violated", "completion": "unestablished", "findings": [{"code": "missing-lowering", "subject": "lower-package"}, {"code": "missing-entry", "subject": "package-kit"}], "evidence": [{"subject": "base-kit", "record": "review-g"}]}}
+  ]
+}

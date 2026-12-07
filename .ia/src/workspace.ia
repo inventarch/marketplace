@@ -177,3 +177,14 @@
     owner "InventArch maintainers"
     source "docs/kit-contract/PREDICATES.md"
     covers ["docs/kit-contract/PREDICATES.md", "tools/kit-contract/predicate.mjs", "tests/kit-contract-predicate.test.mjs", "tests/fixtures/kit-contract/predicates-v1.json"]
+
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 32d879304df34e9997cd1d08c9421c6ae7f70b69e5b7652029fd0ecf5f32b84a
+@spec kit-contract-programme-audit
+  meaning
+    says "Defines the local development profile and six fixture cases for the separate migration programme audit under REQ-KACP-01."
+  work
+    title "Migration programme audit"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/kit-contract/PROGRAMME-AUDIT.md"
+    covers ["docs/kit-contract/PROGRAMME-AUDIT.md", "tools/kit-contract/programme.mjs", "tests/kit-contract-programme.test.mjs", "tests/fixtures/kit-contract/programme/"]
