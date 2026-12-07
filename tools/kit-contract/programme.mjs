@@ -6,6 +6,10 @@ const name = value => typeof value === 'string' && value.trim().length > 0;
 const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
 const names = value => Array.isArray(value) && value.every(name) && new Set(value).size === value.length;
 const onlyKeys = (value, keys) => object(value) && Object.keys(value).every(key => keys.includes(key));
+// Scope and completeness are shared. A second set of role-defining fields makes an input ambiguous.
+const authorityFields = ['profile', 'prerequisites', 'inventory', 'priority', 'firstGroupLowerings'];
+const observationFields = ['qualifications', 'completions'];
+const hasFields = (value, fields) => fields.every(key => Object.hasOwn(value, key));
 const unsupportedNumber = Symbol('outside the integer profile');
 
 function document(text) {
@@ -70,7 +74,7 @@ function admitsSchedule(obligations, prerequisites, priority) {
 
 function readAuthority(text) {
   const doc = document(text);
-  if (!onlyKeys(doc, ['profile', 'scope', 'complete', 'prerequisites', 'inventory', 'priority', 'firstGroupLowerings'])
+  if (!onlyKeys(doc, ['scope', 'complete', ...authorityFields])
     || doc.profile !== 'kacp-01/v1' || !onlyKeys(doc.prerequisites, ['contract', 'checker'])
     || !Array.isArray(doc.inventory) || !Array.isArray(doc.firstGroupLowerings) || !names(doc.priority)) return null;
   const prerequisites = [doc.prerequisites.contract, doc.prerequisites.checker];
@@ -98,7 +102,8 @@ function readAuthority(text) {
 
 function readRegister(text, scope) {
   const doc = document(text);
-  if (doc?.scope !== scope || !Array.isArray(doc.entries)) return null;
+  if (doc?.scope !== scope || !Array.isArray(doc.entries)
+    || hasFields(doc, observationFields) || hasFields(doc, authorityFields)) return null;
   const entries = new Map();
   for (const row of doc.entries) {
     if (!object(row) || !name(row.id) || entries.has(row.id) || !positiveInteger(row.group)
@@ -117,7 +122,8 @@ function tuple(subject, revision, criterion) {
 
 function readObservations(text, scope) {
   const doc = document(text);
-  if (doc?.scope !== scope || !Array.isArray(doc.qualifications) || !Array.isArray(doc.completions)) return null;
+  if (doc?.scope !== scope || !Array.isArray(doc.qualifications) || !Array.isArray(doc.completions)
+    || Object.hasOwn(doc, 'entries') || hasFields(doc, authorityFields)) return null;
   const qualifications = new Map();
   for (const row of doc.qualifications) {
     if (!object(row) || !name(row.id) || qualifications.has(row.id) || !positiveInteger(row.order)
