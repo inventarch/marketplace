@@ -109,7 +109,7 @@
       "modules": [
         {
           "path": "config/kits/ia-authoring/scripts/field-lint.mjs",
-          "sha256": "4b3cc8c593bbc458317830717a66bf410207964e45db6de2b5b1cf4eb5f2afc2",
+          "sha256": "b93035087d85c8fc9f75394cb0ad9c92a39d9175e3a6c5cd5d27f5b5cf838a67",
           "imports": [
             "node:fs",
             "./lib/scratch.mjs",
@@ -119,7 +119,7 @@
         },
         {
           "path": "config/kits/ia-authoring/scripts/lib/scratch.mjs",
-          "sha256": "56dfd3d5d0c5377c678c83273296b5f13ae5db1585b0680353cd3d18c79c682c",
+          "sha256": "ce36ab402a646d4e151c642c46ea8f64e0b74f92e1e7e3f326adc584c8b9fec4",
           "imports": [
             "node:assert/strict",
             "node:child_process",
@@ -139,7 +139,7 @@
           "selection": "IA_CLI_PATH forced to attested entry; npx disabled"
         }
       ],
-      "review": "Carried from the field-lint helper qualified before the public cut: the same argv, cwd and subprocesses. Its capture helper is now the kit's own scripts/lib/scratch.mjs (the copy-workspace, CLI-resolution and capture code the core's helper and lib/cli.mjs held), so no module lies outside the kit folder; the helper pins 3.11.0 and starts the CLI with IA_NO_HANDOFF=1, so the attested entry is the one that runs."
+      "review": "Carried from the field-lint helper qualified before the public cut: the same argv, cwd and subprocesses. Its capture helper is now the kit's own scripts/lib/scratch.mjs (the copy-workspace, CLI-resolution and capture code the core's helper and lib/cli.mjs held), so no module lies outside the kit folder; the helper pins 3.11.1 and starts the CLI with IA_NO_HANDOFF=1, so the attested entry is the one that runs."
     }
   }
 }

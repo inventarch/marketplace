@@ -115,4 +115,10 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 
 | Choice | Standing | Record |
 |---|---|---|
-| **Pin @inventarch/cli 3.11.0.** Exactly @inventarch/cli 3.11.0 and @inventarch/mcp-door 3.11.0, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.0 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-10-0 | `public-cli-3-11-0` |
+| **Pin @inventarch/cli 3.11.0.** Exactly @inventarch/cli 3.11.0 and @inventarch/mcp-door 3.11.0, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.0 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-10-0; superseded by public-cli-3-11-1 | `public-cli-3-11-0` |
+
+## Pin IA 3.11.1 (2026-12-07)
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Pin @inventarch/cli 3.11.1.** Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.1 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-11-0 | `public-cli-3-11-1` |

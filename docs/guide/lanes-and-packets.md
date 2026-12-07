@@ -283,6 +283,6 @@ Each takes its role from the packet's `role.brief`. Sources: `plugins/ia/agents/
 | `IA-CORE-KIT-NOT-INSTALLED` | The key is bound to a kit the lock does not install | Run the install command the refusal names |
 | `IA-CORE-CONFLICT` | Several candidates, no precedence | Ask the person, then `bind.mjs precedence <kit...>` |
 | `IA-CORE-REBIND-REQUIRED` | The task pinned this key to another method | Ask before resolving with `--rebind` |
-| `IA-CORE-CLI-MISSING`, `IA-CORE-CLI-UNSUPPORTED` | No usable IA CLI, or one without the kit's language base | Pin `@inventarch/cli` 3.11.0 or set `IA_CLI_PATH` |
+| `IA-CORE-CLI-MISSING`, `IA-CORE-CLI-UNSUPPORTED` | No usable IA CLI, or one without the kit's language base | Pin `@inventarch/cli` 3.11.1 or set `IA_CLI_PATH` |
 
 The full table is in `plugins/ia/skills/init/SKILL.md`, section 3.
