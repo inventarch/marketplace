@@ -32,6 +32,33 @@
       {"id": "example/extension", "sha256": "3ba8d7671510da1b5ca3577b9d954da1fe70cf01c2fd2eb451c6394ba3365344"}
     ]
   },
+  "beforeCandidate": {
+    "job": {
+      "service": "example-repository",
+      "scope": "second-kit/fixture",
+      "revision": "5995845e2bad5754e75b6735e1cc746655ce95db53e1329c01f27865917666b8",
+      "author": "fixture-proposer",
+      "authorRun": "fixture-proposal-3",
+      "candidateRuns": [],
+      "reviewers": ["fixture-reader"]
+    },
+    "contentText": "oracle before implementation\n",
+    "policies": [{"id": "second-kit/review-policy", "text": "independent policy basis\r\n"}],
+    "record": {
+      "profile": "kaci-02/v1",
+      "service": "example-repository",
+      "recordId": "approval-59",
+      "scope": "second-kit/fixture",
+      "revision": "5995845e2bad5754e75b6735e1cc746655ce95db53e1329c01f27865917666b8",
+      "author": "fixture-proposer",
+      "authorRun": "fixture-proposal-3",
+      "reviewer": "fixture-reader",
+      "reviewRun": "fixture-review-4",
+      "decision": "approved",
+      "contentSha256": "0b9252f3c18ffcd0e16b8c1fdd222aa2d53e7992cfc303f5133ab6603a147159",
+      "policies": [{"id": "second-kit/review-policy", "sha256": "483b43b8c10887420639b9d22a11e35b2190a92b7fa12c17fbdbae743d366a4d"}]
+    }
+  },
   "cases": [
     {"id": "kaci-02-external-review", "serviceRecord": true, "candidateClaim": false, "standing": "satisfied", "reason": "approved"},
     {"id": "kaci-02-self-asserted-review", "serviceRecord": false, "candidateClaim": true, "standing": "violated", "reason": "self-asserted-review"}

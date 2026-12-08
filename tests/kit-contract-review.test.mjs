@@ -16,20 +16,21 @@ function pinnedText(path, expected) {
   return text;
 }
 const fixture = JSON.parse(pinnedText('./fixtures/kit-contract/review/cases.json',
-  'f2bdeb1991903ecd77cbed3643cb1d72da6f15cf62ef84a2efd867ab22372950'));
+  'fb1024cf397e23a4a358f20840958a4d6b8b6add8d229bd793ab9ca89f4d51c2'));
 const frozenRecordDigest = '00d5852b0eeba3adc405a73bc9b231645ba5cb8f8aec097cb99871be0669041d';
+const beforeCandidateDigest = '862f1954555c4bcb9da7d5c988b890db13caa6e0ff9cee8dbcc1878fa32a8fd7';
 
 function signed(record = fixture.record, key = keys.privateKey) {
   const bytes = record instanceof Uint8Array ? record : wire(record);
   return { record: bytes, signature: sign(null, bytes, key) };
 }
-function inputs() {
+function inputs(document = fixture, serviceKeys = keys) {
   const job = {
-    ...structuredClone(fixture.job),
-    publicKey: keys.publicKey,
-    policies: fixture.policies.map(({ id, text }) => ({ id, bytes: Buffer.from(text) })),
+    ...structuredClone(document.job),
+    publicKey: serviceKeys.publicKey,
+    policies: document.policies.map(({ id, text }) => ({ id, bytes: Buffer.from(text) })),
   };
-  return { job, content: Buffer.from(fixture.contentText), external: signed(), claim: null };
+  return { job, content: Buffer.from(document.contentText), external: signed(document.record, serviceKeys.privateKey), claim: null };
 }
 function assess(verify, { job, content, external, claim }) {
   return verify(job, content, external, claim);
@@ -57,9 +58,11 @@ test('fixture outcomes are fixed independently of the evaluator and match the tw
   assert.equal(fixture.mediaType, 'application/json');
   assert.deepEqual(fixture.cases.map(row => [row.id, row.standing]), cases.map(row =>
     [row.id, { success: 'satisfied', refusal: 'violated' }[row.kind]]));
-  assert.equal(digest(wire(fixture.record)), frozenRecordDigest);
-  assert.equal(digest(fixture.contentText), fixture.record.contentSha256);
-  assert.deepEqual(fixture.policies.map(({ id, text }) => ({ id, sha256: digest(text) })), fixture.record.policies);
+  for (const [document, recordDigest] of [[fixture, frozenRecordDigest], [fixture.beforeCandidate, beforeCandidateDigest]]) {
+    assert.equal(digest(wire(document.record)), recordDigest);
+    assert.equal(digest(document.contentText), document.record.contentSha256);
+    assert.deepEqual(document.policies.map(({ id, text }) => ({ id, sha256: digest(text) })), document.record.policies);
+  }
 });
 
 for (const row of fixture.cases) {
@@ -89,6 +92,22 @@ test('only the selected external service key authenticates the actual record byt
   assert.deepEqual(assess(verify, input),
     expected(input.job.scope, 'satisfied', 'approved', evidence(fixture.record, digest(input.external.record))));
   expectRefusal(verify, input => { input.external = null; }, 'missing-record', 'unresolved');
+});
+
+test('authentication, interpretation and reported identity share one service record snapshot', async () => {
+  const { verifyReviewProvenance: verify } = await import(moduleUrl);
+  const input = inputs();
+  const { record, signature } = input.external;
+  let reads = 0;
+  input.external = {
+    signature,
+    get record() {
+      reads += 1;
+      return reads === 1 ? record : Buffer.concat([record, Buffer.from(' ')]);
+    },
+  };
+  assert.deepEqual(assess(verify, input), expected(input.job.scope, 'satisfied', 'approved', evidence()));
+  assert.equal(reads, 1);
 });
 
 test('signed approvals identify the selected scope, revision, author, and exact materialized bytes', async () => {
@@ -142,6 +161,22 @@ test('reviewer authorization and the service-attested execution identify indepen
     expected(input.job.scope, 'satisfied', 'approved', evidence(record, digest(input.external.record))));
 });
 
+test('an independently reviewed fixture can precede the first candidate authoring run', async () => {
+  const { verifyReviewProvenance: verify } = await import(moduleUrl);
+  const document = fixture.beforeCandidate;
+  const input = inputs(document, otherKeys);
+  assert.deepEqual(input.job.candidateRuns, []);
+  assert.deepEqual(assess(verify, input),
+    expected(input.job.scope, 'satisfied', 'approved', evidence(document.record, beforeCandidateDigest)));
+
+  input.external = signed({ ...document.record, reviewRun: document.job.authorRun }, otherKeys.privateKey);
+  assert.deepEqual(assess(verify, input), expected(input.job.scope, 'violated', 'shared-run'));
+  input.external = signed(document.record, otherKeys.privateKey);
+  delete input.job.candidateRuns;
+  input.claim = wire({ candidateRuns: [] });
+  assert.deepEqual(assess(verify, input), expected(null, 'unresolved', 'input-unavailable'));
+});
+
 test('candidate labels can contradict an authenticated review and can never replace it', async () => {
   const { verifyReviewProvenance: verify } = await import(moduleUrl);
   for (const claim of [
@@ -187,7 +222,8 @@ test('missing trusted inputs or materialized bytes cannot establish provenance',
     input => { input.job.publicKey = keys.privateKey; },
     input => { input.job.publicKey = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey; },
     input => { input.job.scope = ''; }, input => { input.job.revision = 'refs/heads/latest'; },
-    input => { input.job.authorRun = ' '; }, input => { input.job.candidateRuns = []; },
+    input => { input.job.authorRun = ' '; }, input => { delete input.job.candidateRuns; },
+    input => { input.job.candidateRuns = null; }, input => { input.job.candidateRuns = [' ']; },
     input => { input.job.candidateRuns.push(input.job.candidateRuns[0]); }, input => { input.job.reviewers = []; },
     input => { input.job.policies = []; }, input => { input.job.policies.push(input.job.policies[0]); },
     input => { input.job.policies[0].bytes = fixture.record.policies[0].sha256; },
