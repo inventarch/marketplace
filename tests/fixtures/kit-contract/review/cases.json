@@ -1,0 +1,39 @@
+{
+  "format": "kit-review-fixtures/v1",
+  "mediaType": "application/json",
+  "job": {
+    "service": "example-workflow",
+    "scope": "example-kit/selection-oracle",
+    "revision": "31a36f07db8826765dd84e34fbb82fd75e3a9345",
+    "author": "example-maintainer",
+    "authorRun": "oracle-author-run",
+    "candidateRuns": ["activation-author-run", "checker-author-run"],
+    "reviewers": ["example-maintainer", "example-reviewer"]
+  },
+  "contentText": "selections-01\r\nmust include the named rule.\n",
+  "policies": [
+    {"id": "example/baseline", "text": "primary policy\n"},
+    {"id": "example/extension", "text": "scope extension\n"}
+  ],
+  "record": {
+    "profile": "kaci-02/v1",
+    "service": "example-workflow",
+    "recordId": "service-review-17",
+    "scope": "example-kit/selection-oracle",
+    "revision": "31a36f07db8826765dd84e34fbb82fd75e3a9345",
+    "author": "example-maintainer",
+    "authorRun": "oracle-author-run",
+    "reviewer": "example-reviewer",
+    "reviewRun": "independent-review-run",
+    "decision": "approved",
+    "contentSha256": "c8bd72aabf4f229d83abbc1f89f15bd3d85df872af1815bc21dd906e8a85d7a7",
+    "policies": [
+      {"id": "example/baseline", "sha256": "e2f05bd649726d1e4fa834c7ee58f28e34e7e26ae3c4321c1b01fa8db802cad4"},
+      {"id": "example/extension", "sha256": "3ba8d7671510da1b5ca3577b9d954da1fe70cf01c2fd2eb451c6394ba3365344"}
+    ]
+  },
+  "cases": [
+    {"id": "kaci-02-external-review", "serviceRecord": true, "candidateClaim": false, "standing": "satisfied", "reason": "approved"},
+    {"id": "kaci-02-self-asserted-review", "serviceRecord": false, "candidateClaim": true, "standing": "violated", "reason": "self-asserted-review"}
+  ]
+}
