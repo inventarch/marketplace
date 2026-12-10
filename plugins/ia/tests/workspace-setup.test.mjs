@@ -125,3 +125,45 @@ test('a failed local kit install resumes the approved account and preserves an e
 		rmSync(temp, { recursive: true, force: true });
 	}
 });
+
+test('staging environment uses the canonical api.staging.inventarch.dev origin', async () => {
+	const temp = mkdtempSync(join(tmpdir(), 'ia-workspace-setup-staging-')),
+		directory = join(temp, 'connections'),
+		root = join(temp, 'project');
+	mkdirSync(root);
+	const seenOrigins = [];
+	const ops = {
+		directory,
+		announce: () => {},
+		pair: async ({ origin }) => {
+			seenOrigins.push(origin);
+			return { organization: 'org-staging-fixture', workspace: null };
+		},
+		run(_script, args) {
+			if (args[0] === 'init')
+				mkdirSync(join(root, '.ia', 'src'), { recursive: true });
+			return { upgraded: [], requests: [] };
+		},
+	};
+	try {
+		const res = await setup(
+			{ root, host: 'codex', environment: 'staging', organization: 'org-staging-fixture' },
+			ops,
+		);
+		assert.deepEqual(seenOrigins, ['https://api.staging.inventarch.dev']);
+		assert.deepEqual(res, {
+			organization: 'org-staging-fixture',
+			workspace: null,
+		});
+		assert.deepEqual(
+			await setup({ root, environment: 'staging', status: true }, ops),
+			{
+				origin: 'https://api.staging.inventarch.dev',
+				organization: 'org-staging-fixture',
+				workspace: null,
+			},
+		);
+	} finally {
+		rmSync(temp, { recursive: true, force: true });
+	}
+});

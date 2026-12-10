@@ -23,7 +23,7 @@ import { findWorkspace } from './lib/workspace.mjs';
 const scripts = dirname(fileURLToPath(import.meta.url));
 const origins = {
 	production: 'https://api.inventarch.dev',
-	staging: 'https://staging.api.inventarch.dev',
+	staging: 'https://api.staging.inventarch.dev',
 };
 const kits = [
 	'inventarch/ia-method-kit',

@@ -1309,7 +1309,7 @@
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
-      "sha256": "7f6cb7a5aefbcd2120592df851acce1906c294a2ef415260588a8b3b6038472b"
+      "sha256": "bcc37967cab5ac5a75aa48ab88d4bcc9a9df8289b031202a67be03e478170dbf"
     },
     {
       "path": "plugins/ia/skills/delegate/SKILL.md",
