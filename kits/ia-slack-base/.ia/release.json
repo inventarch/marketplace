@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "inventarch/ia-slack-base-kit",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "distribution": "workspace-system/definition/distribution/ia-slack-base-distribution",
   "engine": "^0.1.1",
   "language": [
@@ -38,8 +38,8 @@
   "description": "The public base Slack space settings kit (slack-system): the slack-channel word with its canonical schema and authoring guide, the five public Slack channel governance rules, and the offline check-slack-channels verifier.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "6af434c6de541c753dd9811779357932ea0de50f",
+    "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720",
     "recipe": "ustar-v1",
-    "epoch": 1795830288
+    "epoch": 1796632780
   }
 }

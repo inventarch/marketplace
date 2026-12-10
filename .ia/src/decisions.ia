@@ -290,7 +290,7 @@
 
 @decision public-kit-handlers
   meaning
-    says "A kit may ship handlers.json (format 1: session handlers with their events, prompt, tool with phase pre or post and a tool-name match, and stop, each a .mjs script inside the kit with a timeout of at most 25 seconds). scripts/handlers.mjs runs them from SessionStart (every source), UserPromptSubmit, PreToolUse and PostToolUse on edits and shell commands, and Stop, only for installed kits (this plugin's config/kits and <IA home>/kits) whose folder holds the script, so a fetched release, which carries no executables, never runs one. Each runs as node <script> with the hook JSON on stdin and IA_KIT_ROOT, IA_WORKSPACE_ROOT and IA_HOME set; the core merges their additionalContext at most 2,000 characters per kit; a pre block is honoured only in a workspace with .ia/governance.json; with no handler declared every hook is a silent no-op. onwrite.json runs as tool post handlers. handlers.json is a sidecar the sources digest covers, and its scripts must be declared assets. A run may also be the one form ${PLUGIN}/scripts/method-advise.mjs, the core's own allowlisted script, for a kit that ships no code (decision public-method-advisory-run-points)."
+    says "A kit may ship handlers.json (format 1: session handlers with their events, prompt, tool with phase pre or post and a tool-name match, and stop, each a .mjs script inside the kit with a timeout of at most 25 seconds). scripts/handlers.mjs runs them from SessionStart (every source), UserPromptSubmit, PreToolUse and PostToolUse on edits and shell commands, and Stop, only for installed kits (this plugin's config/kits and <IA home>/kits) whose folder holds the script, so a fetched release, which carries no executables, never runs one. AskUserQuestion reaches matching post handlers only, with the question and the person's answers. Each runs as node <script> with the hook JSON on stdin and IA_KIT_ROOT, IA_WORKSPACE_ROOT and IA_HOME set; the core merges their additionalContext at most 2,000 characters per kit; a pre block is honoured only in a workspace with .ia/governance.json; with no handler declared every hook is a silent no-op. onwrite.json runs as tool post handlers. handlers.json is a sidecar the sources digest covers, and its scripts must be declared assets. A run may also be the one form ${PLUGIN}/scripts/method-advise.mjs, the core's own allowlisted script, for a kit that ships no code (decision public-method-advisory-run-points)."
   work
     title "Run the handlers installed kits declare"
     status made
@@ -301,7 +301,7 @@
   decision
     question "How does a kit run session, prompt, tool and stop logic, such as a governance ledger, without a plugin of its own?"
     decider "Operator"
-    choice "A kit may ship handlers.json (format 1: session handlers with their events, prompt, tool with phase pre or post and a tool-name match, and stop, each a .mjs script inside the kit with a timeout of at most 25 seconds). scripts/handlers.mjs runs them from SessionStart (every source), UserPromptSubmit, PreToolUse and PostToolUse on edits and shell commands, and Stop, only for installed kits (this plugin's config/kits and <IA home>/kits) whose folder holds the script, so a fetched release, which carries no executables, never runs one. Each runs as node <script> with the hook JSON on stdin and IA_KIT_ROOT, IA_WORKSPACE_ROOT and IA_HOME set; the core merges their additionalContext at most 2,000 characters per kit; a pre block is honoured only in a workspace with .ia/governance.json; with no handler declared every hook is a silent no-op. onwrite.json runs as tool post handlers. handlers.json is a sidecar the sources digest covers, and its scripts must be declared assets. A run may also be the one form ${PLUGIN}/scripts/method-advise.mjs, the core's own allowlisted script, for a kit that ships no code (decision public-method-advisory-run-points)."
+    choice "A kit may ship handlers.json (format 1: session handlers with their events, prompt, tool with phase pre or post and a tool-name match, and stop, each a .mjs script inside the kit with a timeout of at most 25 seconds). scripts/handlers.mjs runs them from SessionStart (every source), UserPromptSubmit, PreToolUse and PostToolUse on edits and shell commands, and Stop, only for installed kits (this plugin's config/kits and <IA home>/kits) whose folder holds the script, so a fetched release, which carries no executables, never runs one. AskUserQuestion reaches matching post handlers only, with the question and the person's answers. Each runs as node <script> with the hook JSON on stdin and IA_KIT_ROOT, IA_WORKSPACE_ROOT and IA_HOME set; the core merges their additionalContext at most 2,000 characters per kit; a pre block is honoured only in a workspace with .ia/governance.json; with no handler declared every hook is a silent no-op. onwrite.json runs as tool post handlers. handlers.json is a sidecar the sources digest covers, and its scripts must be declared assets. A run may also be the one form ${PLUGIN}/scripts/method-advise.mjs, the core's own allowlisted script, for a kit that ships no code (decision public-method-advisory-run-points)."
     rationale "Governance, Studio and work engines become kit scripts, so the public core runs them and no private plugin is needed; opting in per workspace keeps a kit from blocking work nobody asked it to govern."
 
 @decision public-kit-dependencies
@@ -689,7 +689,7 @@
     says "Exactly @inventarch/cli 3.10.0 and @inventarch/mcp-door 3.10.0, in one release. The 3.10.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
   work
     title "Pin @inventarch/cli 3.10.0"
-    status made
+    status superseded
     owner "InventArch maintainers"
     start "2026-11-28"
     ended "2026-11-28"
@@ -717,3 +717,43 @@
     decider "Operator"
     choice "A contract 3 packet requires explicit receiver negotiation on the MCP door or the standalone resolver. It preserves the position condition verbatim and hashes the contract and reference. A default contract-1 request with an undecided rule refuses, rather than returning a false unconditional rule. Do not change the qualified packet/2 or switch transports after a refusal."
     rationale "A resolved version-1 packet keeps its existing bytes. Retained and current authority are independent of a packet, and an old producer cannot recover conditions it did not carry. The same public 0.9.6 KB carrier on released door 3.10.0 and the standalone resolver agreed on the existing and opted-in packet digests, refusals and replay of each other's task pins. This decision covers source compatibility; tagging a plugin release and activating its default routes have separate standing."
+
+# The move to IA 3.11.0 (2026-12-06): one release. Kits remain locked on inventarch/language 3.2.0.
+
+@decision public-cli-3-11-0
+  meaning
+    says "Exactly @inventarch/cli 3.11.0 and @inventarch/mcp-door 3.11.0, in one release. The 3.11.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+  work
+    title "Pin @inventarch/cli 3.11.0"
+    status superseded
+    owner "InventArch maintainers"
+    start "2026-12-06"
+    ended "2026-12-06"
+    source "docs/decisions.md"
+  decision
+    question "Which IA CLI do the catalogue and its kits target after the 3.11.0 release?"
+    decider "Operator"
+    choice "Exactly @inventarch/cli 3.11.0 and @inventarch/mcp-door 3.11.0, in one release. The 3.11.0 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+    rationale "One exact CLI keeps every packed archive reproducible. The 3.11.0 CLI carries every published 3.x base up to 3.4.0 while keeping inventarch/language 3.2.0 unchanged, and its SLSA provenance matches tag v3.11.0 (538546e7). It supersedes public-cli-3-10-0."
+  relationships
+    supersedes @decision public-cli-3-10-0
+
+# The move to IA 3.11.1 (2026-12-07): one release. Kits remain locked on inventarch/language 3.2.0.
+
+@decision public-cli-3-11-1
+  meaning
+    says "Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The 3.11.1 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+  work
+    title "Pin @inventarch/cli 3.11.1"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-07"
+    ended "2026-12-07"
+    source "docs/decisions.md"
+  decision
+    question "Which IA CLI do the catalogue and its kits target after the 3.11.1 release?"
+    decider "Operator"
+    choice "Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The 3.11.1 CLI carries every published 3.x language base (3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on inventarch/language 3.2.0 (archive 7b36e4b4), which it carries unchanged, and the qualified runtime cohort names that locked base. Every kit is re-cut with it and declares inventarch/language ^3.0.0, the minimum ia floor --verify proves."
+    rationale "One exact CLI keeps every packed archive reproducible. 3.11.1 is a patch over 3.11.0 (position reads claimants at the key's phase; dependency and compiler moves with byte-identical emitted JavaScript). Its SLSA provenance matches tag v3.11.1 (c511d5f4). It supersedes public-cli-3-11-0, which no plugin release shipped."
+  relationships
+    supersedes @decision public-cli-3-11-0

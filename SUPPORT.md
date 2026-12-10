@@ -2,7 +2,7 @@
 
 ## Read first
 
-- The [README](README.md) covers installation in Claude Code and Codex, the bootstrap for a team repository, the account offer and the kit names.
+- The [README](README.md) covers the quick start, and the [guide](docs/guide/README.md) covers installation in every host, the bootstrap for a team repository, the account offer and the kit names.
 - The [ia plugin guide](plugins/ia/README.md) says what the core does in each situation, which files do what, and its contracts.
 - The [kit sources guide](kits/README.md) and each kit's README ([ia-method](kits/ia-method/README.md), [ia-kb](kits/ia-kb/README.md), [ia-authoring](kits/ia-authoring/README.md)) describe what a kit offers and the keys it binds.
 - [Host support](docs/hosts.md) says what each host loads, which hooks run where and what has been qualified on a real host.

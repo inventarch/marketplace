@@ -1,0 +1,27 @@
+{
+  "format": "inventarch-marketplace.changeset.v1",
+  "plugin": "ia",
+  "version": "1.9.0",
+  "previous": "1.8.0",
+  "bump": "minor",
+  "notes": [
+    {
+      "id": "conditional-method-packets",
+      "bump": "minor",
+      "title": "Negotiate conditional method packets",
+      "summary": "Preserve undecided position rules in opt-in contract 3. Contract 1 refuses an unresolved rule without changing resolved responses; qualified packet 2 is unchanged."
+    },
+    {
+      "id": "hosted-kit-lock-refusal",
+      "bump": "patch",
+      "title": "Recognize hosted kit pins during local method resolution",
+      "summary": "A repository-bound hosted kit now reports IA-CORE-KIT-HOSTED before local resolution or checks. Malformed hosted coordinates are refused. Hosted pins never grant local execution or service access."
+    },
+    {
+      "id": "move-to-ia-3-11-1",
+      "bump": "minor",
+      "title": "Move to IA 3.11.1",
+      "summary": "The plugin, its IA door and all eight bundled public kits now target `@inventarch/cli` and `@inventarch/mcp-door` 3.11.1, keeping `inventarch/language` locked on 3.2.0 (`^3.0.0`) so older CLIs still restore them. Pin 3.11.1 in your repository: `npm install --save-dev --save-exact @inventarch/cli@3.11.1`."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-approval-kit",
-  "latest": "0.1.2",
+  "latest": "0.1.4",
   "releases": [
     {
       "version": "0.1.0",
@@ -40,6 +40,32 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "6af434c6de541c753dd9811779357932ea0de50f"
+      }
+    },
+    {
+      "version": "0.1.3",
+      "archive": "a6b65f2408263751692d22a444c93f3b47eae52b3ad354284003171c30684f42",
+      "manifest": "330c0acb0e2cef79631c77b43bd3c6359b39af73eab72d2153aeef27bc0549e0",
+      "sources": "3d191b5fae26d0822626c5543fc9b96e823b29648ac47a1f1e9efd93f34c9024",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.0",
+      "file": "releases/0.1.3.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "666da68fea35f41362a120f84285c4b0ac410279"
+      }
+    },
+    {
+      "version": "0.1.4",
+      "archive": "6763cbb730def44f24a731132159b0282f3370291880df3c637f1b5a5010903d",
+      "manifest": "544ec02d3dd78a8025f4d99824d0852ad7ce39692ebdd4187462627d1d066435",
+      "sources": "d978ccaf9823cbf60c010e6e057f3d3ac28749ff0bce70277f975f2096231ad8",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.1",
+      "file": "releases/0.1.4.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
       }
     }
   ]

@@ -2,7 +2,7 @@
 
 [![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](../LICENSE)
 
-This folder is the source of truth for every public kit the core carries: the three lane defaults `ia-method` (Work), `ia-kb` (Knowledge) and `ia-authoring` (Delivery), and the five public base vocabulary kits `ia-approval` (`approval-system`), `ia-repo` (`repo-system`), `ia-slack-base` (`slack-system`), `ia-design-base` (`design-base-system`) and `ia-product-base` (`product-base-system`). Each public kit imparts baseline vocabulary, offline verifiers or starter methodology; advanced proprietary kit bodies stay on the InventArch API while adopters pin only their required systems and routing specifications locally (decision `public-systems-and-kits-custody`). Names follow one pattern (folder `ia-<name>`, id `inventarch/ia-<name>-kit`, systems `ia-<name>` / `<name>-system` and `ia-<name>-<part>`); see the [README](../README.md#kit-names).
+This folder is the source of truth for every public kit the core carries: the three lane defaults `ia-method` (Work), `ia-kb` (Knowledge) and `ia-authoring` (Delivery), and the five public base vocabulary kits `ia-approval` (`approval-system`), `ia-repo` (`repo-system`), `ia-slack-base` (`slack-system`), `ia-design-base` (`design-base-system`) and `ia-product-base` (`product-base-system`). Each public kit imparts baseline vocabulary, offline verifiers or starter methodology; advanced proprietary kit bodies stay on the InventArch API while adopters pin only their required systems and routing specifications locally (decision `public-systems-and-kits-custody`). Names follow one pattern (folder `ia-<name>`, id `inventarch/ia-<name>-kit`, systems `ia-<name>` / `<name>-system` and `ia-<name>-<part>`); see [Kits](../docs/guide/kits.md#kit-names).
 
 ## A kit folder
 
@@ -25,7 +25,7 @@ Edit `kits/<kit>`, never the copy inside a plugin.
 
 1. Edit the sources and bump `.ia/release.json` `version`. Commit (the sources commit).
 2. Set `.ia/release.json` `source.commit` to that commit and `source.epoch` to its commit time.
-3. `IA_CLI_PATH=<@inventarch/cli 3.10.0 dist/main.js> node tools/kit.mjs pack <kit>` packs it in a scratch copy and records `releases/<version>.json` and the index row (with `source`).
+3. `IA_CLI_PATH=<@inventarch/cli 3.11.1 dist/main.js> node tools/kit.mjs pack <kit>` packs it in a scratch copy and records `releases/<version>.json` and the index row (with `source`).
 4. `node tools/kit.mjs bundle --write`, `node tools/kit.mjs index --write`; add a release note for the core (`node tools/release.mjs note --plugin ia ...`, [releases/README.md](../releases/README.md)): the release pull request bumps its version and CHANGELOG. Raise the version in `packages/public-kits/package.json`, then run `node tools/kit.mjs package --write` ([docs/public-kits-package.md](../docs/public-kits-package.md)), then `python tools/selection.py --write` (the package rewrites `plugins/ia/config/public-kits.json`, which the selection hashes). Commit (the stamp commit).
 
 `node tools/kit.mjs convert <kit folder>` converts a format 1 `releases.json` to format 2 losslessly and verifies the round trip; `--expand` prints the format 1 document back.
