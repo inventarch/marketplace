@@ -1308,6 +1308,10 @@
       "sha256": "6fab1826d72f3cee8722c24298280351c6a3a7d174d3a6d01a3602eb516b1643"
     },
     {
+      "path": "plugins/ia/scripts/workspace-setup.mjs",
+      "sha256": "bcc37967cab5ac5a75aa48ab88d4bcc9a9df8289b031202a67be03e478170dbf"
+    },
+    {
       "path": "plugins/ia/skills/delegate/SKILL.md",
       "sha256": "cb04cf3912f318810758b254ec97fa913b6fd23144e614e5abc35059da15f972"
     },
@@ -1321,7 +1325,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "dd29be24b99a09a5c40ddd7696e0886567cf0ab4c5944ed5213f9c4e4723e606"
+      "sha256": "f2a7481c46ec187f0d5f3f26a7f1436fbed6f67b3dc0522ae4fd67b4792f1553"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

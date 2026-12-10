@@ -10,6 +10,18 @@ disable-model-invocation: true
 
 The person invoked this as `ia:init`. It is also the protocol the three lanes (`ia:work`, `ia:knowledge`, `ia:delivery`) refer to.
 
+## Hosted organization and workstation setup
+
+For an organization or workstation setup request, run the hosted setup command from the person's selected project. Their request authorizes initialization and binding the three public kits. Resolve the installed plugin root using this host's instructions.
+
+    node "<installed plugin root>/scripts/workspace-setup.mjs" --root "<selected project>" --host codex
+
+Use `--host claude` in Claude Code, Gemini CLI and Antigravity, as required by the pinned IA CLI. Supply `--title "<new organization name>"` if the person named a new organization, or `--organization "<id>"` when the website provided an existing ID. Use `--environment staging` for a staging workspace. Show the InventArch sign-in link and code to the person. They match the code and approve in their browser. Leave the command running. It registers the workstation, initializes this project, binds the public Work, Knowledge and Delivery kits, and runs the workspace doctor. A retry resumes the retained selection.
+
+The helper calls `POST /v1/onboarding/requests` and `POST /v1/onboarding/result`. An authenticated MCP client can begin the same confirmation with `organization_setup` and a locally generated S256 challenge. Keep the verifier in the originating process. After setup, use the host's OAuth login for account operations. In Codex, check whether the InventArch remote MCP server is configured. If absent, run `codex mcp add inventarch --url https://api.inventarch.dev/mcp`, then `codex mcp login inventarch` if the host still needs sign-in. Use the staging issuer and a distinct server name for staging. Claude Code includes the production account connector. Complete the host sign-in before calling `workspace_offerings` or `kit_offerings`.
+
+After account sign-in, run `workspace-setup.mjs --root "<selected project>" --status` with the chosen environment. Call the hosted `organization_context` MCP tool. Compare its organization ID with the local registration before using hosted workspace tools. If they differ, reconnect to the correct organization. Once they match, report the workspace doctor's result and continue the person's task.
+
 ## 0. Initialize, once
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ia.mjs" doctor --json --host claude` and read its `session` field. If this directory is already a workspace, say so and go to section 2. If the session context reports that the person declined initialization here, today or forever, do not offer it: continue with their request, and initialize only if they ask in this conversation.
