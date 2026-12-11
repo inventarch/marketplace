@@ -670,6 +670,55 @@ export function requireKitInstalled(root, kit) {
   if (!lockedKitRows(lock).some(({ row }) => row.id === id)) throw new KitError(`kit ${id} is bound by this repository but its lock does not install it; ${installRemedy(id, process.env, root)}, then resolve again`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: id });
 }
 
+// Where each kit the bindings name gets its bytes (decision public-systems-and-kits-custody): one row per kit, in
+// one of four states.
+//   installed                      the lock installs it from the public-kits package, or as a direct row for a kit that
+//                                  package carries
+//   hosted                         the lock holds a hosted pin: the service runs the kit and no bytes are here. A hosted
+//                                  pin wins over a local row, as it does when the method resolves
+//   proprietary-installed-locally  the lock installs bytes for a kit the public-kits package does not carry
+//   no-route                       bound, but the lock neither installs nor pins it
+// `bindings` is readBindings' value, or null. Each row is { kit, state, keys } with version, archive and via where a
+// lock row or pin gives them, publisher for a locally installed kit the package does not carry, and remedy for a kit
+// with no route. A lock that is not JSON, or a malformed hosted pin, is IA-CORE-LOCK-MALFORMED, never a state.
+export const ROUTE_STATES = ['installed', 'hosted', 'proprietary-installed-locally', 'no-route'];
+export function kitRoutes(root, bindings, env = process.env) {
+  let lock;
+  try { lock = readLock(root); } catch (error) { throw new KitError(`.ia/distributions.lock.json is not JSON: ${error.message}`, 'IA-CORE-LOCK-MALFORMED'); }
+  const keysOf = new Map();
+  const note = (kit, key) => {
+    if (typeof kit !== 'string') return;
+    const id = canonicalKitId(kit);
+    if (!keysOf.has(id)) keysOf.set(id, []);
+    if (!keysOf.get(id).includes(key)) keysOf.get(id).push(key);
+  };
+  for (const [key, list] of Object.entries(bindings?.bindings ?? {})) for (const binding of [list].flat()) note(binding?.kit, key);
+  for (const [entry, binding] of Object.entries(bindings?.defaults ?? {})) note(binding?.kit, `defaults.${entry}`);
+  const publicName = publicKitsPackage(env)?.name ?? null;
+  const direct = new Map((lock?.packages ?? []).filter(row => typeof row?.id === 'string').map(row => [row.id, row]));
+  const carried = new Map();
+  for (const entry of Array.isArray(lock?.entries) ? lock.entries : []) {
+    if (entry?.kind !== 'package' || !Array.isArray(entry.kits)) continue;
+    for (const row of entry.kits) if (row && typeof row.id === 'string' && !carried.has(row.id)) carried.set(row.id, { row, carrier: entry.name ?? null });
+  }
+  return [...keysOf].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([kit, keys]) => {
+    const pin = hostedKitPin(lock, kit);
+    if (pin) return { kit, state: 'hosted', version: pin.version, archive: pin.archive, keys };
+    const row = direct.get(kit), viaCarrier = row ? null : carried.get(kit);
+    if (!row && !viaCarrier) {
+      const remedy = packageCarries(kit, env)
+        ? installRemedy(kit, env, root)
+        : `pin it as hosted (ia install --hosted ${kit}@<version> --archive <sha256> --manifest <sha256> --apply --yes), or install it from a source this repository owns`;
+      return { kit, state: 'no-route', keys, remedy };
+    }
+    const found = row ?? viaCarrier.row;
+    const via = row ? 'package' : 'entry';
+    const open = row ? packageCarries(kit, env) : (publicName !== null && viaCarrier.carrier === publicName) || packageCarries(kit, env);
+    const base = { kit, version: found.version ?? null, archive: found.archive ?? null, via, keys };
+    return open ? { ...base, state: 'installed' } : { ...base, state: 'proprietary-installed-locally', publisher: kit.includes('/') ? kit.slice(0, kit.indexOf('/')) : null };
+  }).map(({ kit, state, ...rest }) => ({ kit, state, ...rest }));
+}
+
 // The public-kits package the core installs the kits it carries from (decision
 // public-cli-3-6-0-install-route): config/public-kits.json holds its name and
 // version only; the kits it carries are the ones the plugin carries. IA_CORE_PUBLIC_KITS points at
