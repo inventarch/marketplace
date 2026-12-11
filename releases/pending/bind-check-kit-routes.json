@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Check where each bound kit gets its bytes",
+  "summary": "bind.mjs check reports every kit a repository binds as installed, hosted, proprietary-installed-locally or no-route, and exits 1 when a bound kit has no route. With --strict it also fails a locally installed kit that the public kits package does not carry.",
+  "plugins": [
+    "ia"
+  ]
+}

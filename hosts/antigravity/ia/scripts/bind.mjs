@@ -9,13 +9,19 @@
 //   node scripts/bind.mjs recommend <kit> [<repo>] [--apply]              the keys the kit recommends (its bindings.json), each
 //                                                                          new, already bound so, or kept because the repository
 //                                                                          binds it otherwise; --apply writes the new ones only
+//   node scripts/bind.mjs check [<repo>] [--strict] [--allow-local <publisher,...>]
+//                                                                          where each bound kit gets its bytes, one state per kit:
+//                                                                          installed, hosted, proprietary-installed-locally or
+//                                                                          no-route. Exit 1 when a kit has no route; with --strict
+//                                                                          also when a kit outside the public-kits package is
+//                                                                          installed locally, unless --allow-local names its publisher
 // <repo> defaults to the IA workspace at or above the working folder. Every
 // command prints one JSON value. Exit 0, 1 on a refusal, 2 on bad usage.
 import { ENTRIES, readBindings, writeBindings } from './lib/binding.mjs';
-import { findKit, kitBindings } from './lib/kit.mjs';
+import { findKit, kitBindings, kitRoutes, ROUTE_STATES } from './lib/kit.mjs';
 import { findWorkspace, parseArgs, printJson, refuse, UsageError } from './lib/workspace.mjs';
 
-const USAGE = 'usage: bind.mjs show [<repo>] | set <key> <kit> <capability> [<repo>] [--add] [--profile <name>] | default <entry> <kit> <capability> [<repo>] [--profile <name>] | precedence <kit...> [--root <repo>] | recommend <kit> [<repo>] [--apply]\n';
+const USAGE = 'usage: bind.mjs show [<repo>] | set <key> <kit> <capability> [<repo>] [--add] [--profile <name>] | default <entry> <kit> <capability> [<repo>] [--profile <name>] | precedence <kit...> [--root <repo>] | recommend <kit> [<repo>] [--apply] | check [<repo>] [--strict] [--allow-local <publisher,...>]\n';
 const KEY = new RegExp(`^(?:${ENTRIES.join('|')})\\.(?:[a-z][a-z0-9-]*|\\*)$`);
 const same = (a, b) => a.kit === b.kit && a.capability === b.capability && (a.profile ?? null) === (b.profile ?? null);
 
@@ -79,6 +85,17 @@ try {
       path = writeBindings(root, data);
     }
     printJson({ root, kit: kit.id, recommend, unbound, undeclared, [options.apply ? 'added' : 'wouldAdd']: added, already, kept, path, applied: Boolean(options.apply) });
+  } else if (command === 'check') {
+    // Reads the bindings and the lock, writes nothing and runs nothing. A hosted kit passes: the service runs it.
+    const { options, rest } = parseArgs(argv, { strict: 'flag', 'allow-local': 'value' }, { positionals: 1 });
+    const root = workspace(rest[0]);
+    const data = readBindings(root);
+    const allowed = (options['allow-local'] ?? '').split(',').map(p => p.trim()).filter(Boolean);
+    const kits = kitRoutes(root, data);
+    const counts = Object.fromEntries(ROUTE_STATES.map(state => [state, kits.filter(k => k.state === state).length]));
+    const failing = kits.filter(k => k.state === 'no-route' || (options.strict && k.state === 'proprietary-installed-locally' && !allowed.includes(k.publisher))).map(k => k.kit);
+    printJson({ root, path: data?.path ?? null, strict: Boolean(options.strict), allowLocal: allowed, kits, counts, failing, ok: failing.length === 0 });
+    if (failing.length) process.exitCode = 1;
   } else {
     throw new UsageError(USAGE.trim());
   }

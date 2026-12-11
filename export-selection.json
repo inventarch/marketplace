@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "4eac649e346967519dd30a8448fa0f55fdd0c305a44987a2687a003b42064050"
+      "sha256": "18d8f1262461519e025ebccf1c3698867ec452bea0cfade4d067bc2c1e34dcb2"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1093,7 +1093,7 @@
     },
     {
       "path": "plugins/ia/scripts/bind.mjs",
-      "sha256": "4681ccd60c6cc9b174310958daf97525059dafe42b4c500ae3d20e7aa07223df"
+      "sha256": "ad2579e040f66b7c5ff70255c0d311e8807843072f9a4cf83c8ca5a5a8ab8d4e"
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
@@ -1213,7 +1213,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/kit.mjs",
-      "sha256": "a0dfe514001f937d9e0ec5ec4d46d20597b8fa6d5436edd3cee6b9eb4374faeb"
+      "sha256": "d4e5b1c0150ff6a4c8cc55eef534becafd38914eaa255a729877a924721a2681"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1321,7 +1321,7 @@
     },
     {
       "path": "plugins/ia/skills/doctor/SKILL.md",
-      "sha256": "36c457d5f4e32e2d099fd8d1ce8f8c7d7dbe3a5f55ecf33d6a8d85f51c5c4a8b"
+      "sha256": "5aa4cbe8644f1cd3f0e44eb0c1eef4a4228bf3e589a1983eb2721ca43f025e95"
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
