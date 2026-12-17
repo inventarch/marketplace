@@ -323,7 +323,12 @@ export function repinOp(repo, { project, task, apply = false, env = process.env 
   const root = workspaceRoot(repo);
   const pinRoot = pinRootFor({ env, project, task });
   if (!pinRoot) throw new UsageError('repin needs --project and --task (or IA_CORE_RUN_ROOT)');
-  const method = (() => { try { return readMethodPin(pinRoot); } catch { return null; } })();
+  const method = (() => {
+    try { return readMethodPin(pinRoot, { workspaceRoot: root }); } catch (error) {
+      if (error.code === 'IA-CORE-RUN-MISMATCH') throw error;
+      return null;
+    }
+  })();
   if (method) {
     const keys = Object.entries(method.keys).map(([key, row]) => ({ key, kit: row.kit }));
     return { root, pinRoot, format: 4, revision: method.revision, keys, applied: false, next: 'node scripts/resolve.mjs --qualified --rebind --preview-rebind ... previews the closure move, then without --preview-rebind writes it' };

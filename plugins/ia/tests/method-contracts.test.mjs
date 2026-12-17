@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { repinOp } from '../scripts/lib/kit-ops.mjs';
+import { runMethodCheck } from '../scripts/lib/method-check.mjs';
 import { canonicalMethod, methodDigest } from '../scripts/lib/method-json.mjs';
 import { assembleMethodPacket, verifyMethodPacket } from '../scripts/lib/method-packet.mjs';
 import { previewMethodRebind, readMethodPin, writeMethodPin } from '../scripts/lib/method-pin.mjs';
+import { readPin, writePin } from '../scripts/lib/pin.mjs';
 
 const digest = 'a'.repeat(64), other = 'b'.repeat(64);
 const system = 'floor/definition/system/example', workspace = 'workspace-system/definition/workspace/consumer';
@@ -72,6 +75,37 @@ test('method pin CAS preserves history and previews every activity sharing a kit
     assert.equal(readFileSync(join(root, 'binding.1.json'), 'utf8'), before);
     assert.equal(methodDigest(readMethodPin(root)), methodDigest(next));
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a method pin of another repository is refused on every read and before a write', async () => {
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'method-pin-owner-'))), mine = join(dir, 'mine'), theirs = join(dir, 'theirs');
+  try {
+    for (const root of [mine, theirs]) mkdirSync(join(root, '.ia', 'src'), { recursive: true });
+    const state = root => ({ workspace: { identity: workspace, revision: digest, repositoryRoot: root }, kits: { example: { id: 'example', version: '1.0.0', closureSha256: digest } }, keys: { 'work.act': { kit: 'example', capability: cap, profile: null } } });
+    const mismatch = error => error.code === 'IA-CORE-RUN-MISMATCH';
+    for (const format of [1, 2, 3, 4]) {
+      const pinRoot = join(dir, `pin-${format}`);
+      mkdirSync(pinRoot);
+      const bytes = JSON.stringify({ ...state(theirs), format, revision: 1, supersedes: null, task: null, ...(format < 4 ? { workspace: { root: theirs } } : {}) });
+      writeFileSync(join(pinRoot, 'binding.json'), bytes);
+      assert.throws(() => readMethodPin(pinRoot, { workspaceRoot: mine, allowLegacy: true }), mismatch, `format ${format} read`);
+      assert.throws(() => readMethodPin(pinRoot, { workspaceRoot: mine }), mismatch, `format ${format} read without a rebind`);
+      assert.throws(() => readPin(pinRoot, mine), mismatch, `format ${format} read by the ordinary resolver`);
+      assert.equal(readMethodPin(pinRoot, { workspaceRoot: theirs, allowLegacy: true }).revision, 1);
+      // The writer read revision 1 of its own pin; another repository's pin at that revision took its place.
+      assert.throws(() => writeMethodPin(pinRoot, state(mine), 1, { allowLegacyRebind: true }), mismatch, `format ${format} write`);
+      assert.deepEqual(readdirSync(pinRoot), ['binding.json']);
+      assert.equal(readFileSync(join(pinRoot, 'binding.json'), 'utf8'), bytes);
+    }
+    const own = join(dir, 'pin-own');
+    writeMethodPin(own, state(mine), null);
+    assert.throws(() => writePin(own, { workspace: { root: mine }, task: null, kits: {}, keys: {} }), error => error.code === 'IA-CORE-PIN-CONFLICT', 'a format 4 pin of the same repository is a concurrent change, not a foreign pin');
+    assert.throws(() => readPin(own, mine), error => error.code === 'IA-CORE-PIN-MALFORMED');
+    const pinRoot = join(dir, 'pin-4'), env = { IA_CORE_RUN_ROOT: pinRoot };
+    assert.throws(() => repinOp(mine, { env }), mismatch, 'repin reports no other repository\'s keys');
+    assert.equal(repinOp(theirs, { env }).revision, 1);
+    await assert.rejects(runMethodCheck({ input: { pinRevision: 1 }, activityKey: 'work.act', pinRoot, workspaceRoot: mine }), mismatch);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('independent process pin writers have exactly one CAS winner', async () => {

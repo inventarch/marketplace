@@ -19,9 +19,8 @@ const fail = message => { throw methodError(message, 'IA-CORE-CHECK-UNAVAILABLE'
 // No shell, mutable kit selection or caller-controlled executable is admitted.
 export async function runMethodCheck({ input, activityKey, pinRoot, workspaceRoot, cli, storeRoot, artifactRoot, processGroup = 'isolated' }) {
   if (!input || Object.keys(input).some(key => !['pinRevision', 'closureSha256', 'checkId', 'arguments', 'subjectRevision'].includes(key))) fail('Unknown method check input');
-  const pin = readMethodPin(pinRoot);
+  const pin = readMethodPin(pinRoot, { workspaceRoot });
   if (!pin || pin.revision !== input.pinRevision) fail('Method check requires the current pinned revision');
-  if (pin.workspace.repositoryRoot && pin.workspace.repositoryRoot !== realpathSync(workspaceRoot)) fail('Method pin belongs to a different repository');
   const activity = pin.keys[activityKey];
   if (!activity || pin.kits[activity.kit].closureSha256 !== input.closureSha256) fail('Check does not match the pinned activity closure');
   const closure = await loadQualifiedMethodClosure(input.closureSha256, { storeRoot, cli });
@@ -62,7 +61,7 @@ export async function runMethodCheck({ input, activityKey, pinRoot, workspaceRoo
   const after = await resolveConsumerSubject({ root: workspaceRoot, workspaceIdentity: pin.workspace.identity, importNative: runtime.importNative });
   loadMethodClosure(input.closureSha256, { storeRoot });
   let pinChanged = true;
-  try { pinChanged = canonicalMethod(readMethodPin(pinRoot)) !== canonicalMethod(pin); } catch { /* Retain execution evidence, but never current success. */ }
+  try { pinChanged = canonicalMethod(readMethodPin(pinRoot, { workspaceRoot })) !== canonicalMethod(pin); } catch { /* Retain execution evidence, but never current success. */ }
   const { artifacts, ...outcome } = result;
   const inputsChanged = executorSubjectsChanged(workspaceRoot, execution.subjects, directory);
   const executionSnapshotChanged = snapshotInventory(executionRoot).sha256 !== snapshot.sha256;

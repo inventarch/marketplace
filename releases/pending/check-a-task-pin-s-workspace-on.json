@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Check a task pin's workspace on every read and write",
+  "summary": "The resolver accepts a task pin only when the pinned workspace is the same directory, on read and again before it writes. Two folders whose names differ only by case no longer share a pin, and a link to the workspace is accepted. If the filesystem cannot supply a file identity, including when Node reports the all-ones marker as a signed value, the resolved real paths must match exactly. A qualified rebind, a qualified check and `kit.mjs repin` apply the same test. An interrupted write no longer leaves a partial earlier revision that blocks later updates, and the ordinary resolver's refusal of a held lock (pin formats 1 to 3) names the folder to remove. The lock of a qualified write (format 4) works as before: it is taken over only when it records a process of this machine that has died, and otherwise the write times out and refuses.",
+  "plugins": [
+    "ia"
+  ]
+}

@@ -21,12 +21,11 @@ function qualification(path) {
 
 export async function resolveQualifiedMethod({ binding, activityKey, workspaceRoot, cli, pinRoot, options = {}, storeRoot }) {
   if (!workspaceRoot) fail('Complete method packets require a consumer native workspace');
-  const previous = pinRoot ? readMethodPin(pinRoot, { allowLegacy: Boolean(options.rebind) }) : null;
+  const previous = pinRoot ? readMethodPin(pinRoot, { allowLegacy: Boolean(options.rebind), workspaceRoot }) : null;
   if (previous?.format === 4 && options.seat && options.seat !== previous.workspace.identity) fail('A task cannot silently change its selected native composition', 'IA-CORE-PIN-CONFLICT');
   const runtime = await attestRuntime(cli);
   const subject = await resolveConsumerSubject({ root: workspaceRoot, workspaceIdentity: options.seat ?? (previous?.format === 4 ? previous.workspace.identity : undefined), importNative: runtime.importNative });
   const repositoryRoot = realpathSync(workspaceRoot);
-  if (previous?.format === 4 && previous.workspace.repositoryRoot && previous.workspace.repositoryRoot !== repositoryRoot) fail('Pin belongs to a different repository', 'IA-CORE-PIN-CONFLICT');
   if (previous && previous.format !== 4 && !options.rebind) fail('Legacy pin needs explicit rebind');
   if (previous && previous.format !== 4) {
     const legacyKeys = previous.format === 1 ? [`${previous.intent?.entry}.${previous.intent?.activity}`] : Object.keys(previous.keys ?? {});

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { canonicalMethod, isDigest, methodError } from './method-json.mjs';
 import { acquireClosureLock } from './closure-lock.mjs';
+import { pinnedRoot, requireOwner } from './pin.mjs';
 
 const fail = message => { throw methodError(message, 'IA-CORE-PIN-CONFLICT'); };
 const read = path => {
@@ -24,12 +25,21 @@ function validate(pin) {
   return pin;
 }
 
-export function readMethodPin(root, { allowLegacy = false } = {}) {
+// A format 4 pin that records no repository has only its native identity to test.
+function requireMethodOwner(path, pin, workspaceRoot) {
+  if (pin.format !== 4 || pinnedRoot(pin)) requireOwner(path, pin, workspaceRoot);
+}
+
+// With workspaceRoot, a pin of another repository is refused.
+export function readMethodPin(root, { allowLegacy = false, workspaceRoot } = {}) {
   const path = join(root, 'binding.json');
   if (!existsSync(path)) return null;
   const pin = JSON.parse(read(path));
-  if (allowLegacy && [1, 2, 3].includes(pin.format) && Number.isSafeInteger(pin.revision) && pin.revision > 0) return pin;
-  return validate(pin);
+  const legacy = allowLegacy && [1, 2, 3].includes(pin.format) && Number.isSafeInteger(pin.revision) && pin.revision > 0;
+  // The owner comes first, so another repository's pin never asks for a rebind.
+  if (!legacy && !pinnedRoot(pin)) validate(pin);
+  if (workspaceRoot !== undefined) requireMethodOwner(path, pin, workspaceRoot);
+  return legacy ? pin : validate(pin);
 }
 
 export function previewMethodRebind(pin, kitId, nextClosureSha256) {
@@ -46,6 +56,7 @@ export function writeMethodPin(root, { workspace, kits, keys, task = null }, exp
     mkdirSync(staging, { mode: 0o700 });
     const bytes = existsSync(path) ? read(path) : null;
     const current = bytes === null ? null : JSON.parse(bytes);
+    if (current) requireMethodOwner(path, current, workspace.repositoryRoot);
     if ((current?.revision ?? null) !== expectedRevision) fail('Method pin changed; resolve against its current revision');
     if (current && current.format !== 4 && !allowLegacyRebind) fail('Legacy pin requires explicit rebind');
     if (current?.format === 4) validate(current);

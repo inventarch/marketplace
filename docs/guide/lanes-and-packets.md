@@ -165,7 +165,7 @@ The activity sets which shape and phase the position is read at. `--shape` and `
 
 ## Task pins
 
-A pin keeps a task on the same method across runs and sessions. It is written only when the resolve names a task (`--project` and `--task`, or `IA_CORE_RUN_ROOT`), under `<IA home>/work-v1/<project>/<task>/binding.json`. Each change writes a new revision and keeps the old one as `binding.<n>.json`.
+A pin keeps a task on the same method across runs and sessions. It is written only when the resolve names a task (`--project` and `--task`, or `IA_CORE_RUN_ROOT`), under `<IA home>/work-v1/<project>/<task>/binding.json`. Each change writes a new revision and keeps the old one as `binding.<n>.json`. The door takes only a task and names the project itself; its packet's `binding.pin.path` names the pin it used, and [Task binding](../../plugins/ia/README.md) says when passing that `<project>` to the resolver shares the door's pin.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>
@@ -182,7 +182,7 @@ stateDiagram-v2
   Refused: IA-CORE-REBIND-REQUIRED
 ```
 
-<sub>📎 Source: `plugins/ia/scripts/lib/pin.mjs` (format 3) and step 3 of `resolve.mjs`. One task holds one version per kit. A pin belongs to one workspace: reading it from another root is refused (`IA-CORE-RUN-MISMATCH`).</sub>
+<sub>📎 Source: `plugins/ia/scripts/lib/pin.mjs` (format 3) and step 3 of `resolve.mjs`. One task holds one version per kit. A pin belongs to one workspace directory: reading or replacing it from another one is refused (`IA-CORE-RUN-MISMATCH`), even when the two paths differ only by case.</sub>
 
 </details>
 

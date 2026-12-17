@@ -775,3 +775,21 @@
     decider "Thomas"
     choice "ia:init section 6 installs a licensed kit through the account connector's kit_archive tool: kit_archive returns {id, version, archive, bytes} as text and the release's gzip archive as an embedded resource, the host saves the resource to a file, and scripts/kit-fetch.mjs take copies that file only when its bytes (raw or base64) hash to the offered SHA-256, leaving the host's file as it is; kit.mjs add --from installs the copy. The agent never copies, decodes or retypes the archive's base64 itself; a host that names no saved file cannot install the kit this way. kit_download with kit-fetch.mjs get stays only as the fallback for an API without kit_archive. The API applies the same admission, licence and custody checks to kit_archive as to kit_download and its archive route, so the connector carries no kit to a caller that could not download it."
     rationale "The archive route redeems a signed URL only with the caller's own sign-in (hosted-dec-031 in inventarch/ia-kb), and the plugin can neither read the host's token nor send one, so kit_download's URL could not be redeemed from the plugin (HTTP 401). Options considered: (1) accept a signed URL without a sign-in, which reverses hosted-dec-031 and lets anyone holding a live link fetch the archive; (2) return the bytes through the signed-in connector. Chosen: (2)."
+
+# The owner of a task pin (2026-12-14).
+
+@decision public-pin-owner-identity
+  meaning
+    says "A task pin belongs to one workspace directory, compared by physical identity on read and on write, and its history files are only ever whole."
+  work
+    title "Test a task pin's owner by physical identity"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-14"
+    ended "2026-12-14"
+    source "docs/decisions.md"
+  decision
+    question "When is a task pin this workspace's own, and how is a superseded revision kept?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A task pin belongs to one workspace directory. plugins/ia/scripts/lib/pin.mjs compares the pinned root with the workspace by device and inode, or by the exact real path where the volume reports no inode, never by a folded spelling, when it reads a pin and again under the lock before it replaces one; a mismatch is IA-CORE-RUN-MISMATCH and writes nothing. A superseded revision is staged, read back and renamed, so binding.<n>.json only ever holds a whole revision. The lock is never taken over: its refusal names the folder, and the operator removes it once no resolver is running. Pin format 3 and the <project>/<task> layout do not change."
+    rationale "Folding case treats two directories as one on a case-sensitive volume, and a check on read alone lets a writer replace a pin whose owner changed after the read. A history file written under its final name can stay short after a crash and then refuse every retry. The age of a lock does not show that its writer died."
