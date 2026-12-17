@@ -102,7 +102,7 @@ function candidateKits(options, workspaceRoot) {
 // repository's binding for it. Null when neither names one, which leaves the qualified run to its own refusal.
 function qualifiedKit(activityKey, pinRoot, workspaceRoot) {
   try {
-    const named = readMethodPin(pinRoot)?.keys?.[activityKey]?.kit;
+    const named = readMethodPin(pinRoot, { workspaceRoot })?.keys?.[activityKey]?.kit;
     if (named) return named;
   } catch { /* an unreadable pin is the qualified run's refusal to give */ }
   const [entry, ...activity] = activityKey.split('.');

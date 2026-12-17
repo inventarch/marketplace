@@ -128,3 +128,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Install licensed kits from the connector's kit_archive.** ia:init section 6 installs a licensed kit through the account connector's kit_archive tool: kit_archive returns {id, version, archive, bytes} as text and the release's gzip archive as an embedded resource, the host saves the resource to a file, and scripts/kit-fetch.mjs take copies that file only when its bytes (raw or base64) hash to the offered SHA-256, leaving the host's file as it is; kit.mjs add --from installs the copy. The agent never copies, decodes or retypes the archive's base64 itself; a host that names no saved file cannot install the kit this way. kit_download with kit-fetch.mjs get stays only as the fallback for an API without kit_archive. The API applies the same admission, licence and custody checks to kit_archive as to kit_download and its archive route, so the connector carries no kit to a caller that could not download it. | Owner ruling; made | `public-kit-archive-connector` |
+
+## The owner of a task pin (2026-12-14)
+
+| Choice | Standing | Record |
+|---|---|---|
+| **A task pin belongs to one workspace directory.** `plugins/ia/scripts/lib/pin.mjs` compares the pinned root with the workspace by device and inode, or by the exact real path where the volume reports no inode, never by a folded spelling, when it reads a pin and again under the lock before it replaces one; a mismatch is `IA-CORE-RUN-MISMATCH` and writes nothing. A superseded revision is staged, read back and renamed, so `binding.<n>.json` only ever holds a whole revision. The lock is never taken over: its refusal names the folder, and the operator removes it once no resolver is running. Pin format 3 and the `<project>/<task>` layout do not change. | Made by the merge of the pull request that adds this record, reviewed by a code owner | `public-pin-owner-identity` |
