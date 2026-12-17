@@ -166,3 +166,36 @@
     owner "InventArch maintainers"
     source "docs/kit-contract/NATIVE-SPEC.md"
     covers ["docs/kit-contract/NATIVE-SPEC.md", "docs/kit-contract/native-review.md", "tests/kit-contract-native.test.mjs", "tools/kit-contract/native.mjs"]
+
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 65a5f1dbdc2563e42f36c98cc331235bffb1996b09084b6b8baa4262740c74b1
+@spec kit-contract-local-predicates
+  meaning
+    says "Defines the development profile and pinned literal fixtures for eight public local kit predicates."
+  work
+    title "Local kit predicate assessment"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/kit-contract/PREDICATES.md"
+    covers ["docs/kit-contract/PREDICATES.md", "tools/kit-contract/predicate.mjs", "tests/kit-contract-predicate.test.mjs", "tests/fixtures/kit-contract/predicates-v1.json"]
+
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at 32d879304df34e9997cd1d08c9421c6ae7f70b69e5b7652029fd0ecf5f32b84a
+@spec kit-contract-programme-audit
+  meaning
+    says "Defines the local development profile and six fixture cases for the separate migration programme audit under REQ-KACP-01."
+  work
+    title "Migration programme audit"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/kit-contract/PROGRAMME-AUDIT.md"
+    covers ["docs/kit-contract/PROGRAMME-AUDIT.md", "tools/kit-contract/programme.mjs", "tests/kit-contract-programme.test.mjs", "tests/fixtures/kit-contract/programme/"]
+
+# authored-by @agent inventarch-marketplace-steward under @mandate inventarch-marketplace-stewardship at fdaf19ee132bbb277b6f81b1413002b0be0e2d9e417ecfc3fce3b292dcd4fe79
+@spec kit-contract-review-provenance
+  meaning
+    says "Defines how a trusted job verifies independent review of exact content and policy inputs under REQ-KACI-02."
+  work
+    title "Independent review provenance"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/kit-contract/REVIEW-PROVENANCE.md"
+    covers ["docs/kit-contract/REVIEW-PROVENANCE.md", "tools/kit-contract/review.mjs", "tests/kit-contract-review.test.mjs", "tests/fixtures/kit-contract/review/"]

@@ -1,0 +1,32 @@
+{
+  "mediaType": "application/json",
+  "documents": {
+    "inventory": {
+      "scope": "inventory-example", "complete": true,
+      "qualifications": [{"id": "contract-v1", "verdict": "qualified", "order": 1}, {"id": "checker-v1", "verdict": "qualified", "order": 2}],
+      "completions": []
+    },
+    "priority": {
+      "scope": "priority-example", "complete": true,
+      "qualifications": [{"id": "contract-v2", "verdict": "qualified", "order": 1}, {"id": "checker-v2", "verdict": "qualified", "order": 2}],
+      "completions": [
+        {"subject": "blocker", "revision": "b2", "criterion": "blocker-cleared", "record": "review-d", "authorRun": "write-d", "verifierRun": "verify-d", "verifier": "reviewer-d", "verdict": "verified", "order": 5}
+      ]
+    },
+    "premature": {
+      "scope": "priority-example", "complete": true,
+      "qualifications": [{"id": "contract-v2", "verdict": "qualified", "order": 1}, {"id": "checker-v2", "verdict": "qualified", "order": 6}],
+      "completions": [
+        {"subject": "blocker", "revision": "b2", "criterion": "blocker-cleared", "record": "review-d", "authorRun": "write-d", "verifierRun": "verify-d", "verifier": "reviewer-d", "verdict": "verified", "order": 5}
+      ]
+    },
+    "lowering": {
+      "scope": "lowering-example", "complete": true,
+      "qualifications": [{"id": "contract-v3", "verdict": "qualified", "order": 1}, {"id": "checker-v3", "verdict": "qualified", "order": 2}],
+      "completions": [
+        {"subject": "base-kit", "revision": "b3", "criterion": "base-migrated", "record": "review-g", "authorRun": "write-g", "verifierRun": "verify-g", "verifier": "reviewer-g", "verdict": "verified", "order": 3},
+        {"subject": "lower-package", "revision": "t3", "criterion": "native-equivalence", "record": "review-h", "authorRun": "write-h", "verifierRun": "verify-h", "verifier": "reviewer-h", "verdict": "verified", "order": 4}
+      ]
+    }
+  }
+}

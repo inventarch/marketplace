@@ -1,0 +1,198 @@
+{
+  "format": "kit-predicate-fixtures/v1",
+  "mediaType": "application/json",
+  "cases": [
+    {
+      "id": "kaci-01-field-equality-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"field-equality","scope":"example","field":"edition","expected":2},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":2}}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-field-equality-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"field-equality","scope":"example","field":"edition","expected":2},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{}}}},
+      "expected": {"standing":"unresolved","input":["scope","fields","edition"]}
+    },
+    {
+      "id": "kaci-01-field-equality-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"field-equality","scope":"example","field":"edition","expected":[2]},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":2}}}},
+      "expected": {"standing":"unresolved","input":["rule","expected"]}
+    },
+    {
+      "id": "kaci-01-field-equality-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"field-equality","scope":"example","field":"edition","expected":2},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":"2"}}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-identifier-pattern-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"identifier-pattern","scope":"example","field":"id","pattern":"lower-kebab"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"id":"example-kit-2"}}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-identifier-pattern-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"identifier-pattern","scope":"example","field":"id"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"id":"example-kit-2"}}}},
+      "expected": {"standing":"unresolved","input":["rule","pattern"]}
+    },
+    {
+      "id": "kaci-01-identifier-pattern-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"identifier-pattern","scope":"example","field":"id","pattern":".*"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"id":"example-kit-2"}}}},
+      "expected": {"standing":"unresolved","input":["rule","pattern"]}
+    },
+    {
+      "id": "kaci-01-identifier-pattern-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"identifier-pattern","scope":"example","field":"id","pattern":"lower-kebab"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"id":"Example_Kit"}}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-membership-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"membership","scope":"example","field":"edition","allowed":[1,2]},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":2}}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-membership-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"membership","scope":"example","field":"edition"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":2}}}},
+      "expected": {"standing":"unresolved","input":["rule","allowed"]}
+    },
+    {
+      "id": "kaci-01-membership-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"membership","scope":"example","field":"edition","allowed":"2"},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":2}}}},
+      "expected": {"standing":"unresolved","input":["rule","allowed"]}
+    },
+    {
+      "id": "kaci-01-membership-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"membership","scope":"example","field":"edition","allowed":[1,2]},
+      "observations": {"scopes":{"example":{"complete":true,"fields":{"edition":"2"}}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-cardinality-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"cardinality","scope":"example","collection":"assets","min":1,"max":2},
+      "observations": {"scopes":{"example":{"complete":true,"assets":["readme","image"]}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-cardinality-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"cardinality","scope":"example","collection":"assets","min":1,"max":2},
+      "observations": {"scopes":{"example":{"complete":true}}},
+      "expected": {"standing":"unresolved","input":["scope","assets"]}
+    },
+    {
+      "id": "kaci-01-cardinality-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"cardinality","scope":"example","collection":"assets","min":3,"max":2},
+      "observations": {"scopes":{"example":{"complete":true,"assets":["readme","image"]}}},
+      "expected": {"standing":"unresolved","input":["rule","max"]}
+    },
+    {
+      "id": "kaci-01-cardinality-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"cardinality","scope":"example","collection":"assets","min":1,"max":2},
+      "observations": {"scopes":{"example":{"complete":true,"assets":[]}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-required-presence-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"required-presence","scope":"example","collection":"records","item":"catalogue/kit"},
+      "observations": {"scopes":{"example":{"complete":true,"records":["catalogue/kit"]}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-required-presence-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"required-presence","scope":"example","collection":"records","item":"catalogue/kit"},
+      "observations": {"scopes":{"example":{"complete":false,"records":["catalogue/kit"]}}},
+      "expected": {"standing":"unresolved","input":["scope","complete"]}
+    },
+    {
+      "id": "kaci-01-required-presence-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"required-presence","scope":"example","collection":"files","item":"catalogue/kit"},
+      "observations": {"scopes":{"example":{"complete":true,"records":["catalogue/kit"]}}},
+      "expected": {"standing":"unresolved","input":["rule","collection"]}
+    },
+    {
+      "id": "kaci-01-required-presence-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"required-presence","scope":"example","collection":"records","item":"catalogue/kit"},
+      "observations": {"scopes":{"example":{"complete":true,"records":[]}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-forbidden-presence-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"forbidden-presence","scope":"example","collection":"assets","item":"draft.txt"},
+      "observations": {"scopes":{"example":{"complete":true,"assets":[]}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-forbidden-presence-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"forbidden-presence","scope":"example","collection":"assets","item":"draft.txt"},
+      "observations": {"scopes":{"example":{"complete":true}}},
+      "expected": {"standing":"unresolved","input":["scope","assets"]}
+    },
+    {
+      "id": "kaci-01-forbidden-presence-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"forbidden-presence","scope":"example","collection":"assets","item":2},
+      "observations": {"scopes":{"example":{"complete":true,"assets":[]}}},
+      "expected": {"standing":"unresolved","input":["rule","item"]}
+    },
+    {
+      "id": "kaci-01-forbidden-presence-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"forbidden-presence","scope":"example","collection":"assets","item":"draft.txt"},
+      "observations": {"scopes":{"example":{"complete":true,"assets":["draft.txt"]}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-reference-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"reference","scope":"example","name":"owner","target":"system/author"},
+      "observations": {"scopes":{"example":{"complete":true,"references":{"owner":"system/author"},"targets":["system/author"]}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-reference-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"reference","scope":"example","name":"owner","target":"system/author"},
+      "observations": {"scopes":{"example":{"complete":true,"references":{},"targets":["system/author"]}}},
+      "expected": {"standing":"unresolved","input":["scope","references","owner"]}
+    },
+    {
+      "id": "kaci-01-reference-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"reference","scope":"example","name":"owner","target":1},
+      "observations": {"scopes":{"example":{"complete":true,"references":{"owner":"system/author"},"targets":["system/author"]}}},
+      "expected": {"standing":"unresolved","input":["rule","target"]}
+    },
+    {
+      "id": "kaci-01-reference-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"reference","scope":"example","name":"owner","target":"system/author"},
+      "observations": {"scopes":{"example":{"complete":true,"references":{"owner":"system/other"},"targets":["system/author","system/other"]}}},
+      "expected": {"standing":"violated"}
+    },
+    {
+      "id": "kaci-01-composition-success",
+      "rule": {"profile":"kaci-01/v1","predicate":"composition","scope":"example","systems":["system/author"],"sources":["source/data"]},
+      "observations": {"scopes":{"example":{"complete":true,"systems":["system/author"],"sources":["source/data"],"references":{"owner":"system/author"},"targets":["system/author"]}}},
+      "expected": {"standing":"satisfied"}
+    },
+    {
+      "id": "kaci-01-composition-missing",
+      "rule": {"profile":"kaci-01/v1","predicate":"composition","scope":"example","systems":["system/author"],"sources":["source/data"]},
+      "observations": {"scopes":{"example":{"complete":true,"systems":["system/author"],"references":{"owner":"system/author"},"targets":["system/author"]}}},
+      "expected": {"standing":"unresolved","input":["scope","sources"]}
+    },
+    {
+      "id": "kaci-01-composition-malformed",
+      "rule": {"profile":"kaci-01/v1","predicate":"composition","scope":"example","systems":["system/author",false],"sources":["source/data"]},
+      "observations": {"scopes":{"example":{"complete":true,"systems":["system/author"],"sources":["source/data"],"references":{"owner":"system/author"},"targets":["system/author"]}}},
+      "expected": {"standing":"unresolved","input":["rule","systems"]}
+    },
+    {
+      "id": "kaci-01-composition-violated",
+      "rule": {"profile":"kaci-01/v1","predicate":"composition","scope":"example","systems":["system/author"],"sources":["source/data"]},
+      "observations": {"scopes":{"example":{"complete":true,"systems":["system/author"],"sources":["source/data"],"references":{"owner":"system/elsewhere"},"targets":["system/author"]}}},
+      "expected": {"standing":"violated"}
+    }
+  ]
+}
