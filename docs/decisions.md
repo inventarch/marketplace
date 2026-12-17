@@ -122,3 +122,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Pin @inventarch/cli 3.11.1.** Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.1 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-11-0 | `public-cli-3-11-1` |
+
+## Kit archives through the connector (2026-12-13)
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Install licensed kits from the connector's kit_archive.** ia:init section 6 installs a licensed kit through the account connector's kit_archive tool: kit_archive returns {id, version, archive, bytes} as text and the release's gzip archive as an embedded resource, the host saves the resource to a file, and scripts/kit-fetch.mjs take copies that file only when its bytes (raw or base64) hash to the offered SHA-256, leaving the host's file as it is; kit.mjs add --from installs the copy. The agent never copies, decodes or retypes the archive's base64 itself; a host that names no saved file cannot install the kit this way. kit_download with kit-fetch.mjs get stays only as the fallback for an API without kit_archive. The API applies the same admission, licence and custody checks to kit_archive as to kit_download and its archive route, so the connector carries no kit to a caller that could not download it. | Owner ruling; made | `public-kit-archive-connector` |

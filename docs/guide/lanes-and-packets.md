@@ -71,7 +71,7 @@ The plugin also ships `scripts/resolve.mjs`, its own resolver over the IA CLI. T
 
 ```mermaid
 flowchart TD
-  A["resolve.mjs --entry --activity"] --> B{"Inside an IA workspace?<br/>(.ia/src at or above the folder)"}
+  A["resolve.mjs --entry --activity"] --> B{"Inside an IA workspace?<br/>(the nearest folder at or above it<br/>that holds .ia/src or whose .ia is a link)"}
   B -- no --> B1{"--kit and --capability given?"}
   B1 -- no --> E1["refuse IA-CORE-NO-WORKSPACE"]
   B1 -- yes --> B2{"Kit lists the capability as unbound,<br/>or lists no unbound set?"}
@@ -138,6 +138,18 @@ A sidecar looks like this:
   "precedence": ["inventarch/ia-authoring-kit", "inventarch/ia-method-kit"],
   "defaults": { "knowledge": { "kit": "inventarch/ia-kb-kit", "capability": "kb-knowledge" } } }
 ```
+
+### How the bindings file is read and written
+
+The plugin's scripts read `.ia/bindings.json` only as a file of the workspace, by the IA runtime's rules: a regular file with one name, reached through no link or junction (`.ia` included), of at most 4 MiB and exact UTF-8. Anything else is refused with `IA-CORE-BINDINGS-UNSAFE` (or `IA-CORE-BINDINGS-MALFORMED` for bytes or JSON of another shape) and binds nothing. An open that finds nothing there means no file, as it does to the runtime, unless a link or anything but a regular file with one name is at the name by then; the reader also looks at `.ia` again first, and refuses one that is no longer the folder it looked at. The reader opens the file before it trusts its bytes, looks at `.ia` again right after the open, before it reads a byte, and at the file, `.ia` and the root again after the read, so a file put in its place, or opened through a `.ia` that led elsewhere, is refused. Node has no `openat`, so the reader's checks go by name: someone who can replace `.ia` while a command runs could still swap it away and back between two of them. Every check, the reader's, the writer's and the workspace copy's, compares files by device and inode, and refuses with `IA-CORE-BINDINGS-UNSAFE` a volume that reports inode 0 or all ones, which gives files no identity to compare. That refusal is a restriction of the plugin's own: the IA runtime's reader compares the values the volume reports, so a file whose stats all report the same 0 or all ones passes there.
+
+Every command that writes the file reads it first, so a file the reader refuses (a link there included) is refused by the command too: replace it with a regular file by hand. A command writes the file in place, as an ordinary save does, through a descriptor checked to be the file it read: never through a link, keeping the file's owner, access and permissions, refusing one the process may not write, and never writing more than 4 MiB (a result over that is refused with what to remove). It refuses `IA-CORE-BINDINGS-CHANGED` when the file changed, appeared or went away since the command read it, looking once more through the opened file before it truncates it, so an edit saved before then is not lost: run the command again. The write takes no lock, so an edit saved between that last look and the write can still be lost. It opens or creates the file by its name inside the `.ia` it checked, which becomes its working folder once it is checked by identity to be the `.ia` looked at, still at its name, with the workspace root as its parent. On Linux and macOS the process holds its working folder by identity, so the file is created in the folder it entered, wherever that folder is by then: a link put at `.ia` after the checks cannot redirect it. On Windows, Node opens that name through the working folder's path, so a change of where that path leads after the checks is a limit that remains there: the file can be created where the path then leads before the next check refuses the write. Like the reader, it looks at `.ia` again right after its open, before it writes a byte. A file it creates is created empty, and when it then refuses, nothing is written and the empty file is left where it was created, since removing it by name could remove another file. As before, a write that fails part way can leave the file partly written, and one refused by the checks made once its bytes are out may already hold the new bindings, as the refusal says.
+
+The plugin's own workspace copy for a check reads the file with the same reader before it copies anything, and writes the bytes it admitted, with the file's mode bits, in its place. It refuses the copy when, as it copies `.ia`, it finds the file changed, added or removed since it was read, or another file whose name differs from it only in case; a change made once it has passed the file leaves the bytes it read in the copy. It also refuses an adopted source root inside `.ia` under any case of its name, as the runtime refuses one. The `ia-authoring` kit's probe and field-lint and the `ia-approval` kit's `check-seal.mjs` copy the workspace with those kits' own code, which follows with each kit's next release. The IA door the plugin runs reads the file with the IA runtime's own reader, which applies the runtime's rules from the IA release that carries them; moving its pin does not bring it the plugin's own restrictions, the refusal of inode 0 or all ones and the look at `.ia` after an open that finds nothing.
+
+The scripts that find their workspace with `findWorkspace` (`bind.mjs`, `bootstrap.mjs`, `check.mjs`, `handlers.mjs`, `kit.mjs`, `method-advise.mjs`, `method-gate.mjs`, `resolve.mjs` and `workspace-setup.mjs`) take the nearest folder that holds `.ia/src` or whose `.ia` is a link, even one with nothing behind it, looking at the working folder and the folders above it, 64 at most. A folder like that is never passed by for an enclosing workspace: a command that reads the bindings refuses its link instead of writing the enclosing workspace's file.
+
+<sub>📎 Source: `plugins/ia/scripts/lib/binding.mjs` (`readBindings`, `writeBindings`), `scratch.mjs` (`copyWorkspace`) and `workspace.mjs` (`findWorkspace`).</sub>
 
 ### How an activity picks its scope
 
@@ -278,7 +290,7 @@ Each takes its role from the packet's `role.brief`. Sources: `plugins/ia/agents/
 
 | Code | Meaning | What to do |
 | --- | --- | --- |
-| `IA-CORE-NO-WORKSPACE` | No `.ia/src` at or above the folder | `ia init` is the person's choice; unbound capabilities still resolve with `--kit` and `--capability` |
+| `IA-CORE-NO-WORKSPACE` | No folder at or above it holds `.ia/src` or has a `.ia` that is a link | `ia init` is the person's choice; unbound capabilities still resolve with `--kit` and `--capability` |
 | `IA-CORE-NO-METHOD` | No binding answers the key | `kit.mjs bind <kit> --install` (preview, then `--apply`) |
 | `IA-CORE-KIT-NOT-INSTALLED` | The key is bound to a kit the lock does not install | Run the install command the refusal names |
 | `IA-CORE-CONFLICT` | Several candidates, no precedence | Ask the person, then `bind.mjs precedence <kit...>` |

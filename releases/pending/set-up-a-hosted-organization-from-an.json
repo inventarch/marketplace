@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Set up a hosted organization from an agent",
+  "summary": "Register or connect a workstation through browser-approved InventArch sign-in and install the public workspace kits.",
+  "plugins": [
+    "ia"
+  ]
+}
