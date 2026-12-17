@@ -757,3 +757,21 @@
     rationale "One exact CLI keeps every packed archive reproducible. 3.11.1 is a patch over 3.11.0 (position reads claimants at the key's phase; dependency and compiler moves with byte-identical emitted JavaScript). Its SLSA provenance matches tag v3.11.1 (c511d5f4). It supersedes public-cli-3-11-0, which no plugin release shipped."
   relationships
     supersedes @decision public-cli-3-11-0
+
+# Kit archives through the connector (2026-12-13).
+
+@decision public-kit-archive-connector
+  meaning
+    says "ia:init section 6 installs a licensed kit through the account connector's kit_archive tool: kit_archive returns {id, version, archive, bytes} as text and the release's gzip archive as an embedded resource, the host saves the resource to a file, and scripts/kit-fetch.mjs take copies that file only when its bytes (raw or base64) hash to the offered SHA-256, leaving the host's file as it is; kit.mjs add --from installs the copy. The agent never copies, decodes or retypes the archive's base64 itself; a host that names no saved file cannot install the kit this way. kit_download with kit-fetch.mjs get stays only as the fallback for an API without kit_archive. The API applies the same admission, licence and custody checks to kit_archive as to kit_download and its archive route, so the connector carries no kit to a caller that could not download it."
+  work
+    title "Install licensed kits from the connector's kit_archive"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-13"
+    ended "2026-12-13"
+    source "docs/decisions.md"
+  decision
+    question "How does ia:init get a licensed kit's archive when the signed download URL needs the host's sign-in?"
+    decider "Thomas"
+    choice "ia:init section 6 installs a licensed kit through the account connector's kit_archive tool: kit_archive returns {id, version, archive, bytes} as text and the release's gzip archive as an embedded resource, the host saves the resource to a file, and scripts/kit-fetch.mjs take copies that file only when its bytes (raw or base64) hash to the offered SHA-256, leaving the host's file as it is; kit.mjs add --from installs the copy. The agent never copies, decodes or retypes the archive's base64 itself; a host that names no saved file cannot install the kit this way. kit_download with kit-fetch.mjs get stays only as the fallback for an API without kit_archive. The API applies the same admission, licence and custody checks to kit_archive as to kit_download and its archive route, so the connector carries no kit to a caller that could not download it."
+    rationale "The archive route redeems a signed URL only with the caller's own sign-in (hosted-dec-031 in inventarch/ia-kb), and the plugin can neither read the host's token nor send one, so kit_download's URL could not be redeemed from the plugin (HTTP 401). Options considered: (1) accept a signed URL without a sign-in, which reverses hosted-dec-031 and lets anyone holding a live link fetch the archive; (2) return the bytes through the signed-in connector. Chosen: (2)."

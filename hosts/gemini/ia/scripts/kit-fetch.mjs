@@ -5,18 +5,22 @@
 // is the only code that touches that URL. It reads it from stdin (never argv, so it is not in a process
 // listing), never prints it, never stores it, and keeps no token: the host runs the sign-in and the signed
 // URL carries its own authority. It installs nothing; `kit.mjs add --from <file> --apply` does.
-//   kit-fetch.mjs get < entry.json    entry.json is { "id", "version", "url", "archive" }, piped on stdin
-//   kit-fetch.mjs clean <file>        remove the downloaded file and the folder it was made in
-// `get` prints { file, sha256, bytes } and exits 0, or { error: { code, message } } and exits 1 (a bad
-// digest writes nothing). Exit 2 on bad usage.
+// The connector's kit_archive tool returns the archive itself instead, as an embedded resource the host
+// saves to a file; `take` checks that file against the offered digest and copies it the same way.
+//   kit-fetch.mjs get < entry.json         entry.json is { "id", "version", "url", "archive" }, piped on stdin
+//   kit-fetch.mjs take <saved> < entry.json entry.json is { "id", "version", "archive" }; <saved> holds the
+//                                          archive bytes, raw or base64, as the host saved them (never changed)
+//   kit-fetch.mjs clean <file>             remove the downloaded file and the folder it was made in
+// `get` and `take` print { file, sha256, bytes } and exit 0, or { error: { code, message } } and exit 1 (a
+// bad digest writes nothing). Exit 2 on bad usage.
 import { createHash } from 'node:crypto';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { printJson, refuse, UsageError } from './lib/workspace.mjs';
 
-const USAGE = 'usage: kit-fetch.mjs get (a JSON { id, version, url, archive } on stdin) | kit-fetch.mjs clean <file>\n';
+const USAGE = 'usage: kit-fetch.mjs get (a JSON { id, version, url, archive } on stdin) | kit-fetch.mjs take <saved archive> (a JSON { id, version, archive } on stdin) | kit-fetch.mjs clean <file>\n';
 const PREFIX = 'ia-kit-fetch-';
 export const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -48,10 +52,42 @@ export async function fetchKit({ id, version, url, archive }, { fetchImpl = fetc
   if (bytes.length > MAX_BYTES) throw new FetchError(`the archive is over ${MAX_BYTES} bytes`);
   const got = createHash('sha256').update(bytes).digest('hex');
   if (got !== want) throw new FetchError(`the downloaded bytes hash to ${got}, not the offered ${want}; nothing was written`, 'IA-CORE-KIT-FETCH-DIGEST');
+  return writeFetched({ id, version, bytes, sha256: got, tmp });
+}
+
+function writeFetched({ id, version, bytes, sha256, tmp }) {
   const dir = mkdtempSync(join(tmp, PREFIX));
   const file = join(dir, `${slug(id)}-${slug(version)}.tgz`);
   writeFileSync(file, bytes, { mode: 0o600 });
-  return { file, sha256: got, bytes: bytes.length };
+  return { file, sha256, bytes: bytes.length };
+}
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+
+// Take an archive kit_archive returned and the host saved to `saved`: its bytes as they are, or base64 text of
+// them. Require them to hash to `archive`, then copy them to <tmp>/ia-kit-fetch-*/<id>-<version>.tgz like `get`.
+// The saved file is the host's and is left as it is.
+export function takeKit({ id, version, archive }, saved, { tmp = tmpdir() } = {}) {
+  const want = expectedDigest(archive);
+  let size;
+  try { size = statSync(saved).size; } catch { throw new FetchError(`${saved} is not a readable file`, 'IA-CORE-KIT-FETCH-ARGS'); }
+  // Base64 of an archive at the limit is a third larger; anything bigger is refused before it is read.
+  if (size > Math.ceil(MAX_BYTES / 3) * 4 + 4096) throw new FetchError(`the archive is over ${MAX_BYTES} bytes`);
+  const raw = readFileSync(saved);
+  let bytes = raw;
+  let got = sha256(raw);
+  if (got !== want) {
+    const text = raw.toString('latin1').replace(/\s+/g, '');
+    if (text.length % 4 === 0 && BASE64.test(text)) {
+      const decoded = Buffer.from(text, 'base64');
+      const decodedDigest = sha256(decoded);
+      if (decodedDigest === want) { bytes = decoded; got = decodedDigest; }
+    }
+  }
+  if (got !== want) throw new FetchError(`the saved archive hashes to ${got}, not the offered ${want}; nothing was written`, 'IA-CORE-KIT-FETCH-DIGEST');
+  if (bytes.length > MAX_BYTES) throw new FetchError(`the archive is over ${MAX_BYTES} bytes`);
+  return writeFetched({ id, version, bytes, sha256: got, tmp });
 }
 
 // Remove a file `get` made, and its folder. Refuses any other path.
@@ -71,6 +107,12 @@ const readStdin = async () => { let text = ''; process.stdin.setEncoding('utf8')
 export async function main(argv, readInput = readStdin) {
   const [command, ...rest] = argv;
   if (command === 'clean' && rest.length === 1) return cleanFetched(rest[0]);
+  if (command === 'take' && rest.length === 1) {
+    let input;
+    try { input = JSON.parse(await readInput()); } catch { throw new UsageError('stdin must be the JSON { id, version, archive }'); }
+    if (!input || typeof input !== 'object' || typeof input.archive !== 'string') throw new UsageError('stdin must be the JSON { id, version, archive }');
+    return takeKit(input, rest[0]);
+  }
   if (command !== 'get' || rest.length) throw new UsageError(USAGE.trim());
   let input;
   try { input = JSON.parse(await readInput()); } catch { throw new UsageError('stdin must be the JSON { id, version, url, archive }'); }

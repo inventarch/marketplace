@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { cleanFetched, expectedDigest, fetchKit, MAX_BYTES } from '../scripts/kit-fetch.mjs';
+import { cleanFetched, expectedDigest, fetchKit, MAX_BYTES, takeKit } from '../scripts/kit-fetch.mjs';
 import { kitRecordNames } from '../scripts/lib/records.mjs';
 import { sourcesDigest } from '../scripts/lib/kit.mjs';
 import { envFor, fakeCli, makeKit, run, sandbox } from './helpers/fixtures.mjs';
@@ -77,6 +77,56 @@ test('the command line reads the entry from stdin, prints no URL, and refuses ba
   const badDigest = run('kit-fetch.mjs', ['get'], env, { input: JSON.stringify(entry({ archive: 'zz' })) });
   assert.equal(badDigest.status, 1);
   assert.deepEqual(readdirSync(join(dir, 'temp')), []);
+});
+
+// kit_archive: the connector returns the bytes, the host saves them, `take` checks and copies them.
+const offered = (over = {}) => ({ id: 'inventarch/some-kit', version: '1.2.0', archive: digest, ...over });
+
+test('take copies a saved archive, raw or base64, that hashes to the offered digest, and leaves the saved file', t => {
+  const dir = sandbox(t);
+  const tmp = join(dir, 'temp');
+  mkdirSync(tmp, { recursive: true });
+  const raw = join(dir, 'saved.tgz');
+  writeFileSync(raw, bytes);
+  const out = takeKit(offered(), raw, { tmp });
+  assert.deepEqual(readFileSync(out.file), bytes);
+  assert.equal(out.sha256, digest);
+  assert.equal(basename(out.file), 'inventarch-some-kit-1.2.0.tgz');
+  assert.match(basename(dirname(out.file)), /^ia-kit-fetch-/);
+  assert.deepEqual(readFileSync(raw), bytes, 'the saved file is the host\'s and is not changed');
+  const encoded = join(dir, 'saved.b64');
+  writeFileSync(encoded, `${bytes.toString('base64').replace(/(.{20})/g, '$1\n')}\n`);
+  assert.deepEqual(readFileSync(takeKit(offered(), encoded, { tmp }).file), bytes);
+  assert.deepEqual(cleanFetched(out.file, { tmp }), { removed: true });
+});
+
+test('take writes nothing for a saved file that does not hash to the offered digest, or is missing', t => {
+  const dir = sandbox(t);
+  const tmp = join(dir, 'temp');
+  mkdirSync(tmp, { recursive: true });
+  const other = join(dir, 'other.tgz');
+  writeFileSync(other, 'other bytes');
+  assert.throws(() => takeKit(offered(), other, { tmp }), error => error.code === 'IA-CORE-KIT-FETCH-DIGEST' && /nothing was written/.test(error.message));
+  assert.throws(() => takeKit(offered({ archive: 'zz' }), other, { tmp }), error => error.code === 'IA-CORE-KIT-FETCH-ARGS');
+  assert.throws(() => takeKit(offered(), join(dir, 'missing.tgz'), { tmp }), /not a readable file/);
+  assert.deepEqual(readdirSync(tmp), []);
+});
+
+test('the take command line reads the offering from stdin and refuses bad input', t => {
+  const dir = sandbox(t);
+  const temp = join(dir, 'temp');
+  mkdirSync(temp, { recursive: true });
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: temp, TMP: temp, TMPDIR: temp };
+  const saved = join(dir, 'saved.tgz');
+  writeFileSync(saved, bytes);
+  const ok = run('kit-fetch.mjs', ['take', saved], env, { input: JSON.stringify(offered()) });
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.equal(ok.json.sha256, digest);
+  assert.equal(run('kit-fetch.mjs', ['take'], env, { input: JSON.stringify(offered()) }).status, 2);
+  assert.equal(run('kit-fetch.mjs', ['take', saved], env, { input: '{}' }).status, 2);
+  const mismatch = run('kit-fetch.mjs', ['take', saved], env, { input: JSON.stringify(offered({ archive: 'a'.repeat(64) })) });
+  assert.equal(mismatch.status, 1);
+  assert.equal(mismatch.json.error.code, 'IA-CORE-KIT-FETCH-DIGEST');
 });
 
 // A kit folder, released the way kit-ops.test does, packed to a .tgz: the shape kit.mjs add --from takes.

@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Check that every bound kit has a route",
+  "summary": "`bind.mjs check` reads a repository's bindings and lock and reports each bound kit as installed, hosted, proprietary and installed locally, or bound with no route. It exits 1 when a kit has no route, and `--strict` also refuses a locally installed proprietary kit unless `--allow-local` names its publisher. It writes nothing, so it can run in CI.",
+  "plugins": [
+    "ia"
+  ]
+}

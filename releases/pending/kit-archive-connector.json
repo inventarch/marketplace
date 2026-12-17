@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Install licensed kits from the connector's kit_archive",
+  "summary": "ia:init section 6 now calls the InventArch connector's kit_archive, which returns the kit archive itself, and `kit-fetch.mjs take <saved file>` checks the file the host saved (raw or base64) against the offered SHA-256 before `kit.mjs add --from` installs it. The signed URL from kit_download could not be redeemed without the host's sign-in, so licensed kits failed with HTTP 401. kit_download with `kit-fetch.mjs get` stays as the fallback for an API without kit_archive.",
+  "plugins": [
+    "ia"
+  ]
+}
