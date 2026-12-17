@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -90,6 +90,39 @@ test('complete native closure reproduces, reloads and refuses byte mutation', as
     assert.equal(executed.receipt.subject.before, subject.revision);
     assert.equal(executed.receipt.subject.after, subject.revision);
     assert.ok(executed.receipt.artifacts.find(row => row.name === 'stdout.bin').bytes > 0);
+    // Retargeting a pin's alias root mid-execution must flip pinChanged to true even when the pin JSON is unchanged.
+    const aliasPinRoot = join(f.directory, 'pin-alias'), aliasRoot = join(f.directory, 'workspace-alias'), otherWorkspace = join(f.directory, 'other-consumer');
+    cpSync(workspaceRoot, otherWorkspace, { recursive: true });
+    symlinkSync(workspaceRoot, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
+    const aliasPin = writeMethodPin(aliasPinRoot, {
+      workspace: { identity: subject.identity, revision: subject.revision, repositoryRoot: aliasRoot },
+      kits: { [first.manifest.kit.id]: { ...first.manifest.kit, closureSha256: first.manifest.closureSha256 } },
+      keys: { [activityKey]: { kit: first.manifest.kit.id, capability: learn.identity, profile: null } },
+    }, null);
+    const aliasArtifacts = join(f.directory, 'alias-artifacts');
+    mkdirSync(aliasArtifacts, { recursive: true });
+    let retargeted = false;
+    const watcher = watch(aliasArtifacts, (_event, entry) => {
+      if (retargeted || !entry?.startsWith('method-check-')) return;
+      retargeted = true;
+      rmSync(aliasRoot, { recursive: true, force: true });
+      symlinkSync(otherWorkspace, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
+    });
+    try {
+      const aliasExecuted = await runMethodCheck({
+        input: { ...input, pinRevision: aliasPin.revision },
+        activityKey,
+        pinRoot: aliasPinRoot,
+        workspaceRoot,
+        cli,
+        storeRoot: f.storeRoot,
+        artifactRoot: aliasArtifacts,
+      });
+      assert.equal(retargeted, true);
+      assert.equal(aliasExecuted.receipt.exitCode, 0);
+      assert.equal(aliasExecuted.receipt.subjectChanged, false);
+      assert.equal(aliasExecuted.receipt.pinChanged, true);
+    } finally { watcher.close(); }
     const second = await createMethodClosure({ ...f, cli });
     assert.equal(second.manifest.closureSha256, first.manifest.closureSha256);
     assert.deepEqual(loadMethodClosure(first.manifest.closureSha256, f).graph, first.graph);

@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Name the project a shared task pin sits under",
+  "summary": "The README says how the door names the project of a task pin and when a resolver call shares that pin. After a compaction the bootstrap offers ia_method only for a pin under the workspace's folder name or in the folder IA_CORE_RUN_ROOT names; for any other it names the pin file and the resolver command. When one task has both, it shows the pin keyed by workspace.",
+  "plugins": [
+    "ia"
+  ]
+}

@@ -4,10 +4,11 @@
 // which survives however many keys are bound; exit 0 always, with or without
 // a CLI.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { linkSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { boundKeys, LIMIT, NOTICE_LIMIT, notInstalledNotice } from '../scripts/bootstrap.mjs';
+import { boundKeys, currentPin, LIMIT, NOTICE_LIMIT, notInstalledNotice, pinSummary } from '../scripts/bootstrap.mjs';
 import { envFor, fakeCli, makeKit, makeRepo, run, sandbox } from './helpers/fixtures.mjs';
 
 const hook = (cwd, env) => run('bootstrap.mjs', [], env, { input: JSON.stringify({ session_id: 's', hook_event_name: 'SessionStart', cwd }) });
@@ -120,18 +121,41 @@ test('after a compaction it re-injects the current task pin, the one written las
     writeFileSync(file, JSON.stringify({ format: 3, revision: 2, workspace: { root, revision: 'r' }, task, kits: { 'inventarch/alpha-kit': { version: '0.3.0', archive: 'a'.repeat(64), sources: 'b'.repeat(64) } }, keys: { 'work.milestone': { kit: 'inventarch/alpha-kit', capability, records: [], scopeKey: null, intent: null } } }));
     utimesSync(file, when, when);
   };
-  pin('proj', 'older', repo, 'old-method', new Date('2026-10-01T00:00:00Z'));
-  pin('proj', 'newer', repo, 'milestone-method', new Date('2026-10-20T00:00:00Z'));
-  pin('proj', 'elsewhere', join(dir, 'other-repo'), 'not-this-one', new Date('2026-10-29T00:00:00Z'));
+  pin('repo', 'older', repo, 'old-method', new Date('2026-10-01T00:00:00Z'));
+  pin('repo', 'newer', repo, 'milestone-method', new Date('2026-10-20T00:00:00Z'));
+  pin('repo', 'elsewhere', join(dir, 'other-repo'), 'not-this-one', new Date('2026-10-29T00:00:00Z'));
   const compact = run('bootstrap.mjs', [], env, { input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'compact', cwd: repo }) });
   assert.equal(compact.status, 0, compact.stderr);
   const text = compact.json.hookSpecificOutput.additionalContext;
-  assert.match(text, /Current task pin \(proj\/newer, revision 2\): work\.milestone -> inventarch\/alpha-kit@0\.3\.0 milestone-method/);
+  assert.match(text, /Current task pin \(repo\/newer, revision 2\): work\.milestone -> inventarch\/alpha-kit@0\.3\.0 milestone-method/);
   assert.match(text, /ia_method \{key, task: "newer"\}/);
-  assert.match(text, /<plugin>\/scripts\/resolve\.mjs" --entry <lane> --activity <activity> --project proj --task newer --json/);
+  assert.match(text, /<plugin>\/scripts\/resolve\.mjs" --entry <lane> --activity <activity> --project repo --task newer --json/);
   assert.doesNotMatch(text, /old-method|not-this-one/);
   const startup = run('bootstrap.mjs', [], env, { input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: repo }) });
   assert.doesNotMatch(startup.json.hookSpecificOutput.additionalContext, /Current task pin/, 'only a compaction re-injects the pin');
+});
+
+test('it names the project a pin sits under: a workspace-keyed pin wins over the folder-name one of its task, and ia_method is offered only for the folder-name one', t => {
+  const dir = sandbox(t, 'ia-core-boot-'), repo = makeRepo(join(dir, 'repo')), home = join(dir, 'home'), env = { IA_HOME: home };
+  const keyed = `repo-${createHash('sha256').update(repo).digest('hex').slice(0, 16)}`;
+  const pin = (project, task, day) => {
+    const folder = join(home, 'work-v1', project, task), file = join(folder, 'binding.json');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(file, JSON.stringify({ format: 3, revision: 1, workspace: { root: repo }, task, kits: {}, keys: {} }));
+    utimesSync(file, new Date(day), new Date(day));
+  };
+  pin('repo', 'one', '2026-10-03');
+  assert.equal(currentPin(repo, env).project, 'repo', 'a folder-name pin alone is current');
+  pin(keyed, 'one', '2026-10-01');
+  assert.equal(currentPin(repo, env).project, keyed, 'the keyed pin wins for its task, though the other was written later');
+  assert.match(pinSummary(repo, env), new RegExp(` --project ${keyed} --task one --json`));
+  assert.doesNotMatch(pinSummary(repo, env), /ia_method/, 'not every door reads a keyed pin');
+  pin('repo', 'two', '2026-10-02');
+  assert.deepEqual([currentPin(repo, env).project, currentPin(repo, env).task], ['repo', 'two'], 'it wins for its own task only');
+  pin('own-name', 'one', '2026-10-04');
+  const own = pinSummary(repo, env);
+  assert.match(own, / --project own-name --task one --json/);
+  assert.doesNotMatch(own, /ia_method/, 'the door reads no project a resolver caller chose');
 });
 
 // The conditional bootstrap: contribution needs no binding; only an operation that needs a method refuses.
