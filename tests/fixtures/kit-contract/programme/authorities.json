@@ -1,0 +1,39 @@
+{
+  "mediaType": "application/json",
+  "documents": {
+    "inventory": {
+      "profile": "kacp-01/v1", "scope": "inventory-example", "complete": true,
+      "prerequisites": {"contract": "contract-v1", "checker": "checker-v1"},
+      "inventory": [
+        {"id": "hosted-kit", "visibility": "proprietary", "form": "hosted", "revision": "h1", "criterion": "hosted-migrated", "dependencies": []},
+        {"id": "source-kit", "visibility": "public", "form": "source-package", "revision": "s1", "criterion": "source-migrated", "dependencies": []},
+        {"id": "embedded-kit", "visibility": "proprietary", "form": "in-host", "revision": "e1", "criterion": "embedded-migrated", "dependencies": []}
+      ],
+      "priority": [],
+      "firstGroupLowerings": []
+    },
+    "priority": {
+      "profile": "kacp-01/v1", "scope": "priority-example", "complete": true,
+      "prerequisites": {"contract": "contract-v2", "checker": "checker-v2"},
+      "inventory": [
+        {"id": "blocker", "visibility": "proprietary", "form": "in-host", "revision": "b2", "criterion": "blocker-cleared", "dependencies": []},
+        {"id": "foundation", "visibility": "public", "form": "source-package", "revision": "f2", "criterion": "foundation-migrated", "dependencies": []},
+        {"id": "consumer", "visibility": "public", "form": "hosted", "revision": "c2", "criterion": "consumer-migrated", "dependencies": ["foundation", "blocker"]}
+      ],
+      "priority": ["blocker", "foundation", "consumer"],
+      "firstGroupLowerings": []
+    },
+    "lowering": {
+      "profile": "kacp-01/v1", "scope": "lowering-example", "complete": true,
+      "prerequisites": {"contract": "contract-v3", "checker": "checker-v3"},
+      "inventory": [
+        {"id": "base-kit", "visibility": "public", "form": "in-host", "revision": "b3", "criterion": "base-migrated", "dependencies": []},
+        {"id": "package-kit", "visibility": "proprietary", "form": "source-package", "revision": "p3", "criterion": "package-migrated", "dependencies": ["lower-package"]}
+      ],
+      "priority": [],
+      "firstGroupLowerings": [
+        {"id": "lower-package", "kit": "package-kit", "revision": "t3", "criterion": "native-equivalence", "dependencies": ["base-kit"]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "mediaType": "application/json",
+  "documents": {
+    "inventory": {
+      "scope": "inventory-example", "complete": true,
+      "entries": [
+        {"id": "hosted-kit", "kind": "migration", "group": 1, "owner": "owner-a", "issue": "work-a", "revision": "h1", "criterion": "hosted-migrated", "dependencies": ["contract-v1", "checker-v1"], "status": "open"},
+        {"id": "source-kit", "kind": "migration", "group": 2, "owner": "owner-b", "issue": "work-b", "revision": "s1", "criterion": "source-migrated", "dependencies": ["contract-v1", "checker-v1"], "status": "open"},
+        {"id": "embedded-kit", "kind": "migration", "group": 2, "owner": "owner-c", "issue": "work-c", "revision": "e1", "criterion": "embedded-migrated", "dependencies": ["contract-v1", "checker-v1"], "status": "open"}
+      ]
+    },
+    "omitted": {
+      "scope": "inventory-example", "complete": true,
+      "entries": [
+        {"id": "hosted-kit", "kind": "migration", "group": 1, "owner": "owner-a", "issue": "work-a", "revision": "h1", "criterion": "hosted-migrated", "dependencies": ["contract-v1", "checker-v1"], "status": "open"},
+        {"id": "source-kit", "kind": "migration", "group": 2, "owner": "owner-b", "issue": "work-b", "revision": "s1", "criterion": "source-migrated", "dependencies": ["contract-v1", "checker-v1"], "status": "open"}
+      ]
+    },
+    "priority": {
+      "scope": "priority-example", "complete": true,
+      "entries": [
+        {"id": "blocker", "kind": "migration", "group": 1, "owner": "owner-d", "issue": "work-d", "revision": "b2", "criterion": "blocker-cleared", "dependencies": ["contract-v2", "checker-v2"], "status": "complete"},
+        {"id": "foundation", "kind": "migration", "group": 1, "owner": "owner-e", "issue": "work-e", "revision": "f2", "criterion": "foundation-migrated", "dependencies": ["contract-v2", "checker-v2"], "status": "open"},
+        {"id": "consumer", "kind": "migration", "group": 2, "owner": "owner-f", "issue": "work-f", "revision": "c2", "criterion": "consumer-migrated", "dependencies": ["contract-v2", "checker-v2", "foundation", "blocker"], "status": "open"}
+      ]
+    },
+    "lowering": {
+      "scope": "lowering-example", "complete": true,
+      "entries": [
+        {"id": "base-kit", "kind": "migration", "group": 1, "owner": "owner-g", "issue": "work-g", "revision": "b3", "criterion": "base-migrated", "dependencies": ["contract-v3", "checker-v3"], "status": "complete"},
+        {"id": "lower-package", "kind": "native-lowering", "kit": "package-kit", "group": 1, "owner": "owner-h", "issue": "work-h", "revision": "t3", "criterion": "native-equivalence", "dependencies": ["contract-v3", "checker-v3", "base-kit"], "status": "complete"},
+        {"id": "package-kit", "kind": "migration", "group": 2, "owner": "owner-j", "issue": "work-j", "revision": "p3", "criterion": "package-migrated", "dependencies": ["contract-v3", "checker-v3", "lower-package"], "status": "open"}
+      ]
+    },
+    "untracked-package": {
+      "scope": "lowering-example", "complete": true,
+      "entries": [
+        {"id": "base-kit", "kind": "migration", "group": 1, "owner": "owner-g", "issue": "work-g", "revision": "b3", "criterion": "base-migrated", "dependencies": ["contract-v3", "checker-v3"], "status": "complete"}
+      ]
+    }
+  }
+}
