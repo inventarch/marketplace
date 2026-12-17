@@ -204,9 +204,10 @@ function reconcile(policy, entries, observations) {
     if (row.status !== 'complete' || row.kind !== item.kind || row.revision !== item.revision || row.criterion !== item.criterion
       || (item.kind === 'native-lowering' && row.kit !== item.kit)) continue;
     const matches = observations.completions.get(tuple(item.id, item.revision, item.criterion)) ?? [];
-    if (matches.some(proof => proof.verdict === 'refused' && proof.authorRun !== proof.verifierRun)) {
+    const authorRuns = new Set(matches.map(proof => proof.authorRun));
+    if (matches.some(proof => proof.verdict === 'refused' && !authorRuns.has(proof.verifierRun))) {
       violated('completion-refused', row.id);
-    } else if (matches.some(proof => proof.authorRun === proof.verifierRun)) {
+    } else if (matches.some(proof => authorRuns.has(proof.verifierRun))) {
       unresolved('review-independence', row.id);
     } else if (!matches.length || matches.some(proof => proof.order !== matches[0].order)) {
       unresolved('completion-evidence', row.id);

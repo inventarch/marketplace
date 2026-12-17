@@ -210,6 +210,35 @@ test('completion evidence binds the exact tuple and an independent verifier exec
   await change(lowering, (_a, _r, o) => {
     o.completions.push({ ...o.completions[1], record: 'current-refusal', verdict: 'refused' });
   }, 'violated', 'completion-refused', 'lower-package');
+  // Reciprocal reviews across two records for the same completion violate review independence in any order.
+  await change(lowering, (_a, r, o) => {
+    r.entries[2].status = 'complete';
+    o.completions.push(
+      { subject: 'package-kit', revision: 'p3', criterion: 'package-migrated', record: 'review-k1',
+        authorRun: 'write-k', verifierRun: 'verify-k', verifier: 'reviewer-k1', verdict: 'verified', order: 5 },
+      { subject: 'package-kit', revision: 'p3', criterion: 'package-migrated', record: 'review-k2',
+        authorRun: 'verify-k', verifierRun: 'write-k', verifier: 'reviewer-k2', verdict: 'verified', order: 5 },
+    );
+  }, 'unresolved', 'review-independence', 'package-kit');
+  await change(lowering, (_a, r, o) => {
+    r.entries[2].status = 'complete';
+    o.completions.push(
+      { subject: 'package-kit', revision: 'p3', criterion: 'package-migrated', record: 'review-k2',
+        authorRun: 'verify-k', verifierRun: 'write-k', verifier: 'reviewer-k2', verdict: 'verified', order: 5 },
+      { subject: 'package-kit', revision: 'p3', criterion: 'package-migrated', record: 'review-k1',
+        authorRun: 'write-k', verifierRun: 'verify-k', verifier: 'reviewer-k1', verdict: 'verified', order: 5 },
+    );
+  }, 'unresolved', 'review-independence', 'package-kit');
+  // A historical revision authored by the current verifier does not taint an independent current review.
+  await change(lowering, (_a, r, o) => {
+    r.entries[2].status = 'complete';
+    o.completions.push(
+      { subject: 'package-kit', revision: 'p2', criterion: 'package-migrated', record: 'review-old-k',
+        authorRun: 'verify-k', verifierRun: 'other-verifier', verifier: 'reviewer-old', verdict: 'verified', order: 4 },
+      { subject: 'package-kit', revision: 'p3', criterion: 'package-migrated', record: 'review-k1',
+        authorRun: 'write-k', verifierRun: 'verify-k', verifier: 'reviewer-k1', verdict: 'verified', order: 5 },
+    );
+  }, 'satisfied');
 });
 
 test('programme completion is evidenced only after every tracked entry has matching evidence', async () => {
@@ -307,9 +336,13 @@ test('the local CLI emits scoped JSON and distinguishes success, known failure a
     broken[i] = join(dir, 'missing.json');
     assert.equal(run(broken, 2).scope, i === 0 ? null : 'inventory-example');
     assert.equal(auditProgramme(...docs.map((doc, j) => j === i ? undefined : doc)).standing, 'unresolved');
-    assert.equal(auditProgramme(...docs.map((doc, j) => j === i ? doc.replace('{', '{"complete":false,') : doc)).standing, 'unresolved');
+    assert.equal(auditProgramme(...docs.map((doc, j) => j === i ? JSON.stringify({ ...JSON.parse(doc), complete: false }) : doc)).standing, 'unresolved');
     writeFileSync(paths[i], Buffer.from([0xff]));
     assert.equal(run(paths, 2).standing, 'unresolved');
     writeFileSync(paths[i], docs[i]);
   }
+  const [authText, regText, obsText] = texts(selected);
+  assert.equal(auditProgramme('{"scope":"inventory-example","\\u0073cope":"inventory-example",' + authText.slice(1), regText, obsText).standing, 'unresolved');
+  assert.equal(auditProgramme(authText, '{"scope":"inventory-example","scope":"inventory-example",' + regText.slice(1), obsText).standing, 'unresolved');
+  assert.equal(auditProgramme(authText, regText, '{"scope":"inventory-example","\\u0073cope":"inventory-example",' + obsText.slice(1)).standing, 'unresolved');
 });
