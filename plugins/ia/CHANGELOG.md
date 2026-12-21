@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1
+
+Open the IA source workspace and honor project pins.
+
+- **Open the IA source workspace and honor project pins.** The workbench recognizes the IA language source tree and uses the matching published MCP door for both the card and native calls. Installed workspaces keep their verified language lock and exact compatible project version. A changed pin invalidates earlier cards.
+
 ## 1.10.0
 
 Report bound kit routes in ia:doctor; Check a task pin's workspace on every read and write; Check that every bound kit has a route; Install licensed kits from the connector's kit_archive; Name the project a shared task pin sits under; Open a workspace workbench in chat; Read the bindings file only as a file of the workspace; Restore workbench cards from saved chats; Set up a hosted organization from an agent.
