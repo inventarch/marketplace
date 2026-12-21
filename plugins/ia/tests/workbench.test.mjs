@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { projectTrust } from '../scripts/workbench-server.mjs';
 import { sandbox } from './helpers/fixtures.mjs';
-import { createWorkbench } from '../scripts/lib/workbench.mjs';
+import { createWorkbench, workbenchTools } from '../scripts/lib/workbench.mjs';
 
 function fixture(t, name) {
   const root = sandbox(t, 'ia-preview-');
@@ -14,6 +14,21 @@ function fixture(t, name) {
   linkSync(join(root, '.env'),join(root,'TODO.md'));
   return { root, reader: createWorkbench(root, () => true) };
 }
+
+test('the inline opener and follow-up results preserve object metadata in chat history', async t => {
+  const {reader}=fixture(t,'Paper');
+  const open=await reader.call('ia_open_explorer',{objective:'What is waiting?'});
+  const {workspaceId,revision}=open.structuredContent.activeWorkspace;
+  const work=await reader.call('ia_explorer_work',{workspaceId,pinnedRevision:revision});
+  const denied=await createWorkbench(sandbox(t,'ia-denied-'),()=>false).call('ia_open_explorer');
+  for (const result of [open,work,denied]) {
+    // The host serializes an absent optional metadata field as null on thread/read.
+    const saved=JSON.parse(JSON.stringify({...result,_meta:result._meta??null}));
+    assert.equal(saved._meta?.ui?.resourceUri,'ui://inventarch/explorer.html');
+  }
+  const descriptor=workbenchTools.find(t=>t.name==='ia_open_explorer');
+  assert.equal(descriptor._meta.ui.preferredDisplayMode,'inline');
+});
 
 test('plain checkout opens offline, cites its evidence and accepts only scoped reads', async t => {
   const {root,reader}=fixture(t,'Paper');

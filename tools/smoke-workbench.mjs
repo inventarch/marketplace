@@ -59,6 +59,7 @@ export async function smoke(executable,render,adopt=false){
       for(const key of ['ia_session','ia_catalogue','ia_method'])assert.ok(found.tools[key]);
       const call=(tool,args={})=>host.request('mcpServer/tool/call',{threadId,server,tool,arguments:args});
       const open=await call('ia_open_explorer');
+      assert.equal(open._meta?.ui?.resourceUri,uri,'The saved opener needs object metadata');
       const payload=open.structuredContent;
       assert.equal(payload?.mode,'preview',JSON.stringify(open.content).slice(0,300));
       const {title,items,workspaceId,revision}=payload.activeWorkspace;

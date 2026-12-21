@@ -147,7 +147,7 @@ export async function start(host,home){
       return ok(await invoke(root,name,args));
     }catch(error){
       const message=/^Stale/.test(error.message)?'Stale selection. Reopen the workbench.':'Selection unavailable. Check project trust, scope and the selected installation.';
-      return ok({isError:true,content:[{type:'text',text:message}]});
+      return ok({_meta:{},isError:true,content:[{type:'text',text:message}]});
     }
   };
   const input=createInterface({input:process.stdin});

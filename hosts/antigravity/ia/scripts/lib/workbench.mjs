@@ -25,7 +25,9 @@ export const workbenchTools=reads.map(([kind,description,properties,extra=[]])=>
   name:kind==='open'?opener:prefix+kind,description,
   inputSchema:{type:'object',properties,additionalProperties:false,required:[...(properties.pinnedRevision?Object.keys(scoped):[]),...extra]},
   annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
-  _meta:{ui:{resourceUri:uri,visibility:kind==='open'?['model','app']:['app']}}
+  _meta:{ui:{resourceUri:uri,...(kind==='open'
+    ? {visibility:['model','app'],preferredDisplayMode:'inline'}
+    : {visibility:['app']})}}
 }));
 
 function check(name,args) {
@@ -79,7 +81,8 @@ function suggestions(data,rows,focus) {
   }];
 }
 function result(payload,text) {
-  return {structuredContent:{schema,...payload},content:[{type:'text',text:text??JSON.stringify(payload)}]};
+  // Supplying metadata keeps saved tool results valid when the host replays a card.
+  return {_meta:{ui:{resourceUri:uri}},structuredContent:{schema,...payload},content:[{type:'text',text:text??JSON.stringify(payload)}]};
 }
 const stale=()=>{throw Error('Stale selection. Reopen the workbench.');};
 
