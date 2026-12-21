@@ -57,18 +57,27 @@ test('complete native closure reproduces, reloads and refuses byte mutation', as
     assert.equal(verifyMethodPacket(packet).executionState, 'authority-required');
     assert.ok(packet.instructions.length > 0);
     assert.ok(packet.references.every(row => first.graph.records.some(record => record.identity === row.identity && record.digest === row.digest)));
-    let composedProfiles = 0;
+    const composedProfiles = [];
     for (const composed of first.manifest.capabilities.filter(row => row.profiles.length)) {
       for (const profile of composed.profiles) {
         const rolePacket = assembleMethodPacket({ closure: first, subject, capability: composed.identity, profile });
         assert.equal(rolePacket.profile, profile);
         assert.ok(rolePacket.references.some(row => first.graph.records.some(record => record.identity === row.identity && record.discriminator === 'mandate')));
         for (const check of rolePacket.requiredChecks) assert.ok(first.manifest.checks.some(row => row.record === check.identity));
-        composedProfiles++;
+        composedProfiles.push([composed.identity.split('/').at(-1), profile.split('/').at(-1)]);
+        if (composed.identity.endsWith('/kb-workspace-steward')) {
+          assert.ok(rolePacket.references.some(row => row.identity === 'agent-system/policy/mandate/kb-workspace-structure-advisory'));
+        }
       }
     }
-    // kb-retrieve (librarian), kb-review (reviewer), kb-maintain-document and kb-bind-document (curator), kb-gates (gate runner)
-    assert.equal(composedProfiles, 5);
+    assert.deepEqual(composedProfiles.sort(), [
+      ['kb-bind-document', 'kb-curator-profile'],
+      ['kb-gates', 'kb-gate-runner-profile'],
+      ['kb-maintain-document', 'kb-curator-profile'],
+      ['kb-retrieve', 'kb-librarian-profile'],
+      ['kb-review', 'kb-reviewer-profile'],
+      ['kb-workspace-steward', 'kb-workspace-steward-profile'],
+    ]);
     const learn = first.manifest.capabilities.find(row => row.identity.endsWith('/kb-check'));
     const pinRoot = join(f.directory, 'pin'), activityKey = 'knowledge.check';
     const pin = writeMethodPin(pinRoot, {
