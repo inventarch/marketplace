@@ -31,7 +31,7 @@ const KIT = fileURLToPath(new URL('../config/kits/ia-kb/', import.meta.url));
 const PLUGIN = fileURLToPath(new URL('../', import.meta.url));
 const KIT_ID = 'inventarch/ia-kb-kit';
 const SYSTEM = 'ia-kb';
-const VERSION = '0.9.8';
+const VERSION = '0.10.0';
 const PUBLIC_SYSTEMS = ['agent-composition-system', 'agent-system', 'authoring-system', 'compliance-system', 'governance-system', 'hook-authoring-system', 'learning-system', 'session-system', 'template-system', 'work-system', 'workspace-system'];
 const EVALUATORS = ['COMP-PARSE', 'COMP-SCHEMA', 'COMP-SYSTEM', 'COMP-SCHEMA-ENROLLED', 'COMP-CONSENT-DECLARED', 'COMP-CONSENT', 'COMP-IDENTITY', 'COMP-SELECTOR', 'COMP-VARIANT', 'COMP-COVERAGE', 'COMP-FRAGMENT', 'COMP-ADOPTION', 'COMP-KERNEL', 'COMP-FIXTURES', 'COMP-STEWARD', 'COMP-BOOTSTRAP', 'COMP-CHECK'];
 const ROLES = ['documentation', 'asset', 'license'];
@@ -59,6 +59,7 @@ const STAGES = ['kb-knowledge', 'kb-place-content', 'kb-bind-document', 'kb-main
 // The recommended bindings, kb-knowledge first.
 const BINDINGS = {
   'knowledge.*': 'kb-knowledge',
+  'knowledge.structure': 'kb-workspace-steward',
   'knowledge.find': 'kb-retrieve',
   'knowledge.explain': 'kb-retrieve',
   'knowledge.maintain': 'kb-maintain-document',
@@ -301,6 +302,7 @@ test('every record file parses as IA text with the expected words', () => {
     [`systems/${SYSTEM}/records/playbooks.ia`]: ['playbook'],
     [`systems/${SYSTEM}/records/conventions.ia`]: ['convention'],
     [`systems/${SYSTEM}/records/laws.ia`]: ['law'],
+    [`systems/${SYSTEM}/records/workspace-steward.ia`]: ['agent', 'mandate', 'agent-profile', 'capability', 'playbook'],
     [`systems/${SYSTEM}/records/roles.ia`]: ['agent', 'mandate', 'agent-profile'],
     [`systems/${SYSTEM}/records/compliance.ia`]: ['contract', 'check', 'case'],
     [`systems/${SYSTEM}/records/distribution.ia`]: ['distribution'],
@@ -319,8 +321,8 @@ test('every record file parses as IA text with the expected words', () => {
     assert.ok(names.has(`capability/${capability}`), capability);
     assert.ok(names.has(`playbook/${playbook}`), playbook);
   }
-  assert.deepEqual(records.filter(r => r.word === 'capability').map(r => r.name).sort(), [...STAGES, 'kb-retrieve', 'kb-review', 'kb-gates'].sort());
-  assert.deepEqual(records.filter(r => r.word === 'agent' && r.file.startsWith('systems/')).map(r => r.name).sort(), ['ia-kb-steward', 'kb-curator', 'kb-gate-runner', 'kb-librarian', 'kb-reviewer']);
+  assert.deepEqual(records.filter(r => r.word === 'capability').map(r => r.name).sort(), [...STAGES, 'kb-retrieve', 'kb-review', 'kb-gates', 'kb-workspace-steward'].sort());
+  assert.deepEqual(records.filter(r => r.word === 'agent' && r.file.startsWith('systems/')).map(r => r.name).sort(), ['ia-kb-steward', 'kb-curator', 'kb-gate-runner', 'kb-librarian', 'kb-reviewer','kb-workspace-structure-advisor']);
   assert.deepEqual(records.filter(r => r.word === 'convention').map(r => r.name).sort(), ['kb-document-binding', 'kb-evidence-reporting', 'kb-host-adaptation', 'kb-ia-reads', 'kb-lifecycle', 'kb-placement', 'kb-role-briefs', 'kb-workspace-location']);
   assert.ok(names.has(`contract/${SYSTEM}`));
   assert.ok(names.has(`distribution/${SYSTEM}-distribution`));
@@ -334,7 +336,7 @@ test('every record file parses as IA text with the expected words', () => {
 
 test('every playbook has the four phases with their four primitive cells', () => {
   const playbooks = readKit().filter(r => r.word === 'playbook');
-  assert.equal(playbooks.length, 8);
+  assert.equal(playbooks.length, 9);
   for (const playbook of playbooks) {
     const text = playbook.body.join('\n');
     assert.match(text, /^  subject\n    subject-word [a-z-]+$/m, `${playbook.name}: subject-word`);
@@ -366,6 +368,7 @@ test('system records reference no workspace mandate, and the profiles run on the
   for (const record of records) for (const ref of refsIn(record)) assert.notEqual(`${ref.word}/${ref.name}`, 'mandate/ia-kb-kit-mandate', `${record.name} references the workspace's mandate`);
   const moves = Object.fromEntries(records.filter(r => r.word === 'mandate').map(r => [r.name, field(r, 'authority', 'moves')]));
   assert.deepEqual(moves, {
+    'kb-workspace-structure-advisory': '[Observation, Verification]',
     'ia-kb-reader-mandate': '[Observation, Verification]',
     'ia-kb-checker-mandate': '[Observation, Verification, Execution]',
     'ia-kb-worker-mandate': '[Observation, Verification, Synthesis, Delegation, Execution]',
@@ -376,13 +379,14 @@ test('profiles bind the librarian and reviewer as reader, the gate runner as che
   const profiles = readKit().filter(r => r.word === 'agent-profile');
   const roles = Object.fromEntries(profiles.map(r => [r.name, [field(r, 'execution', 'role'), field(r, 'composition', 'mandate')]]));
   assert.deepEqual(roles, {
+    'kb-workspace-steward-profile': ['reader', '@mandate kb-workspace-structure-advisory'],
     'kb-librarian-profile': ['reader', '@mandate ia-kb-reader-mandate'],
     'kb-reviewer-profile': ['reader', '@mandate ia-kb-reader-mandate'],
     'kb-gate-runner-profile': ['checker', '@mandate ia-kb-checker-mandate'],
     'kb-curator-profile': ['worker', '@mandate ia-kb-worker-mandate'],
   });
   const budget = Object.fromEntries(profiles.map(r => [r.name, field(r, 'execution', 'limit-steps')]));
-  assert.deepEqual(budget, { 'kb-librarian-profile': '25', 'kb-reviewer-profile': '30', 'kb-gate-runner-profile': undefined, 'kb-curator-profile': '40' });
+  assert.deepEqual(budget, { 'kb-workspace-steward-profile': '25', 'kb-librarian-profile': '25', 'kb-reviewer-profile': '30', 'kb-gate-runner-profile': undefined, 'kb-curator-profile': '40' });
   // Each capability is composed by at most one profile, so the resolver can
   // name the role without a --profile in the binding.
   const composers = {};
@@ -465,7 +469,7 @@ test('delivery.json declares whole every capability that has a playbook, and not
   assert.equal(delivery.format, 1);
   assert.equal(delivery.whole[0], 'kb-knowledge', 'the lane entry is first');
   const withPlaybook = readKit().filter(r => r.word === 'capability' && field(r, 'composition', 'playbooks')).map(r => r.name).sort();
-  assert.equal(withPlaybook.length, 8);
+  assert.equal(withPlaybook.length, 9);
   assert.deepEqual([...delivery.whole].sort(), withPlaybook);
   const read = kitDelivery(findKit(KIT_ID));
   assert.deepEqual(read.undeclared, []);

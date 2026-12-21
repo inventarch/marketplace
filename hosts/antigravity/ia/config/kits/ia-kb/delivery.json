@@ -8,6 +8,7 @@
     "kb-check",
     "kb-migrate",
     "kb-retrieve",
-    "kb-review"
+    "kb-review",
+    "kb-workspace-steward"
   ]
 }

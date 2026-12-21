@@ -1,11 +1,13 @@
 ---
 name: delivery
-description: Use for UX improvements, atomic UI, brand voice, typography, design tokens or accessibility audits; also to author IA records, lower or project a host plugin, bring a plugin into a catalogue, probe what IA admits, implement, review, debug or ship. Resolves the bound method; uses the hosted design service only when explicitly bound and available.
+description: Use for reviewing how to set up an IA workspace. Use for UX improvements, atomic UI, brand voice, typography, design tokens or accessibility audits; also to author IA records, lower or project a host plugin, bring a plugin into a catalogue, probe what IA admits, implement, review, debug or ship. Resolves the bound method; uses the hosted design service only when explicitly bound and available.
 ---
 
 **Gemini CLI:** read [the Gemini CLI host instructions](../../GEMINI.md) first.
 
 # Delivery
+
+For reviewing how to set up an IA workspace, open the local `ia_open_explorer` when available. Pass no path. In a plain project, use its bundled read-only `knowledge.structure` packet and cite the returned evidence. End at a preview unless a separate setup or authoring request is authorized. In an IA workspace continue with the bound lane below. Honor refusals and task pins. A repair or selection result requires resolving the boundary first.
 
 The entry point for what a workspace delivers: software, IA records, host plugins and plugin catalogues. It took Development's place. It carries no method: the native packet or hosted service does. The full protocol, refusals and diagnostics are in the `ia:init` skill (`${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md`); this skill states the entry.
 

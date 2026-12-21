@@ -54,9 +54,21 @@ gemini extensions install ./hosts/gemini/ia
 gemini extensions link ./hosts/gemini/ia
 ```
 
-### The first session needs the network once
+### Open the workbench before setup
 
-Every host starts the IA door through the plugin's launcher, `scripts/door.mjs`, run with `node`. The launcher starts `npx -y @inventarch/mcp-door@3.11.1`, so the first session in a new environment needs network access to fetch that package. Setting up kits with `kit.mjs bind --install` also needs npm and the registry (see [Kits](kits.md#installing-and-binding-a-kit)).
+Enable `ia@inventarch` and start a thread in a trusted Git repository. Ask **Open the workbench and show what is waiting.** The local `ia_open_explorer` tool serves the same in-chat UI as Apps. No account, per-project configuration, npm download or IA initialization is needed for this preview. Hosts that cannot display the card receive cited text. Opening a folder alone does not create a message or author files.
+
+The reader uses a bounded selection of root Markdown documents and package metadata. It can link a Markdown task ending in `(requires: Review proof)` to a unique checklist task named `Review proof`. Keep sensitive data out of source titles. Work, Library, Graph and Suggestions follow the selected project. Defer and Keep local affect only the card. There is no setup button that writes on your behalf.
+
+The Codex launcher depends on a matching installed cache entry under the Codex home and a trusted project table. If the project cannot be verified, use the host's project picker or describe the goal in chat. An incomplete IA installation or incompatible language lock requests repair. Never pass a path to the opener. Set `IA_WORKBENCH_DISABLED=1` before starting the host to disable the workbench tools.
+
+Native reads use the pinned `@inventarch/mcp-door@3.11.1`. The adapter verifies the exact language archive and manifest against the bases carried by both the CLI and door. Public kits retain language 3.2.0. Fresh projects initialized by the pinned CLI use 3.4.0. An explicit different project CLI pin stops discovery. The first native session may need the network. Installing a kit also needs npm and the registry. See [Kits](kits.md#installing-and-binding-a-kit).
+
+### Verify a candidate build
+
+Run `node tools/bundle-workbench.mjs --check` to verify the installed assets and the projection of the full steward playbook. To update them, build `@ia/mcp-app` in Apps and run `node tools/bundle-workbench.mjs --write <explorer.html> <pinned-door-directory>`. The HTML is split into four text files for the catalogue size limit. The launcher verifies the complete digest.
+
+Run `node tools/smoke-workbench.mjs --codex <executable>` for a clean local install in a disposable profile with two trusted test repos. For real browser interaction run `node tools/smoke-workbench-ui.mjs --apps <apps-checkout> --out <evidence-directory>` with the Apps test dependencies and Chromium installed. Both tests use the host's app-server without a model turn. Only the second test renders a sandboxed MCP Apps frame. Add `--adopt` to either command for a separate second phase. It uses the pinned CLI to initialize the first disposable project, validates a plan and milestone, then checks that the same thread reads the declared relationship and refuses the old preview card.
 
 ## What each host loads
 

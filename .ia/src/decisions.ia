@@ -793,3 +793,18 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A task pin belongs to one workspace directory. plugins/ia/scripts/lib/pin.mjs compares the pinned root with the workspace by device and inode, or by the exact real path where the volume reports no inode, never by a folded spelling, when it reads a pin and again under the lock before it replaces one; a mismatch is IA-CORE-RUN-MISMATCH and writes nothing. A superseded revision is staged, read back and renamed, so binding.<n>.json only ever holds a whole revision. The lock is never taken over: its refusal names the folder, and the operator removes it once no resolver is running. Pin format 3 and the <project>/<task> layout do not change."
     rationale "Folding case treats two directories as one on a case-sensitive volume, and a check on read alone lets a writer replace a pin whose owner changed after the read. A history file written under its final name can stay short after a crash and then refuse every retry. The age of a lock does not show that its writer died."
+
+@decision public-workspace-workbench
+  meaning
+    says "Supply the shared in-chat workbench through the IA door. A trusted local project can start in read-only preview with no account or installed IA workspace."
+  work
+    title "Provide a scoped workspace workbench before adoption"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-20"
+    source "docs/decisions.md"
+  decision
+    question "How can a clean plugin distinguish the project from the plugin's installation directory?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, pinned native reads, a verified Apps resource and read-only advice from the Knowledge kit. Keep hooks off."
+    rationale "The previous working directory selected the plugin itself. A project path from an agent cannot establish authority. The host can select a trusted project without requiring a project-specific server."

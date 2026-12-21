@@ -163,6 +163,16 @@ export function apply(root, result) {
   for (const release of result.releases) {
     const { plugin, previous, version } = release;
     for (const host of ['.claude-plugin', '.codex-plugin']) setVersion(root, `plugins/${plugin}/${host}/plugin.json`, previous, version);
+    const launcher = `plugins/${plugin}/.codex-mcp.json`;
+    if (plugin === 'ia' && existsSync(join(root, launcher))) {
+      const spec = JSON.parse(readFileSync(join(root, launcher), 'utf8'));
+      const args = spec.mcpServers.ia.args;
+      if (args[0] === '-e') {
+        if (args[2] !== previous) throw new Error('Launcher cache version drift');
+        args[2] = version;
+        writeText(root, launcher, jsonText(spec));
+      }
+    }
     const lock = readFileSync(join(root, 'sources.lock.json'), 'utf8');
     const pinned = new RegExp(`("pluginVersion": \\{[^}]*"${plugin}": ")${previous.replaceAll('.', '\\.')}"`);
     if (!pinned.test(lock)) throw new Error(`sources.lock.json: pluginVersion ${plugin} is not ${previous}`);

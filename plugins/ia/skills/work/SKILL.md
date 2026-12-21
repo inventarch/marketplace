@@ -1,11 +1,13 @@
 ---
 name: work
-description: Use when asked to coordinate, start, resume, plan or close a task, what is next, to record a decision, order dependencies, delegate a step, report progress, plan a milestone, work on records of an IA word, or judge how far to build on a draft spec. Resolves the method the repository binds and follows only its packet; says what is unconfigured instead of inventing a method.
+description: Use for project orientation, current work, blockers and dependencies. Use when asked to coordinate, start, resume, plan or close a task, record a decision, delegate a step, report progress, plan a milestone, work on IA records or assess a draft spec. Follows the selected Work packet.
 ---
 
 **Codex:** read [the Codex host instructions](../../CODEX.md) first.
 
 # Work
+
+For project orientation, current work, blockers and dependencies, open the local `ia_open_explorer` when available. Pass no path. In a plain project, use its bundled read-only `knowledge.structure` packet and cite the returned evidence. End at a preview unless a separate setup or authoring request is authorized. In an IA workspace continue with the bound lane below. Honor refusals and task pins. A repair or selection result requires resolving the boundary first.
 
 The entry point for coordinating a task. It carries no method: the packet does. The full protocol, refusals and diagnostics are in the `ia:init` skill (`${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md`); this skill states the entry.
 

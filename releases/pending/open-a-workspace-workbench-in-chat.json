@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Open a workspace workbench in chat",
+  "summary": "Preview local projects before setup, explore scoped work, sources and relationships, and ask the read-only Knowledge steward when to reuse records, define systems or share a kit.",
+  "plugins": [
+    "ia"
+  ]
+}

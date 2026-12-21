@@ -1,0 +1,1577 @@
+[
+  {
+    "name": "ia_scope",
+    "description": "Issue a read-only scope or narrow an existing scope by phase or identity set; its root narrows only where sources declare a reach. Pass its token as within to later calls in the same process. A token can expire while the server runs: once 4,096 newer scopes are issued or read before it is read again, it refuses and reads nothing. Call ia_scope for a new one, with the same narrowing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Parent scope token issued earlier in the same process; omitted, the parent is the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Workspace-relative location the new scope resolves from: the parent's root or a directory below it. A source is admitted where its declared reach covers this location, and the default empty reach covers every location, so this is not a path filter."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Phase to bind the new scope to; omitted keeps the parent's phase, and null binds none."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the parent scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "identities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Identities the new scope admits; it stays inside the parent's boundary."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_context",
+    "description": "Deliver cited IA procedure cells and applicable governance for a declared phase and primitive. Budget.tokens counts delivered text and purpose, not the whole JSON response. Blocking obligations cannot be silently budgeted away. Narrow topical context with the search and scope operations. Prefer format=compact for model context; full includes per-record omission diagnostics.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "text": {
+          "type": "string",
+          "description": "The request in plain words; may be empty."
+        },
+        "coordinate": {
+          "type": "object",
+          "description": "Where the work stands. phase and primitive are required; each further axis narrows what applies.",
+          "properties": {
+            "shape": {
+              "type": "string",
+              "enum": [
+                "context",
+                "governance",
+                "execution",
+                "sequence",
+                "learning"
+              ]
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "thing",
+                "kind",
+                "property",
+                "state",
+                "event",
+                "relation",
+                "rule",
+                "capability",
+                "intent",
+                "decision",
+                "evidence",
+                "representation",
+                "process",
+                "measure",
+                "boundary"
+              ]
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            "primitive": {
+              "type": "string",
+              "enum": [
+                "Memory",
+                "Attention",
+                "Inference",
+                "Decision",
+                "Escalation",
+                "Learning"
+              ]
+            },
+            "move": {
+              "type": "string",
+              "enum": [
+                "Observation",
+                "Execution",
+                "Delegation",
+                "Synthesis",
+                "Verification"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "governance",
+                "contract",
+                "definition",
+                "template",
+                "check",
+                "policy",
+                "binding"
+              ]
+            },
+            "lane": {
+              "type": "string",
+              "enum": [
+                "authority",
+                "contracts",
+                "definitions",
+                "templates",
+                "enforcement",
+                "bindings"
+              ]
+            },
+            "predicate": {
+              "type": "string",
+              "enum": [
+                "govern",
+                "enforce",
+                "ground",
+                "constrain",
+                "implement",
+                "produce",
+                "consume",
+                "record-lineage-from",
+                "grant-access-to",
+                "run-before",
+                "trigger",
+                "cite",
+                "supersede",
+                "require",
+                "use",
+                "forbid",
+                "route",
+                "land"
+              ]
+            },
+            "artifact-set": {
+              "type": "string",
+              "enum": [
+                "inquiry",
+                "decision",
+                "contract",
+                "product-definition",
+                "execution",
+                "operational",
+                "evidence",
+                "projection",
+                "principle"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "blocking",
+                "advisory",
+                "informational"
+              ]
+            },
+            "provenance": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "methodology",
+                "bootstrap",
+                "runtime"
+              ]
+            }
+          },
+          "required": [
+            "phase",
+            "primitive"
+          ],
+          "additionalProperties": false
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "description": "A typed reference: {kind: \"identity\", identity} or {kind: \"ref\", discriminator, name}, each with an optional fragment.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "identity"
+                    },
+                    "identity": {
+                      "type": "string",
+                      "description": "Admitted identity."
+                    },
+                    "fragment": {
+                      "type": "string",
+                      "description": "Fragment inside the record."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "identity"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "ref"
+                    },
+                    "discriminator": {
+                      "type": "string",
+                      "description": "Record discriminator, such as playbook."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Record name."
+                    },
+                    "fragment": {
+                      "type": "string",
+                      "description": "Fragment inside the record."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "discriminator",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          ],
+          "description": "The record the request is about: an identity or a typed reference."
+        },
+        "follow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Relationship verbs to follow from the delivered records."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "ranking": {
+          "enum": [
+            "native",
+            "topical"
+          ],
+          "description": "Default native preserves procedure-first ordering. Topical prioritizes scoped search relevance after reserving all blocking governance; it does not affect execution selection."
+        },
+        "budget": {
+          "type": "object",
+          "description": "Delivery limits; default {tokens: 4000, records: 50}.",
+          "properties": {
+            "tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "records": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "tokens",
+            "records"
+          ],
+          "additionalProperties": false
+        },
+        "format": {
+          "enum": [
+            "full",
+            "compact"
+          ],
+          "description": "Default full preserves the complete diagnostic packet. Compact retains all delivered content, citations, conditions and graph evidence while summarizing budget/disqualification omissions."
+        }
+      },
+      "required": [
+        "text",
+        "coordinate"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_select",
+    "description": "Choose exclusively among supplied identities; ties or missing required coordinates refuse. This grants no execution permission.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "text": {
+          "type": "string",
+          "description": "The request in plain words; may be empty."
+        },
+        "coordinate": {
+          "type": "object",
+          "description": "Where the work stands. phase and primitive are required; each further axis narrows what applies.",
+          "properties": {
+            "shape": {
+              "type": "string",
+              "enum": [
+                "context",
+                "governance",
+                "execution",
+                "sequence",
+                "learning"
+              ]
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "thing",
+                "kind",
+                "property",
+                "state",
+                "event",
+                "relation",
+                "rule",
+                "capability",
+                "intent",
+                "decision",
+                "evidence",
+                "representation",
+                "process",
+                "measure",
+                "boundary"
+              ]
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            "primitive": {
+              "type": "string",
+              "enum": [
+                "Memory",
+                "Attention",
+                "Inference",
+                "Decision",
+                "Escalation",
+                "Learning"
+              ]
+            },
+            "move": {
+              "type": "string",
+              "enum": [
+                "Observation",
+                "Execution",
+                "Delegation",
+                "Synthesis",
+                "Verification"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "governance",
+                "contract",
+                "definition",
+                "template",
+                "check",
+                "policy",
+                "binding"
+              ]
+            },
+            "lane": {
+              "type": "string",
+              "enum": [
+                "authority",
+                "contracts",
+                "definitions",
+                "templates",
+                "enforcement",
+                "bindings"
+              ]
+            },
+            "predicate": {
+              "type": "string",
+              "enum": [
+                "govern",
+                "enforce",
+                "ground",
+                "constrain",
+                "implement",
+                "produce",
+                "consume",
+                "record-lineage-from",
+                "grant-access-to",
+                "run-before",
+                "trigger",
+                "cite",
+                "supersede",
+                "require",
+                "use",
+                "forbid",
+                "route",
+                "land"
+              ]
+            },
+            "artifact-set": {
+              "type": "string",
+              "enum": [
+                "inquiry",
+                "decision",
+                "contract",
+                "product-definition",
+                "execution",
+                "operational",
+                "evidence",
+                "projection",
+                "principle"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "blocking",
+                "advisory",
+                "informational"
+              ]
+            },
+            "provenance": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "methodology",
+                "bootstrap",
+                "runtime"
+              ]
+            }
+          },
+          "required": [
+            "phase",
+            "primitive"
+          ],
+          "additionalProperties": false
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "description": "A typed reference: {kind: \"identity\", identity} or {kind: \"ref\", discriminator, name}, each with an optional fragment.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "identity"
+                    },
+                    "identity": {
+                      "type": "string",
+                      "description": "Admitted identity."
+                    },
+                    "fragment": {
+                      "type": "string",
+                      "description": "Fragment inside the record."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "identity"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "ref"
+                    },
+                    "discriminator": {
+                      "type": "string",
+                      "description": "Record discriminator, such as playbook."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Record name."
+                    },
+                    "fragment": {
+                      "type": "string",
+                      "description": "Fragment inside the record."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "discriminator",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          ],
+          "description": "The record the request is about: an identity or a typed reference."
+        },
+        "follow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Accepted for symmetry with context; select ignores it."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Identities to choose among."
+        },
+        "requiredAxes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "shape",
+              "category",
+              "phase",
+              "primitive",
+              "move",
+              "kind",
+              "lane",
+              "predicate",
+              "artifact-set",
+              "severity",
+              "provenance"
+            ]
+          },
+          "description": "Further coordinate axes the request must declare; a missing one refuses with coordinate-incomplete."
+        }
+      },
+      "required": [
+        "text",
+        "coordinate",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_get",
+    "description": "Read one admitted IA record inside the scope.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Asserts the scope's root (\"\" for the initial scope); a path to any other location refuses with IA-DB-SCOPE-MISMATCH. It does not narrow the read: issue a scope and pass its token as within. Not the workspace path, which is --root on the CLI and the configured root on MCP."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asserts the scope's phase (null for a scope without one); a different one refuses with IA-DB-SCOPE-MISMATCH, and a value outside the phase set with IA-GRAPH-COORDINATE-VALUE-UNKNOWN. It does not narrow the read."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "identity": {
+          "type": "string",
+          "description": "Admitted identity to read."
+        }
+      },
+      "required": [
+        "identity"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_records",
+    "description": "Read the admitted immutable record snapshot inside the scope. It can be large; search, get and traverse read less.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Asserts the scope's root (\"\" for the initial scope); a path to any other location refuses with IA-DB-SCOPE-MISMATCH. It does not narrow the read: issue a scope and pass its token as within. Not the workspace path, which is --root on the CLI and the configured root on MCP."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asserts the scope's phase (null for a scope without one); a different one refuses with IA-DB-SCOPE-MISMATCH, and a value outside the phase set with IA-GRAPH-COORDINATE-VALUE-UNKNOWN. It does not narrow the read."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_resolve",
+    "description": "Resolve a typed reference or identity with exact-cardinality refusal. An unresolved reference is still a successful response; its result says why.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Asserts the scope's root (\"\" for the initial scope); a path to any other location refuses with IA-DB-SCOPE-MISMATCH. It does not narrow the read: issue a scope and pass its token as within. Not the workspace path, which is --root on the CLI and the configured root on MCP."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asserts the scope's phase (null for a scope without one); a different one refuses with IA-DB-SCOPE-MISMATCH, and a value outside the phase set with IA-GRAPH-COORDINATE-VALUE-UNKNOWN. It does not narrow the read."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "reference": {
+          "description": "A typed reference: {kind: \"identity\", identity} or {kind: \"ref\", discriminator, name}, each with an optional fragment.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "identity"
+                },
+                "identity": {
+                  "type": "string",
+                  "description": "Admitted identity."
+                },
+                "fragment": {
+                  "type": "string",
+                  "description": "Fragment inside the record."
+                }
+              },
+              "required": [
+                "kind",
+                "identity"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "ref"
+                },
+                "discriminator": {
+                  "type": "string",
+                  "description": "Record discriminator, such as playbook."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Record name."
+                },
+                "fragment": {
+                  "type": "string",
+                  "description": "Fragment inside the record."
+                }
+              },
+              "required": [
+                "kind",
+                "discriminator",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "reference"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_search",
+    "description": "Search decoded IA text with statistics restricted to the scope.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Asserts the scope's root (\"\" for the initial scope); a path to any other location refuses with IA-DB-SCOPE-MISMATCH. It does not narrow the read: issue a scope and pass its token as within. Not the workspace path, which is --root on the CLI and the configured root on MCP."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asserts the scope's phase (null for a scope without one); a different one refuses with IA-DB-SCOPE-MISMATCH, and a value outside the phase set with IA-GRAPH-COORDINATE-VALUE-UNKNOWN. It does not narrow the read."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "text": {
+          "type": "string",
+          "description": "Words to find."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_traverse",
+    "description": "Follow scoped IA relationships with typed filters and optional conditional gating.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "root": {
+          "type": "string",
+          "description": "Asserts the scope's root (\"\" for the initial scope); a path to any other location refuses with IA-DB-SCOPE-MISMATCH. It does not narrow the read: issue a scope and pass its token as within. Not the workspace path, which is --root on the CLI and the configured root on MCP."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Asserts the scope's phase (null for a scope without one); a different one refuses with IA-DB-SCOPE-MISMATCH, and a value outside the phase set with IA-GRAPH-COORDINATE-VALUE-UNKNOWN. It does not narrow the read."
+        },
+        "revision": {
+          "type": "string",
+          "description": "Asserts the scope's revision; any other value refuses with IA-DB-SCOPE-MISMATCH."
+        },
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Identities to start from."
+        },
+        "follow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Relationship verbs to follow."
+        },
+        "direction": {
+          "enum": [
+            "out",
+            "in",
+            "both"
+          ],
+          "description": "Edge direction."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Hops from start."
+        },
+        "filter": {
+          "type": "object",
+          "description": "Keep only records of this kind, discriminator or system.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "governance",
+                "contract",
+                "definition",
+                "template",
+                "check",
+                "policy",
+                "binding"
+              ]
+            },
+            "discriminator": {
+              "type": "string",
+              "description": "Record discriminator."
+            },
+            "system": {
+              "type": "string",
+              "description": "Owning system."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "coordinate": {
+          "type": "object",
+          "description": "Coordinate that conditional relationships are gated by.",
+          "properties": {
+            "shape": {
+              "type": "string",
+              "enum": [
+                "context",
+                "governance",
+                "execution",
+                "sequence",
+                "learning"
+              ]
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "thing",
+                "kind",
+                "property",
+                "state",
+                "event",
+                "relation",
+                "rule",
+                "capability",
+                "intent",
+                "decision",
+                "evidence",
+                "representation",
+                "process",
+                "measure",
+                "boundary"
+              ]
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "orient",
+                "plan",
+                "act",
+                "learn"
+              ]
+            },
+            "primitive": {
+              "type": "string",
+              "enum": [
+                "Memory",
+                "Attention",
+                "Inference",
+                "Decision",
+                "Escalation",
+                "Learning"
+              ]
+            },
+            "move": {
+              "type": "string",
+              "enum": [
+                "Observation",
+                "Execution",
+                "Delegation",
+                "Synthesis",
+                "Verification"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "governance",
+                "contract",
+                "definition",
+                "template",
+                "check",
+                "policy",
+                "binding"
+              ]
+            },
+            "lane": {
+              "type": "string",
+              "enum": [
+                "authority",
+                "contracts",
+                "definitions",
+                "templates",
+                "enforcement",
+                "bindings"
+              ]
+            },
+            "predicate": {
+              "type": "string",
+              "enum": [
+                "govern",
+                "enforce",
+                "ground",
+                "constrain",
+                "implement",
+                "produce",
+                "consume",
+                "record-lineage-from",
+                "grant-access-to",
+                "run-before",
+                "trigger",
+                "cite",
+                "supersede",
+                "require",
+                "use",
+                "forbid",
+                "route",
+                "land"
+              ]
+            },
+            "artifact-set": {
+              "type": "string",
+              "enum": [
+                "inquiry",
+                "decision",
+                "contract",
+                "product-definition",
+                "execution",
+                "operational",
+                "evidence",
+                "projection",
+                "principle"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "blocking",
+                "advisory",
+                "informational"
+              ]
+            },
+            "provenance": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "methodology",
+                "bootstrap",
+                "runtime"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_read",
+    "description": "Read the body behind one locator inside the scope: a cell's or requirement's text for a fragment, else the document the record's source locator names (the section under its markdown anchor), else the record's own body. digest is the SHA-256 of the body's UTF-8 bytes; a read certifies nothing. A locator outside the scope is refused without naming what lies outside it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "locator": {
+          "type": "string",
+          "description": "<identity>, <identity>#<phase>/<Primitive>, <identity>#<REQ-ID> or <path>:<line>, the path relative to the workspace root."
+        },
+        "includeRuntime": {
+          "type": "boolean",
+          "description": "Read a record at runtime placement (band 0), which is refused otherwise; default false."
+        }
+      },
+      "required": [
+        "locator"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_next",
+    "description": "Read one plan's delivery view inside the scope, computed per call and never stored: its milestones and tasks in one prerequisites-first order, each task with a basis line per requirement (its own and its milestone's), one verdict (exit evidence recorded, no declared blocker, or blocked), its work.status as self-declared, which is never a basis, and five state lines; then review items and the next task. Exit evidence is a success @observation on the task whose subject-revision is its current digest. What the scope does not read is never counted as met, and a relation row that carries a condition counts only where it holds at the coordinate the scope binds, as graph traversal decides it: a term that coordinate leaves undecided, such as a phase where none is bound or a severity the stating record's own does not decide, leaves the row conditional, its basis unknown, never met.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "seat": {
+          "type": "string",
+          "description": "A @plan, @milestone or @task identity; the view is that plan's, or the plan of that milestone or task. Omitted, the only admitted @plan at authored placement (band 100)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_position",
+    "description": "Read the position a scope key K = (seat, shape, phase, depth, budget, word), with an optional primitive override, names inside the scope: body(K), the seat, the records the key loads in the shape's order, the blocking governance reserved outside the budget, pointers and their tallies, the rules and playbooks that apply by word with their tallies and the playbook cells they deliver, the mandates that govern the seat, the frontier one hop past it, what is unknown and the keys that widen it; its digest; and the host note beside it. A key naming no part is K0 (the repository's @workspace, context, orient, depth 0, budget 0); one naming any part takes context, the anchor phase of its explicit primitive or shape-derived primitive, depth 1 and budget 16 for the rest. An explicit primitive selects cells and conditional rows without changing the shape focus; omitted, the key and behavior retain their existing defaults. A relation row with a condition is followed only where the condition holds at the key's coordinate. The body is a pure function of the key and the admitted records the scope reads: it names no root path, token, time or capture, nothing text-driven runs, and no record body enters it, only the cells delivered; read fetches a body. A refusal of the key carries next, the one command to run. A token bound to another phase than the key's is read at the key's phase, while ia_read through that token reads at the token's own phase: it refuses a record that the key's phase admits and the token's does not (IA-RUNTIME-READ-UNADMITTED), and for a record whose occurrence changes with the phase it reads the occurrence in force at the token's phase, not the one the body names. To read what the body names, call ia_scope with within set to that token and phase set to body.key.phase, then pass the token it returns to ia_read: issued within the first token, it keeps that token's root and identity narrowing. A token bound to no phase, as when within is omitted, gives the records a body loads after its seat, reserves and applies by word as the key's phase holds them too, while ia_read through it reads the highest-band occurrence at any phase, so for such a record whose occurrence changes with the phase it can read another one: read it the same way, omitting within if you passed none.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "description": "Scope token issued earlier in the same process: one CLI invocation, or the MCP server process. Omitted, the call reads the initial boundary. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        },
+        "seat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "description": "A location.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Workspace-relative, or an absolute path inside the workspace root."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "S: an identity the scope admits, or {path} for a location inside the workspace. Omitted, the repository's own @workspace."
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "context",
+            "governance",
+            "execution",
+            "sequence",
+            "learning"
+          ],
+          "description": "H, the intent shape; omitted, context."
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "orient",
+            "plan",
+            "act",
+            "learn"
+          ],
+          "description": "P; omitted, the anchor of the explicit primitive or the shape-derived primitive."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "d, the rows a body hops along the shape's predicate focus; omitted, 1, or 0 when no part is named (K0)."
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "n, the entries loaded beyond the seat, blocking governance reserved outside it; omitted, 16, or 0 when no part is named (K0)."
+        },
+        "word": {
+          "type": "string",
+          "description": "w, a word the closure registers: only records of it load, are pointers or are tallied as pointers or frontier; the reserved rules, the rules and playbooks that apply by word with their tallies and cells, and the mandates are listed whatever their word. Omitted, none."
+        },
+        "primitive": {
+          "type": "string",
+          "enum": [
+            "Memory",
+            "Attention",
+            "Inference",
+            "Decision",
+            "Escalation",
+            "Learning"
+          ],
+          "description": "An optional cognitive primitive override. Omitted, derive it from shape; supplied, use it for cells and conditions, retaining the shape focus."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_vocabulary",
+    "description": "Look up the public IA words, their schemas and fields from the catalogue shipped with this server (the one `ia vocabulary` reads). It reads no workspace records and takes no scope token. Omit word to list; schema=true adds fields and relationships.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "One word, with or without @; an unknown word refuses."
+        },
+        "domain": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 64,
+          "description": "Owning systems to keep."
+        },
+        "kind": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 64,
+          "description": "Record kinds to keep."
+        },
+        "search": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Case-insensitive substring of the word or its description."
+        },
+        "schema": {
+          "type": "boolean",
+          "description": "Include each schema's sections, fields and relationships; default false returns name, path and closed only."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_kb_check",
+    "description": "Check selected knowledge and report unavailable bodies and compliance checks separately.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "within": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Optional scope token issued by this MCP server; never a filesystem path. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_kb_search",
+    "description": "Search bounded selected native and bound document text; snippets come from the captured snapshot.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "within": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Optional scope token issued by this MCP server; never a filesystem path. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_kb_read",
+    "description": "Read an admitted selected identity or native fragment with an exact snapshot citation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "within": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Optional scope token issued by this MCP server; never a filesystem path. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        }
+      },
+      "required": [
+        "locator"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_kb_resolve",
+    "description": "Resolve an exact citation against this snapshot, or refuse if the pinned bytes are unavailable.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "citation": {
+          "type": "object",
+          "description": "The complete ia.kb.citation.v1 returned by a knowledge read."
+        },
+        "within": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Optional scope token issued by this MCP server; never a filesystem path. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        }
+      },
+      "required": [
+        "citation"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_kb_traverse",
+    "description": "Traverse native resolved outgoing edges within selected knowledge. Conditions remain unevaluated.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "within": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Optional scope token issued by this MCP server; never a filesystem path. It can expire: on IA-DB-STALE, or IA-KB-SCOPE-UNAVAILABLE from an ia_kb tool, call ia_scope for a new one."
+        }
+      },
+      "required": [
+        "identity"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_session",
+    "description": "Start an IA session: returns its id, the workspace, the kits found (bundled or home), the three lanes, the current task pin and a briefing of at most 2,500 characters, and appends a line to the public session log under the IA home. A claim is advisory and never fenced.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "type": "string",
+          "maxLength": 4096,
+          "description": "An absolute workspace root: the door's launch root or one the IA home's workspace registry lists."
+        },
+        "parent": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The id of the session that started this one."
+        },
+        "claim": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "description": "A workspace-relative path the session means to work in."
+            },
+            "mode": {
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "required": [
+            "path",
+            "mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_catalogue",
+    "description": "List one lane's activities: each item's key, display name, kit, version, capability, profile, one-line description and state (bound or installed). Map the request to one key and pass it to ia_method; no free text is read.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "lane": {
+          "enum": [
+            "work",
+            "delivery",
+            "knowledge"
+          ]
+        },
+        "word": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Keep only the activity of this name, such as decision."
+        },
+        "phase": {
+          "enum": [
+            "orient",
+            "plan",
+            "act",
+            "learn"
+          ]
+        },
+        "root": {
+          "type": "string",
+          "maxLength": 4096,
+          "description": "An absolute workspace root: the door's launch root or one the IA home's workspace registry lists."
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "ia_method",
+    "description": "Resolve one activity key (from ia_catalogue) to its method packet: the bound kit's capability, its instructions, references, role brief, required checks and digest, exactly as the ia plugin's resolver prints it. With task, the task pin is written under the IA home with the subject's hash, never its text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 96,
+          "description": "<lane>.<activity>, such as work.brainstorm."
+        },
+        "root": {
+          "type": "string",
+          "maxLength": 4096,
+          "description": "An absolute workspace root: the door's launch root or one the IA home's workspace registry lists."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 4096,
+          "description": "What the task is about; stored and returned only as its sha256."
+        },
+        "task": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "A task slug: pins the resolution under that task."
+        },
+        "packetContract": {
+          "type": "integer",
+          "enum": [
+            1,
+            3
+          ],
+          "description": "Defaults to 1, which refuses unresolved rule activation. Request 3 only if this receiver understands conditional references."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  }
+]

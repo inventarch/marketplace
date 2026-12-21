@@ -56,6 +56,7 @@ The example's `anchor.ia` sits under `assets/`, outside `.ia/src`, so it is neve
 
 | Agent | Profile | Mandate | Capabilities | Runs as |
 | --- | --- | --- | --- | --- |
+| `kb-workspace-structure-advisor` | `kb-workspace-steward-profile` (25 steps) | `kb-workspace-structure-advisory` (Observation, Verification) | `kb-workspace-steward` | reader |
 | `kb-librarian` | `kb-librarian-profile` (25 steps) | `ia-kb-reader-mandate` (Observation, Verification) | `kb-retrieve` | reader |
 | `kb-reviewer` | `kb-reviewer-profile` (30 steps) | `ia-kb-reader-mandate` | `kb-review` | reader |
 | `kb-gate-runner` | `kb-gate-runner-profile` | `ia-kb-checker-mandate` (Observation, Verification, Execution) | `kb-gates` (its checks are the four gates) | checker |
@@ -63,12 +64,17 @@ The example's `anchor.ia` sits under `assets/`, outside `.ia/src`, so it is neve
 
 The core's registered agents stay `reader`, `checker` and `worker`; the host runs a profile as one of them with the packet, whose `role.brief` is the profile's text and whose `references` carry the profile's mandate (`when: role`). The writer boundaries, the single-writer rule, the not-evaluated rule and the reviewer's independence are in the profiles' text (so `role.brief` carries them), in `@convention kb-role-briefs`, and in the five laws, which `references` lists (`when: always`) wherever the kit's tests resolve it: in a repository that installed the kit, at the workspace seat and at a `@spec` seat. `kb-check` itself is composed by no profile: the agent running the stage is its role, and it delegates the declared gates to the gate runner.
 
+## Workspace advice
+
+Use `knowledge.structure` for a workspace or initiative review. The advisor reads and verifies only. Reuse existing records first, identify an independent vocabulary boundary before proposing a system, and require a downstream adopter before proposing a kit. An ordinary project can review the bundled playbook in the workbench before adoption. In an IA workspace the existing binding and pin govern.
+
 ## Recommended bindings
 
 The core ships no bindings. A repository that keeps its knowledge the KB way binds the kit in its `.ia/bindings.json`. The repository's lock must install the kit first: a key bound to a kit the lock does not install is refused with `IA-CORE-KIT-NOT-INSTALLED`. From the repository, `kit.mjs bind inventarch/ia-kb-kit --install --apply` installs the kit and writes the same keys; the lines below bind them one by one once the kit is installed:
 
 ```
 node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set 'knowledge.*' inventarch/ia-kb-kit kb-knowledge
+node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set knowledge.structure inventarch/ia-kb-kit kb-workspace-steward
 node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set knowledge.find inventarch/ia-kb-kit kb-retrieve
 node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set knowledge.explain inventarch/ia-kb-kit kb-retrieve
 node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set knowledge.maintain inventarch/ia-kb-kit kb-maintain-document
@@ -84,6 +90,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/bind.mjs" set knowledge.review inventarch/ia
 | Key | Capability | Instructions | `role.profile` (mandate, `when: role`) | `evidence.required` |
 | --- | --- | --- | --- | --- |
 | `knowledge.*` (`packet`, `reconcile` and any activity without its own key) | `kb-knowledge` | 16 cells of `kb-knowledge`: the stage table with each stage's activity, the Delivery hand-off, the roles, the locator command, IA reads and the MCP door, the guards, reporting and the lifecycle | none | none |
+| `knowledge.structure` | `kb-workspace-steward` | 16 cells of `kb-workspace-steward` | `kb-workspace-steward-profile` (`kb-workspace-structure-advisory`) | none |
 | `knowledge.find`, `knowledge.explain` | `kb-retrieve` | 16 cells of `kb-retrieval` | `kb-librarian-profile` (`ia-kb-reader-mandate`) | none |
 | `knowledge.maintain` | `kb-maintain-document` | 16 cells of `kb-maintain-document` | `kb-curator-profile` (`ia-kb-worker-mandate`) | `kb-check-validate`, `kb-check-decisions` |
 | `knowledge.place` | `kb-place-content` | 16 cells of `kb-place-content` | none | none |

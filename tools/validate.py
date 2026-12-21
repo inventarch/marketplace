@@ -84,15 +84,16 @@ def mcp_file(name):
     return f'plugins/{name}/.mcp.json'
 
 
-# public-door-codex: Codex does not expand ${CLAUDE_PLUGIN_ROOT} in args and takes a contained ./ command path and cwd
-# (Agent Plugins stdio rules, codex-cli 0.164.0), so its manifest names a door file of its own: node ./scripts/door.mjs run from the
-# plugin root, where door.mjs sets IA_KITS_DIR to the bundled kits itself.
+# The plugin script is addressed inside the installed cache while the host supplies the thread cwd.
 def codex_mcp_file(name):
     return f'plugins/{name}/.codex-mcp.json'
 
 
-def qualified_codex_mcp():
-    return {'mcpServers': {'ia': {'command': 'node', 'args': ['./scripts/door.mjs'], 'cwd': './'}}}
+def qualified_codex_mcp(root=ROOT):
+    version = load(root / 'plugins/ia/.codex-plugin/plugin.json')['version']
+    bootstrap = "const p=require('node:path'),h=process.env.CODEX_HOME||p.join(require('node:os').homedir(),'.codex');if(!p.isAbsolute(h))throw Error('Absolute Codex home required');import(require('node:url').pathToFileURL(p.join(h,'plugins','cache','inventarch','ia',process.argv[1],'scripts','workbench-server.mjs'))).then(m=>m.start('codex',h))"
+    return {'mcpServers': {'ia': {'command': 'node', 'args': ['-e', bootstrap, version],
+                                  'env_vars': ['CODEX_HOME', 'IA_WORKBENCH_DISABLED']}}}
 HOOK_PLUGINS = tuple(QUALIFIED_HOOKS)
 CODEX_HOOKS_OFF = {'hooks': {}}
 # A plugin may run Codex hooks only from a file its Codex manifest names and this table qualifies; none does yet.
@@ -432,7 +433,7 @@ def validate(root=ROOT):
             elif host == 'codex' and name in HOOK_PLUGINS:
                 require(manifest.pop('hooks', None) == CODEX_HOOKS_OFF, name + ' keeps its hooks off in Codex: its Codex manifest needs "hooks": {"hooks": {}}')
             if host == 'codex' and name in MCP_PLUGINS:
-                # Codex reads a plugin's .mcp.json too, and expands only ${PLUGIN_ROOT}; the manifest names the Codex door file (decision public-door-codex).
+                # Codex reads a plugin's .mcp.json too, so the manifest names the Codex door file (decision public-door-codex).
                 require(manifest.pop('mcpServers', None) == CODEX_MCP_DOOR, name + ' names its door in Codex: its Codex manifest needs "mcpServers": "./.codex-mcp.json"')
             schema_check(manifest, schema)
             require(manifest['name'] == name, 'plugin identity')
@@ -512,7 +513,7 @@ def validate(root=ROOT):
         require(f'plugins/{name}/scripts/door.mjs' in entries, name + ' ships the IA door launcher: plugins/' + name + '/scripts/door.mjs')
         require(canonical(load(root / mcp_file(name))) == canonical(qualified_mcp()),
                 name + ' MCP servers differ from the qualified door: ' + mcp_file(name))
-        require(codex_mcp_file(name) in entries and canonical(load(root / codex_mcp_file(name))) == canonical(qualified_codex_mcp()),
+        require(codex_mcp_file(name) in entries and canonical(load(root / codex_mcp_file(name))) == canonical(qualified_codex_mcp(root)),
                 name + ' Codex door differs from the qualified door: ' + codex_mcp_file(name))
     for name, (_, table) in QUALIFIED_CODEX_HOOKS.items():
         require(canonical(load(root / codex_hooks_file(name))) == canonical(render_hooks(table)), name + ' Codex hooks differ from the qualified set: ' + codex_hooks_file(name))

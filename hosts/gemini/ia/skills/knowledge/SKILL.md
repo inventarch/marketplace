@@ -1,11 +1,13 @@
 ---
 name: knowledge
-description: Use when asked what was decided and why, where something is documented or should live, what this workspace holds, which workspace this is, to reconcile documents that disagree, read the position packet, maintain records and evidence, or what an IA word means. Resolves the bound knowledge method first, follows only its packet, cites every source, and says what is unconfigured when none is bound.
+description: Use for the in-chat workbench, workspace structure, systems and kits. Use when asked what was decided, where something belongs, what this workspace holds, which workspace this is, to reconcile documents, read the position packet, maintain records and evidence or explain IA vocabulary. Cites sources and follows the selected Knowledge packet.
 ---
 
 **Gemini CLI:** read [the Gemini CLI host instructions](../../GEMINI.md) first.
 
 # Knowledge
+
+For the in-chat workbench, workspace structure, what to capture, systems and kits, open the local `ia_open_explorer` when available. Pass no path. In a plain project, use its bundled read-only `knowledge.structure` packet and cite the returned evidence. End at a preview unless a separate setup or authoring request is authorized. In an IA workspace continue with the bound lane below. Honor refusals and task pins. A repair or selection result requires resolving the boundary first.
 
 The entry point for durable information and evidence, including reading an IA workspace's position packet. It carries no method: the packet does. The full protocol, refusals and diagnostics are in the `ia:init` skill (`${CLAUDE_PLUGIN_ROOT}/skills/init/SKILL.md`); this skill states the entry.
 
@@ -21,6 +23,7 @@ The key for each request, as `knowledge.<activity>` (the `ia_method` key):
 
 | The person wants to | Activity | Scope key |
 | --- | --- | --- |
+| review the structure of a workspace or initiative | `structure` | context / orient |
 | locate information or evidence | `find` | context / orient |
 | have something explained from its sources | `explain` | context / orient |
 | see what a workspace holds and binds | `packet` | context / orient |

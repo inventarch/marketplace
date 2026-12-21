@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-kb-kit",
-  "latest": "0.9.8",
+  "latest": "0.10.0",
   "releases": [
     {
       "version": "0.1.0",
@@ -190,6 +190,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+      }
+    },
+    {
+      "version": "0.10.0",
+      "archive": "80f6bcc5c227bf718598209e4a87a090f8e5dd481239f0a310c5e1c8b7ab7088",
+      "manifest": "ef3f4fa0abdb2e210bddc4d41acbbf03ea436968dc97d7086357c929bc22e5a7",
+      "sources": "3ce738404ab9b0dafe5aaed5b6cfb16e9844e60b0559234061d3367b6dbae729",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.1",
+      "file": "releases/0.10.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "a07342a43f1b9f39609c3b026c406c2ef6b0e901"
       }
     }
   ]
