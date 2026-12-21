@@ -5,7 +5,7 @@
       "args": [
         "-e",
         "const p=require('node:path'),h=process.env.CODEX_HOME||p.join(require('node:os').homedir(),'.codex');if(!p.isAbsolute(h))throw Error('Absolute Codex home required');import(require('node:url').pathToFileURL(p.join(h,'plugins','cache','inventarch','ia',process.argv[1],'scripts','workbench-server.mjs'))).then(m=>m.start('codex',h))",
-        "1.9.0"
+        "1.10.0"
       ],
       "env_vars": [
         "CODEX_HOME",
