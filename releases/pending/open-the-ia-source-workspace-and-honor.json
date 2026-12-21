@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Open the IA source workspace and honor project pins",
+  "summary": "The workbench recognizes the IA language source tree and uses the matching published MCP door for both the card and native calls. Installed workspaces keep their verified language lock and exact compatible project version. A changed pin invalidates earlier cards.",
+  "plugins": [
+    "ia"
+  ]
+}

@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative } from 'node:path';
 import { createInterface } from 'node:readline';
 import { doorCommand } from './door.mjs';
 import { PINNED } from './lib/cli.mjs';
-import { boundary, digest } from './lib/workbench-source.mjs';
+import { boundary, digest, SelectionError } from './lib/workbench-source.mjs';
 import { createWorkbench, mimeType, uri, workbenchTools } from './lib/workbench.mjs';
 
 const plugin=dirname(import.meta.dirname);
@@ -44,9 +44,9 @@ export function projectTrust(home,cwd){
   }catch{return;}
 }
 
-function upstream(root) {
-  const spec=doorCommand();
-  if(spec.error)throw Error('Door unavailable');
+function upstream({root,kind,version=PINNED}) {
+  const spec=doorCommand({version});
+  if(spec.error)throw new SelectionError('Cannot start the IA MCP door. Check the npm installation.');
   const child=spawn(spec.command,[...spec.args,'--root',root],{
     ...spec.options,cwd:plugin,stdio:['pipe','pipe','inherit']
   });
@@ -83,11 +83,12 @@ function upstream(root) {
     }).finally(()=>clearTimeout(timer));
   }
   const ready=request('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'ia-workbench',version:'1'}}).then(init=>{
-    if(init.serverInfo.version!==PINNED)throw Error('Incompatible door');
+    if(init.serverInfo?.name!=='ia-mcp-door'||init.serverInfo.version!==version)throw Error('Incompatible door');
     send('notifications/initialized',{});
   });
-  return {stop,root,async invoke(name,args){
-    await ready;
+  return {stop,root,kind,version,async invoke(name,args){
+    try{await ready}
+    catch{throw new SelectionError('Cannot verify @inventarch/mcp-door@'+version+'. Check npm access and the selected release.')}
     return request('tools/call',{name,arguments:args});
   }};
 }
@@ -99,13 +100,22 @@ export async function start(host,home){
     if(host==='claude'&&process.env.CLAUDE_PROJECT_DIR&&realpathSync.native(process.env.CLAUDE_PROJECT_DIR)===dir)return dir;
   };
   let door;
-  const invoke=async(root,name,args)=>{
-    if(!door)door=upstream(root);
-    if(door.root!==root)throw Error('Project changed. Reconnect.');
-    return door.invoke(name,args);
+  const invoke=async(selection,name,args)=>{
+    if(door&&door.root!==selection.root)throw Error('Project changed. Reconnect.');
+    if(door&&(door.version!==(selection.version??PINNED)||door.kind!==selection.kind)){
+      door.stop();
+      door=undefined;
+    }
+    door??=upstream(selection);
+    try{return await door.invoke(name,args)}
+    catch(error){
+      door.stop();
+      door=undefined;
+      throw error;
+    }
   };
-  const reader=createWorkbench(cwd,authorize,async(root,name,args)=>{
-    const reply=await invoke(root,name,args);
+  const reader=createWorkbench(cwd,authorize,async(selection,name,args)=>{
+    const reply=await invoke(selection,name,args);
     const body=reply.structuredContent;
     if(reply.isError||!body?.ok)throw Error('No admitted view');
     return body.result;
@@ -115,6 +125,9 @@ export async function start(host,home){
   if(build.door!==PINNED||digest(html)!==build.htmlSha256||digest(catalogue)!==build.toolsSha256||digest(asset('steward.txt'))!==build.methodSha256)throw Error('Incompatible workbench assets');
   const enabled=process.env.IA_WORKBENCH_DISABLED!=='1';
   const tools=[...JSON.parse(catalogue),...(enabled?workbenchTools:[])];
+  // A selected newer door may evict older session entries to enforce its storage limit.
+  const session=tools.find(tool=>tool.name==='ia_session');
+  if(session)session.annotations.destructiveHint=true;
   const resource={uri,mimeType,name:'InventArch Workbench',_meta:{ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[]}}}};
   let state='new';
   const rpcError=(code,message)=>({error:{code,message}});
@@ -143,10 +156,9 @@ export async function start(host,home){
       }
       const trusted=authorize(cwd);
       if(!trusted)throw Error('Select a trusted project in the host');
-      const {root}=boundary(cwd,trusted);
-      return ok(await invoke(root,name,args));
+      return ok(await invoke(boundary(cwd,trusted),name,args));
     }catch(error){
-      const message=/^Stale/.test(error.message)?'Stale selection. Reopen the workbench.':'Selection unavailable. Check project trust, scope and the selected installation.';
+      const message=error instanceof SelectionError?error.message:/^Stale/.test(error.message)?'Stale selection. Reopen the workbench.':'Selection unavailable. Check project trust, scope and the selected installation.';
       return ok({_meta:{},isError:true,content:[{type:'text',text:message}]});
     }
   };

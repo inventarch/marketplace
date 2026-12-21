@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "f496bd937800740a203b6636691c28c3de6f1b7c8f5a5d88d8a13defba2a3106"
+      "sha256": "78672ee0e1371fe5dcbce2e1fa948035a17dde89921fb8188ae5411eb885f69c"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1317,11 +1317,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",
-      "sha256": "8abc38f5956bc561662a431cf87750db33a1e59a6721d82db6e7d5a2a4abb640"
+      "sha256": "b910a7dff82e4c9f8590203fbfdd799278830eee3429f870d51af4233899e1de"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench.mjs",
-      "sha256": "9f315d439476e107bae6bc9ef0a78488cc52b518e8b38ad7b5e5e7ac151cbf9d"
+      "sha256": "087058c82b92fbdfb7e2d40c3522b9d538f4638d098fa82ed541e7ee35adcec1"
     },
     {
       "path": "plugins/ia/scripts/lib/workspace.mjs",
@@ -1353,7 +1353,7 @@
     },
     {
       "path": "plugins/ia/scripts/workbench-server.mjs",
-      "sha256": "fbe1f62cc6e9eacdb0c991d121c8ba72dc7bd39f2aca96506cf5b410d03997fe"
+      "sha256": "6384eff6ad893d812f42074ba2bf17d83a2df3af6e9eda5ece1e48ee233b4dfd"
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
