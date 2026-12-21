@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Preserve same-size edits to workspace bindings",
+  "summary": "Before saving .ia/bindings.json, IA compares the open file with the bytes it read. If an editor saved different content with the same length and timestamps, IA preserves that edit and asks you to run the command again.",
+  "plugins": [
+    "ia"
+  ]
+}
