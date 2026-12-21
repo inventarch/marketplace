@@ -1,6 +1,9 @@
 {
   "format": 1,
   "recommend": {
+    "knowledge.structure": {
+      "capability": "kb-workspace-steward"
+    },
     "knowledge.*": {
       "capability": "kb-knowledge"
     },
