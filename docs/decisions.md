@@ -139,4 +139,4 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 
 | Choice | Standing | Record |
 |---|---|---|
-| **Keep one local IA server.** Let Codex choose the thread directory, resolve the installed adapter separately and serve a verified Apps build. The advisory method belongs to the Knowledge kit. This updates the launch rule in `public-door-codex`. | Proposed for maintainer review | `public-workspace-workbench` |
+| **Keep one local IA server.** Let Codex choose the thread directory, resolve the installed adapter separately and serve a verified Apps build. Use the exact published door selected by the verified installation or language source release. The advisory method belongs to the Knowledge kit. This updates the launch rule in `public-door-codex`. | Proposed for maintainer review | `public-workspace-workbench` |

@@ -29,26 +29,86 @@ function stat(path) {
   try { return lstatSync(path); } catch (err) { if (err.code !== 'ENOENT') throw err; }
 }
 
+// Only these fixed diagnostics may reach the card. Never echo project text or paths.
+export class SelectionError extends Error {}
+
+function metadata(root, name) {
+  const text = readSmall(root, name);
+  if (text !== undefined) {
+    try {
+      const value = JSON.parse(text);
+      if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+    } catch { /* An invalid manifest is never an absent pin. */ }
+  }
+  throw new SelectionError('Cannot verify '+name+'. Check the workspace metadata.');
+}
+
+// The source tree authors the language instead of installing a language archive.
+// Read only identity and version metadata. Never load or run a checkout's code.
+function sourceVersion(root, project) {
+  if (project.name !== '@inventarch/workspace' || project.private !== true ||
+      !/^@workspace language-workspace[ \t]*$/m.test(readSmall(root,'.ia/src/workspace.ia') ?? '') ||
+      !/^@schema kernel-kind[ \t]*$/m.test(readSmall(root,'.ia/src/floor/kernel.schema.ia') ?? '')) {
+    throw new SelectionError('Missing IA distribution lock. Restore the installation or check the language source checkout.');
+  }
+  const release = metadata(root, 'releases/current.json');
+  const cli = metadata(root, 'apps/cli/package.json');
+  const door = metadata(root, 'apps/mcp-door/package.json');
+  if (release.format !== 'ia.npm-cohort.v1' || cli.name !== '@inventarch/cli' || door.name !== '@inventarch/mcp-door' ||
+      !release.version || release.version !== cli.version || release.version !== door.version) {
+    throw new SelectionError('Check the language release, CLI and MCP door versions. All three must agree.');
+  }
+  return release.version;
+}
+
+// A project can select an exact compatible release of the fixed npm package.
+// Reject ranges, paths, tags, conflicting declarations and older door protocols.
+function projectVersion(project, bundled, source) {
+  const pins = new Set();
+  if (source !== undefined) pins.add(source);
+  for (const group of ['dependencies','devDependencies','optionalDependencies']) {
+    if (!Object.hasOwn(project,group)) continue;
+    const deps = project[group];
+    if (!deps || typeof deps !== 'object' || Array.isArray(deps)) throw new SelectionError('Check package.json dependency declarations.');
+    for (const name of ['@inventarch/cli','@inventarch/mcp-door']) {
+      if (Object.hasOwn(deps,name)) pins.add(deps[name]);
+    }
+  }
+  if (!pins.size) return bundled;
+  const [version] = pins;
+  if (pins.size !== 1 || typeof version !== 'string' || !/^(?:0|[1-9]\d{0,8})(?:\.(?:0|[1-9]\d{0,8})){2}$/.test(version)) {
+    throw new SelectionError('Use one matching exact version for the IA CLI and MCP door.');
+  }
+  const [major, minor, patch] = version.split('.').map(Number);
+  const [family, min, floor] = bundled.split('.').map(Number);
+  if (major !== family || minor < min || (minor === min && patch < floor)) {
+    throw new SelectionError(`Select a supported IA release from ${bundled} up to the next major version.`);
+  }
+  return version;
+}
+
 // Ascend through the explicitly trusted boundary only. Broken inner metadata is a stop.
 export function boundary(cwd, trusted) {
   for (let dir = cwd; ; dir = dirname(dir)) {
     const ia = join(dir, '.ia');
     const meta = stat(ia);
     if (meta) {
-      if (!meta.isDirectory() || meta.isSymbolicLink() || !stat(join(ia,'src'))?.isDirectory()) throw Error('repair');
-      const lock = JSON.parse(readSmall(ia, 'distributions.lock.json') ?? 'null');
-      const language = lock?.packages?.find(p => p.id === 'inventarch/language');
-      const build=JSON.parse(readFileSync(new URL('../../config/workbench/build.json',import.meta.url),'utf8'));
-      if (!language || !build.bases.some(base=>['id','version','archive','manifest'].every(key=>base[key]===language[key]))) throw Error('incompatible installation');
-      const project=readSmall(dir,'package.json');
-      if (project!==undefined) {
-        const manifest=JSON.parse(project);
-        const pin=manifest.devDependencies?.['@inventarch/cli']??manifest.dependencies?.['@inventarch/cli'];
-        if (pin && pin!==build.door) throw Error('use the project-selected toolchain');
+      const src = join(ia, 'src');
+      if (!meta.isDirectory() || meta.isSymbolicLink() || !stat(src)?.isDirectory() || realpathSync.native(src) !== src) throw Error('repair');
+      const build = JSON.parse(readFileSync(new URL('../../config/workbench/build.json',import.meta.url),'utf8'));
+      const project = stat(join(dir,'package.json')) ? metadata(dir,'package.json') : {};
+      if (!stat(join(ia,'distributions.lock.json'))) {
+        const version = projectVersion(project, build.door, sourceVersion(dir, project));
+        return {root:dir, kind:'source', version};
       }
-      return { root:dir, native:true };
+      const lock = metadata(ia, 'distributions.lock.json');
+      const languages = Array.isArray(lock.packages) ? lock.packages.filter(p => p?.id === 'inventarch/language') : [];
+      if (languages.length !== 1 || !build.bases.some(base=>['id','version','archive','manifest'].every(key=>base[key]===languages[0][key]))) {
+        throw new SelectionError('Check the installed IA language version, archive and manifest against the supported bases.');
+      }
+      return {root:dir, kind:'installed', version:projectVersion(project, build.door)};
     }
-    if (dir === trusted || stat(join(dir,'.git')) || dirname(dir) === dir) return {root:dir,native:false};
+    if (dir === trusted || stat(join(dir,'.git')) || dirname(dir) === dir) return {root:dir,kind:'preview'};
   }
 }
 

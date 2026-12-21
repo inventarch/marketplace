@@ -62,7 +62,13 @@ The reader uses a bounded selection of root Markdown documents and package metad
 
 The Codex launcher depends on a matching installed cache entry under the Codex home and a trusted project table. If the project cannot be verified, use the host's project picker or describe the goal in chat. An incomplete IA installation or incompatible language lock requests repair. Never pass a path to the opener. Set `IA_WORKBENCH_DISABLED=1` before starting the host to disable the workbench tools.
 
-Native reads use the pinned `@inventarch/mcp-door@3.11.1`. The adapter verifies the exact language archive and manifest against the bases carried by both the CLI and door. Public kits retain language 3.2.0. Fresh projects initialized by the pinned CLI use 3.4.0. An explicit different project CLI pin stops discovery. The first native session may need the network. Installing a kit also needs npm and the registry. See [Kits](kits.md#installing-and-binding-a-kit).
+In a trusted IA workspace, the workbench uses the same published `@inventarch/mcp-door` version for the card and native calls. The first read may need npm access. The adapter checks the server's name and version before forwarding a call.
+
+- **Installed workspaces** need a matching language version, archive and manifest in `.ia/distributions.lock.json`. The workbench reads exact `@inventarch/cli` and `@inventarch/mcp-door` pins in the root `package.json`. All declared versions must agree and be at least 3.11.1 within major version 3. With neither pin, the door defaults to 3.11.1. Public kits retain language 3.2.0.
+- **The IA language source tree** authors its own language. When the lock is absent, the workbench checks the workspace and kernel declarations, the private repository manifest and the matching release, CLI and door versions. It runs the published door from the plugin directory and never executes checkout scripts.
+- **If verification fails**, check the indicated lock, pin or npm release and reopen the workbench. A changed pin invalidates earlier cards. Discovery stops at the nearest IA boundary.
+
+Installing a kit also needs npm and the registry. See [Kits](kits.md#installing-and-binding-a-kit).
 
 ### Verify a candidate build
 
@@ -115,7 +121,7 @@ flowchart TB
 
 ### How the door launcher starts
 
-The door is a separate npm package. `scripts/door.mjs` never starts it through a shell, so it works the same on Windows, where `npx` is a `.cmd` shim.
+The diagram shows the standalone launcher with the catalogue default. Codex and Claude workbench sessions [select the workspace version](#open-the-workbench-before-setup) before starting a native read. The door is a separate npm package. `scripts/door.mjs` never starts it through a shell, so it works the same on Windows, where `npx` is a `.cmd` shim.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>

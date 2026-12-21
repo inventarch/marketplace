@@ -806,5 +806,5 @@
   decision
     question "How can a clean plugin distinguish the project from the plugin's installation directory?"
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, pinned native reads, a verified Apps resource and read-only advice from the Knowledge kit. Keep hooks off."
+    choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, a verified Apps resource and read-only advice from the Knowledge kit. Both workbench and native calls use the published door selected by a verified workspace pin or the language source release. Unpinned installations use the catalogue default. Keep hooks off."
     rationale "The previous working directory selected the plugin itself. A project path from an agent cannot establish authority. The host can select a trusted project without requiring a project-specific server."
