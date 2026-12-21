@@ -93,14 +93,14 @@
       "folder": "kits/ia-kb",
       "releases": "kits/ia-kb/releases.json",
       "latest": {
-        "version": "0.9.8",
-        "archive": "73f204964cfa115dd37766b19e2554be1826af4f4f2ca041923c19153797e0b4",
+        "version": "0.10.0",
+        "archive": "00f332595bc8cb5a17d5095c464d94583a56927ecc4dec508ec58e57ba74fe2f",
         "cli": "@inventarch/cli 3.11.1",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-kb/releases/0.9.8.json",
+        "file": "kits/ia-kb/releases/0.10.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "65589d787baf720bcc54e2b392ebc4361cfba1fb"
         }
       },
       "versions": [
@@ -120,7 +120,8 @@
         "0.9.5",
         "0.9.6",
         "0.9.7",
-        "0.9.8"
+        "0.9.8",
+        "0.10.0"
       ],
       "offers": [
         "knowledge.*",
@@ -131,7 +132,8 @@
         "knowledge.maintain",
         "knowledge.migrate",
         "knowledge.place",
-        "knowledge.review"
+        "knowledge.review",
+        "knowledge.structure"
       ]
     },
     {
