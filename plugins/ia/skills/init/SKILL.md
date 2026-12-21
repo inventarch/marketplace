@@ -10,7 +10,15 @@ disable-model-invocation: true
 
 The person invoked this as `ia:init`. It is also the protocol the three lanes (`ia:work`, `ia:knowledge`, `ia:delivery`) refer to.
 
+## Starting in an ordinary project
+
+If someone asks how to organize their project, identify blockers or decide what to capture, call the local `ia_open_explorer` with no path. Include `objective` only for a stated goal. Opening a card authorizes no setup. If the person later requests adoption, preview initialization and the exact additions, reuse the focus, install the selected compatible kits and review the bindings through the setup steps below. Verify the admitted result at its new revision. An installation refusal never authorizes an unbound retry.
+
 ## Hosted organization and workstation setup
+
+For a connected Apps platform exposing `ia_platform_position_resolve`, resolve the selected Position and call `ia_platform_workspace_list`. Use that server's `ia_open_explorer` with the Position handle and the selected workspace ID. Ask for the owner when ambiguous. A managed initiative needs no checkout. Keep local data local unless a separate transfer was authorized. Only an explicit request with membership administration authority can use `ia_platform_org_onboard` with an idempotency key. Follow the platform's proposal and confirmation path for organization changes. Do not run the legacy pairing commands below on that service.
+
+### Legacy pairing service
 
 For an organization or workstation setup request, run the hosted setup command from the person's selected project. Their request authorizes initialization and binding the three public kits. Resolve the installed plugin root using this host's instructions.
 

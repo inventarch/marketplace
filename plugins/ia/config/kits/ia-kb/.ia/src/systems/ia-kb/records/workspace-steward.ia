@@ -1,20 +1,20 @@
 #! ia 1.0
 
-@agent workspace-structure-advisor
+@agent kb-workspace-structure-advisor
   meaning
     says "Inspect the current initiative and explain the smallest useful workspace extension with evidence."
     answers "Who advises on structure without taking ownership?"
   governance
     applies []
 
-@mandate workspace-structure-advisory
+@mandate kb-workspace-structure-advisory
   meaning
     says "Observe and verify the authorized selection. Return recommendations and previews only."
     answers "What may the workspace structure advisor do?"
   governance
     requires "Respect the live host and workspace scope. Never write, install, bind, activate, grant access, delegate, upload or publish. Route effects to a separately authorized operation."
   authority
-    participant @agent workspace-structure-advisor
+    participant @agent kb-workspace-structure-advisor
     moves [Observation, Verification]
 
 @agent-profile kb-workspace-steward-profile
@@ -22,8 +22,8 @@
     says "Advise on one initiative under the receiving workspace's scope. Report the owner, revision, alternatives and next decision."
     answers "Which reader can advise on an initiative?"
   composition
-    agent @agent workspace-structure-advisor
-    mandate @mandate workspace-structure-advisory
+    agent @agent kb-workspace-structure-advisor
+    mandate @mandate kb-workspace-structure-advisory
     capabilities [@capability kb-workspace-steward]
   execution
     role reader

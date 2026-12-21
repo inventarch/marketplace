@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-kb-kit",
   "version": "0.10.0",
-  "archive": "00f332595bc8cb5a17d5095c464d94583a56927ecc4dec508ec58e57ba74fe2f",
+  "archive": "80f6bcc5c227bf718598209e4a87a090f8e5dd481239f0a310c5e1c8b7ab7088",
   "records": [
     {
       "system": "ia-kb",
@@ -57,7 +57,7 @@
     {
       "system": "ia-kb",
       "word": "agent",
-      "name": "workspace-structure-advisor"
+      "name": "kb-workspace-structure-advisor"
     },
     {
       "system": "ia-kb",
@@ -327,7 +327,7 @@
     {
       "system": "ia-kb",
       "word": "mandate",
-      "name": "workspace-structure-advisory"
+      "name": "kb-workspace-structure-advisory"
     },
     {
       "system": "ia-kb",

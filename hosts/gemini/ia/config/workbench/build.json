@@ -1,0 +1,64 @@
+{
+  "schema": "ia.workbench/1",
+  "door": "3.11.1",
+  "kit": "0.10.0",
+  "bases": [
+    {
+      "id": "inventarch/language",
+      "version": "3.0.0",
+      "archive": "08eaab3e1a6215d78283b82a94a0228367ac7bd78d0a746c56db79c8d7546c3a",
+      "manifest": "2acb3aa7ec7d2265e6471520e8cc4f891deb2e4d0f169803e171f4a260de413a"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.1.0",
+      "archive": "7db20e0dbbc2b88701ea24991886b4a8e08d419dda469cce5caff66911f81e4c",
+      "manifest": "43373c8bedbf9e817807f246d0886914e4cce02882d811742a2508a1f875293e"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.1.1",
+      "archive": "df626d1dc4949649ba7203842b29b4f064e0552e8db8c2c41ff74b6462b81b75",
+      "manifest": "7b83fb727ab8706f7e4e9be2d61deceaa4161753b3634c38aa31ab13e4aff1f6"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.1.2",
+      "archive": "62ecd5092f364b40e335e9e509ef512ac8030eb5689e72a5d0ff1e073cb13cfb",
+      "manifest": "3692c75c7b51852351560fa09dc831eb5854e33e2fb6e37cdf0b6bfc8bdb02f2"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.2.0",
+      "archive": "7b36e4b4959a7bead1c57906cd346b419f32570dac0ac764af805ad20cd63b16",
+      "manifest": "03a226569c510efaea971dbc41c353998319c33b77ab636d192b549e50f4e732"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.2.1",
+      "archive": "ee6e65018df2ebef705913d9da1947f040edf44c2e7ade6c9750c6fa0185985e",
+      "manifest": "b6c5e0cc9149b874c11898e63c19082c9742acaf71bde192a2ec9fa6dd3f9fab"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.3.0",
+      "archive": "3ada760ec07848770957538a8562ec94c6f3a9ceb6f1e29d2739b217f9234728",
+      "manifest": "133e0ec85c27c457ba088623c2f753cb7618d531d1412fa957ad6c6ee7b700ee"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.3.1",
+      "archive": "969a1cf9091534f9194c8584c0e45c92449f2e24849db1431841ef73df52b888",
+      "manifest": "396de8862c6620d1e93f090917ea60bf3a8f0dfcb0dd3f943fe7df619c1eec6f"
+    },
+    {
+      "id": "inventarch/language",
+      "version": "3.4.0",
+      "archive": "c7f34843359616b7e9c4677d773fea80c8d3fd22f3bb05e29b12a2d66a97e367",
+      "manifest": "8e90731ed1d7a5e11fede4a0de97a8ba649f34a5c8c57b7fa1c673a10ca1602f"
+    }
+  ],
+  "htmlSha256": "77def815d8fe1233e0ca60e47b88b2dfb7a782880772348af4e405b95c71c253",
+  "toolsSha256": "9ffd002b87fffa7c64fd63c35028549cae0f117dc5d8b1964ec61685eec8d0b2",
+  "methodSha256": "fbc614cd5c7747b6e418607f1baf36f7aa5206cd97d5b02959e727a71fbbf2f4"
+}

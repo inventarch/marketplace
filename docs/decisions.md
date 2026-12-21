@@ -134,3 +134,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **A task pin belongs to one workspace directory.** `plugins/ia/scripts/lib/pin.mjs` compares the pinned root with the workspace by device and inode, or by the exact real path where the volume reports no inode, never by a folded spelling, when it reads a pin and again under the lock before it replaces one; a mismatch is `IA-CORE-RUN-MISMATCH` and writes nothing. A superseded revision is staged, read back and renamed, so `binding.<n>.json` only ever holds a whole revision. The lock is never taken over: its refusal names the folder, and the operator removes it once no resolver is running. Pin format 3 and the `<project>/<task>` layout do not change. | Made by the merge of the pull request that adds this record, reviewed by a code owner | `public-pin-owner-identity` |
+
+## Local workspace workbench
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Keep one local IA server.** Let Codex choose the thread directory, resolve the installed adapter separately and serve a verified Apps build. The advisory method belongs to the Knowledge kit. This updates the launch rule in `public-door-codex`. | Proposed for maintainer review | `public-workspace-workbench` |

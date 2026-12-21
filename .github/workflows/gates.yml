@@ -59,6 +59,8 @@ jobs:
         run: python tools/selection.py --check
       - name: Root kits match their bundled copies
         run: node tools/bundle-kits.mjs --check
+      - name: Verify workbench assets and the offline steward packet
+        run: node tools/bundle-workbench.mjs --check
       - name: The kit index matches the kits
         run: node tools/kit.mjs index --check
       - name: The public kits package is the bundled kits' claim

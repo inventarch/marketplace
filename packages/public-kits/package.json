@@ -44,9 +44,9 @@
       {
         "id": "inventarch/ia-kb-kit",
         "version": "0.10.0",
-        "archive": "00f332595bc8cb5a17d5095c464d94583a56927ecc4dec508ec58e57ba74fe2f",
-        "manifest": "74147cef9ad2053c39b66fbc9c886b9e66f2dc40fb2bc46908fd3e5cdcdc8bcc",
-        "sources": "d7980005e40b2515bb70bf287d16bf34b893bcaf40a45749e3295334f185db6f",
+        "archive": "80f6bcc5c227bf718598209e4a87a090f8e5dd481239f0a310c5e1c8b7ab7088",
+        "manifest": "ef3f4fa0abdb2e210bddc4d41acbbf03ea436968dc97d7086357c929bc22e5a7",
+        "sources": "3ce738404ab9b0dafe5aaed5b6cfb16e9844e60b0559234061d3367b6dbae729",
         "folder": "ia-kb"
       },
       {

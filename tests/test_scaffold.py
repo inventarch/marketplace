@@ -426,8 +426,9 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_codex_door_must_equal_the_qualified_server(self):
-        # public-door-codex: Codex takes a contained ./ command path and cwd and does not expand CLAUDE_PLUGIN_ROOT.
-        expected = {'mcpServers': {'ia': {'command': 'node', 'args': ['./scripts/door.mjs'], 'cwd': './'}}}
+        expected = qualified_codex_mcp()
+        self.assertNotIn('cwd', expected['mcpServers']['ia'])
+        self.assertIn('workbench-server.mjs', expected['mcpServers']['ia']['args'][1])
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_codex_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.codex-mcp.json')), canonical(expected))
@@ -436,7 +437,8 @@ class ScaffoldTests(unittest.TestCase):
             'claude placeholder': lambda v: door(v).update(args=['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs']),
             'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.11.1']),
             'other script': lambda v: door(v).update(args=['./scripts/resolve.mjs']),
-            'no cwd': lambda v: door(v).pop('cwd'),
+            'plugin cwd': lambda v: door(v).update(cwd='./'),
+            'wrong cache': lambda v: door(v)['args'].__setitem__(2, '0.0.0'),
             'second server': lambda v: v['mcpServers'].update(extra={'command': 'npx', 'args': ['-y', 'x']}),
         }
         for name, change in edits.items():

@@ -10,6 +10,8 @@
 
 </div>
 
+**Try the workbench.** After enabling `ia@inventarch`, ask “Open the workbench and show what is waiting” in a trusted Codex project. Explore cited work, sources, relationships and setup suggestions before adopting IA. See [installation and verification](docs/guide/install.md#open-the-workbench-before-setup).
+
 ---
 
 This is the `inventarch` plugin catalogue. It holds one plugin, **`ia`**, for Claude Code, Codex, Google Antigravity and Gemini CLI. Free, open source (Apache-2.0), no account needed.

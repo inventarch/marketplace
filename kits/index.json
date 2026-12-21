@@ -94,13 +94,13 @@
       "releases": "kits/ia-kb/releases.json",
       "latest": {
         "version": "0.10.0",
-        "archive": "00f332595bc8cb5a17d5095c464d94583a56927ecc4dec508ec58e57ba74fe2f",
+        "archive": "80f6bcc5c227bf718598209e4a87a090f8e5dd481239f0a310c5e1c8b7ab7088",
         "cli": "@inventarch/cli 3.11.1",
         "language": "inventarch/language ^3.0.0",
         "file": "kits/ia-kb/releases/0.10.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "65589d787baf720bcc54e2b392ebc4361cfba1fb"
+          "commit": "a07342a43f1b9f39609c3b026c406c2ef6b0e901"
         }
       },
       "versions": [

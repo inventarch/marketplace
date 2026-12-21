@@ -48,4 +48,8 @@ export function main() {
 }
 
 const invokedDirectly = (() => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
-if (invokedDirectly) main();
+if (invokedDirectly) {
+  if (process.env.CLAUDE_PROJECT_DIR && process.env.IA_WORKBENCH_DISABLED !== '1') {
+    void import('./workbench-server.mjs').then(({ start }) => start('claude'));
+  } else main();
+}

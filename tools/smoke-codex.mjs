@@ -25,13 +25,12 @@
 // Pass the executable itself, not a .cmd shim. The report carries no machine paths: the temporary home, the repository
 // and the user's home read <codex-home>, <repo> and <home>. Re-run it after any manifest, skill, CODEX.md or Codex change.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
+import { appServer } from './codex-app-server.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +41,7 @@ const CODEX_HOOKS_OFF = { hooks: {} };
 const CODEX_HOOK_FILES = {};
 // The plugins whose Codex manifest names the IA door's .mcp.json (decision public-door-codex); every other plugin has none.
 const DOOR_PLUGINS = new Set(['ia']);
-const DOOR_TOOLS = ['ia_session', 'ia_catalogue', 'ia_method'];
+const DOOR_TOOLS = ['ia_session', 'ia_catalogue', 'ia_method', 'ia_open_explorer'];
 // What the repository's sensitive-bytes scanner refuses as a machine path; the report must carry none.
 const MACHINE_PATH = /[a-z]:[\\/]+users[\\/]+|\/[a-z]\/users\/|\/users\/[a-z0-9._-]+\/|\/home\/[a-z0-9._-]+\/|appdata[\\/]/i;
 
@@ -134,54 +133,6 @@ function command(args, json = true) {
   assert.equal(result.status, 0, `${args.join(' ')} failed: ${result.stderr}`);
   return json ? JSON.parse(result.stdout) : result.stdout.trim();
 }
-function appServer() {
-  const child = spawn(executable, ['app-server', '--stdio'], { cwd, env, windowsHide: true });
-  const pending = new Map();
-  let serial = 0, stderr = '';
-  const rejectAll = error => {
-    for (const p of pending.values()) { clearTimeout(p.timer); p.reject(error); }
-    pending.clear();
-  };
-  child.on('error', rejectAll);
-  child.on('exit', code => rejectAll(new Error(`app-server exited ${code}: ${stderr.slice(-2000)}`)));
-  child.stderr.on('data', data => { stderr = (stderr + data).slice(-8000); });
-  const lines = createInterface({ input: child.stdout });
-  lines.on('line', line => {
-    let message;
-    try { message = JSON.parse(line); } catch { rejectAll(new Error('non-JSON app-server response')); return; }
-    if (message.method && message.id !== undefined) {
-      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Smoke test refuses all server requests, including approvals.' } }) + '\n');
-      rejectAll(new Error(`unexpected server request: ${message.method}`));
-      return;
-    }
-    const p = pending.get(message.id);
-    if (!p) return;
-    pending.delete(message.id); clearTimeout(p.timer);
-    if (message.error) p.reject(new Error(JSON.stringify(message.error)));
-    else p.resolve(message.result);
-  });
-  return {
-    request(method, params) {
-      return new Promise((resolve, reject) => {
-        const id = ++serial;
-        const timer = setTimeout(() => { pending.delete(id); reject(new Error(`app-server timeout: ${method}`)); }, 30000);
-        pending.set(id, { resolve, reject, timer });
-        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-      });
-    },
-    initialized() { child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }) + '\n'); },
-    async close() {
-      rejectAll(new Error('test finished'));
-      lines.close();
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      const closed = once(child, 'close');
-      const timer = setTimeout(() => child.kill(), 2000);
-      child.stdin.end();
-      await closed;
-      clearTimeout(timer);
-    },
-  };
-}
 
 let host, report;
 try {
@@ -203,7 +154,7 @@ try {
     } else assert(!existsSync(join(installed, 'hooks')), `${plugin.name}: installed copy has a hooks/ folder`);
     installs.set(plugin.name, install);
   }
-  host = appServer();
+  host = appServer(executable,cwd,env);
   await host.request('initialize', { clientInfo: { name: 'inventarch-smoke', version: '1.0.0' }, capabilities: { experimentalApi: true, explicitGatewayOauth: true } });
   host.initialized();
   const listed = await host.request('plugin/list', { cwds: [ROOT], marketplaceKinds: ['local'] });
@@ -227,7 +178,7 @@ try {
     let doorTools = null;
     if (DOOR_PLUGINS.has(plugin.name)) {
       assert.deepEqual(detail.mcpServers, ['ia'], `${plugin.name}: Codex lists ${JSON.stringify(detail.mcpServers)} instead of the door`);
-      // Codex starts the door from the installed plugin (npx fetches the pinned @inventarch/mcp-door) and lists what it serves.
+      // Codex starts the door from the installed plugin and lists what it serves.
       const status = await host.request('mcpServerStatus/list', { serverName: 'ia', detail: 'full' });
       const door = status.data.find(s => s.name === 'ia' && s.pluginId === `${plugin.name}@${catalog.name}`);
       assert(door, `${plugin.name}: the door is not among Codex's MCP servers`);

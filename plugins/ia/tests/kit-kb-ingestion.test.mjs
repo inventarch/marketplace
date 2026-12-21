@@ -50,7 +50,20 @@ test('adopted KB kit checks the task manifest and delivers its gate-runner profi
   const status = ok(kitScript, ['status', 'ia-kb', repo], repo);
   assert.equal(status.current, true);
   assert.equal(status.installed.archive, JSON.parse(readFileSync(join(KIT, 'releases.json'), 'utf8')).releases.at(-1).archive);
-  writeFileSync(join(repo, '.ia/bindings.json'), JSON.stringify({ format: 1, bindings: { 'knowledge.check': { kit: 'inventarch/ia-kb-kit', capability: 'kb-gates' } } }));
+  writeFileSync(join(repo, '.ia/bindings.json'), JSON.stringify({ format: 1, bindings: { 'knowledge.check': { kit: 'inventarch/ia-kb-kit', capability: 'kb-gates' }, 'knowledge.structure': {kit:'inventarch/ia-kb-kit',capability:'kb-workspace-steward'} } }));
+  const resolve = join(PLUGIN, 'scripts/resolve.mjs');
+  const request = ['--entry', 'knowledge', '--activity', 'structure', '--json'];
+  const plain = ok(resolve, [...request, '--kit', 'inventarch/ia-kb-kit', '--capability', 'kb-workspace-steward'], scratch);
+  const bound = ok(resolve, [...request, '--root', repo], repo);
+  assert.equal(plain.binding.via, 'unbound');
+  assert.equal(bound.binding.via, 'exact');
+  const offline = readFileSync(join(PLUGIN, 'config/workbench/steward.txt'), 'utf8').trim().split(/\r?\n/).slice(1);
+  for (const advice of [plain,bound]) {
+    assert.match(advice.role.profile, /kb-workspace-steward-profile$/);
+    assert.deepEqual(advice.requestedOperations, ['read']);
+    assert.equal(advice.instructions.length, 16);
+    assert.deepEqual(advice.instructions.map(i => i.text), offline);
+  }
   const packet = ok(join(PLUGIN, 'scripts/resolve.mjs'), ['--entry', 'knowledge', '--activity', 'check', '--root', repo], repo);
   assert.equal(packet.role.profile, 'agent-composition-system/binding/agent-profile/kb-gate-runner-profile');
   assert.ok(packet.evidence.required.includes('kb-check-task-locators'));

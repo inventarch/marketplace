@@ -21,6 +21,7 @@ RUNS = [
     'python tools/validate.py',
     'python tools/selection.py --check',
     'node tools/bundle-kits.mjs --check',
+    'node tools/bundle-workbench.mjs --check',
     'node tools/kit.mjs index --check',
     'node tools/kit.mjs package --check',
     "python tools/consistency.py --base ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}",
