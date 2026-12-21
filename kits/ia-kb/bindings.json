@@ -1,11 +1,11 @@
 {
   "format": 1,
   "recommend": {
-    "knowledge.structure": {
-      "capability": "kb-workspace-steward"
-    },
     "knowledge.*": {
       "capability": "kb-knowledge"
+    },
+    "knowledge.structure": {
+      "capability": "kb-workspace-steward"
     },
     "knowledge.find": {
       "capability": "kb-retrieve"
