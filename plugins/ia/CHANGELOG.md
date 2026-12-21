@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.2
+
+Preserve same-size edits to workspace bindings.
+
+- **Preserve same-size edits to workspace bindings.** Before saving .ia/bindings.json, IA compares the open file with the bytes it read. If an editor saved different content with the same length and timestamps, IA preserves that edit and asks you to run the command again.
+
 ## 1.10.1
 
 Open the IA source workspace and honor project pins.
