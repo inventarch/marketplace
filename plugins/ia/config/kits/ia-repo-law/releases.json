@@ -1,0 +1,20 @@
+{
+  "format": 2,
+  "kit": "inventarch/ia-repo-law-kit",
+  "latest": "0.1.0",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "archive": "003b8f7f7e3619ecb7157a9e2496407d3a3317aeba74f49cbf40d2e974ec6847",
+      "manifest": "c96600537be267a34caf9b707b37be1c2ed070b7670a293e8b38370c3f40d72b",
+      "sources": "f84bc4532338b23a0e03128e2c62978a076d780a0308e0aa5b7963f085d8155a",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.11.1",
+      "file": "releases/0.1.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "6ea5a5ce0fe4b9be36a6cbd9cbeba6fc1164119e"
+      }
+    }
+  ]
+}

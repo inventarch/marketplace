@@ -57,7 +57,7 @@
 
 @law repo-law-one-version
   meaning
-    says "A repository names one exact IA version and everything follows it. The pin is the exact @inventarch/cli version in package.json. The lockfile, the installed copy and every committed door entry equal it. A global ia hands over to the pinned copy, so it is a launcher and never a second version. Upgrades change the pin first, in a pull request, one repository at a time."
+    says "A repository names one exact IA version and everything follows it. The pin is the exact @inventarch/cli version in package.json. The lockfile, the installed copy and every committed door entry equal it. A global ia hands over to the pinned copy, so it is a launcher and never a second version; from 3.12.1 it does so only where IA_ALLOW_HANDOFF=1 is set, which belongs on a machine whose repositories are trusted. Upgrades change the pin first, in a pull request, one repository at a time."
     answers "Which IA version runs in a repository?"
   governance
     severity blocking

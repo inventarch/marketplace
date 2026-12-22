@@ -620,6 +620,13 @@ export function versionsOf(root) {
   }
   return { pin, rows, problems, isWorkspace };
 }
+// Up to 3.12.0 a global ia hands a command to the workspace's own copy unless told not to; from 3.12.1 only when told to.
+export function handsOver(version, env = process.env) {
+  if (env.IA_NO_HANDOFF === '1') return false;
+  if (env.IA_ALLOW_HANDOFF === '1') return true;
+  const [major, minor, patch] = (version ?? '').split(/[.-]/).map(Number);
+  return Number.isInteger(patch) && (major < 3 || (major === 3 && (minor < 12 || (minor === 12 && patch < 1))));
+}
 function globalCli() {
   const names = WINDOWS ? ['ia.cmd', 'ia.exe'] : ['ia'];
   for (const folder of (process.env.PATH ?? process.env.Path ?? '').split(WINDOWS ? ';' : ':').filter(Boolean)) for (const name of names) {
@@ -629,7 +636,7 @@ function globalCli() {
     const manifest = near.map(path => readText(join(path, 'package.json'))).find(Boolean);
     let version = null;
     try { const parsed = JSON.parse(manifest); if (parsed.name === '@inventarch/cli') version = parsed.version; } catch {}
-    return { path: join(folder, name), version, handoff: process.env.IA_ALLOW_HANDOFF === '1' && process.env.IA_NO_HANDOFF !== '1' };
+    return { path: join(folder, name), version, handoff: handsOver(version) };
   }
   return null;
 }

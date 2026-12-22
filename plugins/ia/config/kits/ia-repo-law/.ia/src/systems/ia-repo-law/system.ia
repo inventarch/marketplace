@@ -1,0 +1,31 @@
+#! ia 1.0
+
+@system ia-repo-law
+  provider "local"
+  version "0.1.0"
+  describes "One operating law for every agent team that works in a repository, whatever its host. Nine laws cover worktree lanes, the register, commits, pull requests, teardown, one IA version, one projected instruction file, checks in CI and honest standing. The kit's repo-law tool sets a repository up, starts and closes lanes, projects the laws into AGENTS.md, compares versions, and writes the Git hooks and the CI workflow. Git hooks and CI are the only enforcement every host meets, so the laws rest on those. This system mints no words and grants no authority."
+  steward @agent ia-repo-law-steward
+  requires
+    - agent-system
+    - compliance-system
+    - governance-system
+    - work-system
+    - workspace-system
+
+@agent ia-repo-law-steward
+  meaning
+    says "Owns the repository operating law and its tool, and reviews every change to them."
+    answers "Who owns the repository operating law?"
+  governance
+    applies [law, convention, contract, check, case, agent, mandate, distribution]
+
+@mandate ia-repo-law-stewardship
+  meaning
+    says "The bounded authority of ia-repo-law-steward over the ia-repo-law folder."
+    answers "Which moves may ia-repo-law-steward make over the ia-repo-law folder?"
+  governance
+    requires "Claim no host permission or execution from this mandate; keep the laws free of any repository's own policy, which belongs in that repository's settings and records."
+  authority
+    participant @agent ia-repo-law-steward
+    moves [Observation, Verification, Synthesis]
+    covers [".ia/src/systems/ia-repo-law/"]

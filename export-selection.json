@@ -980,6 +980,62 @@
       "sha256": "3b37d04937ca157525de5673388dc66326f3e93c1840e3c0fd4b5526558e71bb"
     },
     {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/distributions.lock.json",
+      "sha256": "439c69ec6e2b78f8e3ff9bfe80e88fabafab084fd1cd06784cdf911350a2b095"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/release.json",
+      "sha256": "89345889eeb4ce730783053a30a7edc7e629a3afd2b46e0e1d16e83e34c97ba8"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/compliance.ia",
+      "sha256": "70ee7038af83e1c1596742ab46c064dd6d0c760b098b9a5730412e734e2e9c8b"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/distribution.ia",
+      "sha256": "342ae833e162f2b00dba075fd18c4ca8882dbf198fb46bf3ff51e3e27db6d530"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/laws.ia",
+      "sha256": "c7e082565852e4e5fe6ff25d9bebad3fa5fde237ea79afed034c3b27b2fff603"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/system.ia",
+      "sha256": "b434eb9038cd5a85694aa6f551a041701916b5c95464729d44dfcdb440890bf1"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/workspace.ia",
+      "sha256": "034ed2b3a873c2935afca96bf6b30bfaca81c3136dfbd2f3fc8eadbcdd0c9ca3"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/README.md",
+      "sha256": "0accdbfcac92ebfd4f0c8a152f2d94ffeea2c0d8d6f0daae066fcc94ae75586f"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/checks.json",
+      "sha256": "a2c11f1de60da4890293e0a18df0f7ef11dde82661d9461ae292e3ba946dca14"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/handlers.json",
+      "sha256": "ee030b77ecf1e3cf6bbe25c4d62cc82eb5646d25649599a0d63272bf45f3f7ef"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/releases/0.1.0.json",
+      "sha256": "0318d8850bbf48d2f4ef172048fbfc7f54317c6b6fc12da04dc8d23a55756e28"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/releases.json",
+      "sha256": "38bb70d88e4268082df10288455108754c97b5d17682b49b021175fbae863fd2"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/scripts/repo-law.mjs",
+      "sha256": "9c6e79245457962f14921ea00a481531dae01ac4b1ca7fb18d05e1cad76efc73"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-repo-law/scripts/session.mjs",
+      "sha256": "5120ae61d294b62d5994612fa4d39594e43aac62c5217df71c10803290b4eaad"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-slack-base/.ia/distributions.lock.json",
       "sha256": "439c69ec6e2b78f8e3ff9bfe80e88fabafab084fd1cd06784cdf911350a2b095"
     },
@@ -1061,7 +1117,7 @@
     },
     {
       "path": "plugins/ia/config/public-kits.json",
-      "sha256": "10470b1d376b0ab6a029e1928864d57a1514e315f5aaced4a6d13e92b7fc4440"
+      "sha256": "d95b9d46d62cabfeebd0a883922afa2e15ad1a90abd4dce295d30011521749a1"
     },
     {
       "path": "plugins/ia/config/qualified-executors.json",
@@ -1341,7 +1397,7 @@
     },
     {
       "path": "plugins/ia/scripts/punt.mjs",
-      "sha256": "770038d60c8208e27cc94554a551c015d2c541bf72a7ba3eb308fb0890179d54"
+      "sha256": "a2829fe34a74366c01fe10ba5450e189fb83e5dab3b2d0947bee04fbf62aaa42"
     },
     {
       "path": "plugins/ia/scripts/resolve.mjs",

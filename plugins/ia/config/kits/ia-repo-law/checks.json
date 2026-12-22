@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": {
+    "repo-law-check": {
+      "argv": [
+        "${NODE}",
+        "${KIT}/scripts/repo-law.mjs",
+        "check"
+      ],
+      "cwd": "workspace"
+    }
+  }
+}

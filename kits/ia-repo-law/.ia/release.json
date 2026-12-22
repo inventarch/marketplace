@@ -42,8 +42,8 @@
   "description": "One operating law for every agent team in a repository: worktree lanes, a register in the IA home, commit and pull request hygiene, a teardown that loses nothing, one IA version, one projected AGENTS.md, and the Git hooks and CI workflow that enforce them.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": null,
+    "commit": "6ea5a5ce0fe4b9be36a6cbd9cbeba6fc1164119e",
     "recipe": "ustar-v1",
-    "epoch": 0
+    "epoch": 1797928871
   }
 }
