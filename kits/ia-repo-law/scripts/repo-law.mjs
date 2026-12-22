@@ -572,8 +572,33 @@ function projection(root, config) {
 }
 
 // ------------------------------------------------------------------------------------------------------ versions
+// The root importer's @inventarch/cli, read line by line: importers:, then "  .:", then the package and its version.
+export function pnpmLocked(text) {
+  let importers = false, root = false, cli = false;
+  for (const row of text.split(/\r?\n/)) {
+    const depth = row.length - row.trimStart().length, word = row.trim();
+    if (!word) continue;
+    if (depth === 0) { importers = word === 'importers:'; root = cli = false; }
+    else if (depth === 2) { root = importers && word === '.:'; cli = false; }
+    else if (depth <= 6) cli = root && depth === 6 && word === "'@inventarch/cli':";
+    else if (cli && word.startsWith('version:')) return word.slice(8).trim().split('(')[0] || null;
+  }
+  return null;
+}
+// What a reader of the description sees: GitHub hides a comment, and everything after one that never ends.
+export function withoutComments(text) {
+  let out = '', at = 0;
+  for (;;) {
+    const from = text.indexOf('<!--', at);
+    if (from < 0) return out + text.slice(at);
+    out += text.slice(at, from);
+    const to = text.indexOf('-->', from + 4);
+    if (to < 0) return out;
+    at = to + 3;
+  }
+}
 const LOCKFILES = [
-  ['pnpm-lock.yaml', 'pnpm', text => text.match(/^importers:\s*\n(?:.*\n)*?  \.:\s*\n(?:    .*\n|\s*\n)*?      '@inventarch\/cli':\s*\n\s+specifier: .*\n\s+version: ([^\s(]+)/m)?.[1]],
+  ['pnpm-lock.yaml', 'pnpm', pnpmLocked],
   ['package-lock.json', 'npm', text => JSON.parse(text).packages?.['node_modules/@inventarch/cli']?.version],
   ['yarn.lock', 'yarn', text => text.match(/^"?@inventarch\/cli@[^\n]*:\n\s+version:? "?([^"\s]+)/m)?.[1]],
   ['bun.lock', 'bun', text => text.match(/"@inventarch\/cli": \["@inventarch\/cli@([^"]+)"/)?.[1]],
@@ -852,7 +877,7 @@ function check(repo, options) {
   if (range) for (const [code, message] of rangeProblems(root, [range], config)) add(code, message);
   if (event?.pull_request) {
     const { title, body, draft, head } = event.pull_request;
-    const text = (body ?? '').replace(/<!--[\s\S]*?-->/g, '');
+    const text = withoutComments(body ?? '');
     if (/(…|\.\.\.)\s*$/.test(title)) add('PR-TITLE', 'the title is cut short; write the whole sentence');
     for (const [code, message] of [...forbidden(title, config, 'PR-FORBIDDEN', 'the title'), ...forbidden(text, config, 'PR-FORBIDDEN', 'the description'), ...forbidden(head.ref, config, 'BRANCH-FORBIDDEN', 'the branch name')]) add(code, message);
     if (!draft && !text.trim()) add('PR-BODY', 'the description is empty; say what changed and what you ran');

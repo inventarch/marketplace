@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { handsOver, messageProblems, repoId, slugOf } from '../kits/ia-repo-law/scripts/repo-law.mjs';
+import { handsOver, messageProblems, pnpmLocked, repoId, slugOf, withoutComments } from '../kits/ia-repo-law/scripts/repo-law.mjs';
 
 const TOOL = fileURLToPath(new URL('../kits/ia-repo-law/scripts/repo-law.mjs', import.meta.url));
 const COPY = '.ia/repo-law/repo-law.mjs';
@@ -300,6 +300,15 @@ test('an edited tool copy, a tracked lane and a generated AGENTS.md are refused'
   assert.match(w.law(w.main, 'check').out, /TOOL-CHANGED/);
   const packet = world({ files: { 'AGENTS.md': `# IA position packet: x\n\nia-generated ${'a'.repeat(64)} ${'b'.repeat(64)} ia-codex\n` } });
   assert.equal(packet.setup.status, 1); assert.match(packet.setup.out, /machine-local packet/);
+});
+
+test('a hostile lockfile and a hostile description are read in linear time', () => {
+  const start = Date.now();
+  assert.equal(pnpmLocked(`importers:\n  .:\n${'\n'.repeat(200_000)}`), null);
+  assert.equal(pnpmLocked("importers:\n\n  a:\n    devDependencies:\n      '@inventarch/cli':\n        version: 1.0.0\n\n  .:\n    devDependencies:\n      x:\n        version: 2.0.0\n      '@inventarch/cli':\n        specifier: 3.0.0\n        version: 3.0.0(peer@1)\n"), '3.0.0');
+  assert.equal(withoutComments('<!--'.repeat(200_000)), '');
+  assert.equal(withoutComments('a<!-- b -->c<!<!-- x -->-- d'), 'ac<!-- d');
+  assert.ok(Date.now() - start < 2000);
 });
 
 test('names, repository ids and messages', () => {
