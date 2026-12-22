@@ -2,7 +2,8 @@
 // teardown case checks both sides: what it refuses, and that a refusal leaves every byte where it was.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -15,8 +16,8 @@ const made = [];
 after(() => { for (const path of made) rmSync(path, { recursive: true, force: true, maxRetries: 5 }); });
 
 const cleaned = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(GIT_|IA_|CLAUDE|CODEX_|CURSOR_|GEMINI_|REPO_LAW_)/i.test(key)));
-function world({ files = {}, mode = 'enforce', config = {} } = {}) {
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'repo-law-')));
+function world({ files = {}, mode = 'enforce', config = {}, name = 'repo-law-' } = {}) {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), name)));
   made.push(folder);
   const env = {
     ...cleaned, IA_HOME: join(folder, 'home'), IA_SESSION_ID: 'session-one', IA_AGENT: 'agent-one', GIT_CONFIG_GLOBAL: join(folder, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
@@ -170,6 +171,59 @@ test('an unreachable remote, a lock, an open merge and another session each hold
   assert.ok(existsSync(path));
 });
 
+test('a hidden change is seen whatever the file is called, and when the file is a link', { skip: process.platform === 'win32' && 'neither name nor link can be made here' }, () => {
+  const w = world({ files: { 'tab\there.txt': 'one\n' } });
+  symlinkSync('a.txt', join(w.main, 'link')); w.git(w.main, 'add', '-A'); w.git(w.main, 'commit', '--quiet', '-m', 'link'); w.git(w.main, 'push', '--quiet', 'origin', 'HEAD:main');
+  const path = w.lane('hidden');
+  const held = () => w.finish('hidden', '--apply', '--done', 'x');
+  w.git(path, 'update-index', '--assume-unchanged', 'tab\there.txt', 'link');
+  w.put(path, { 'tab\there.txt': 'mine\n' });
+  assert.deepEqual(w.codes(held()), ['HIDDEN-CHANGES']);
+  w.put(path, { 'tab\there.txt': 'one\n' });
+  rmSync(join(path, 'link')); symlinkSync('elsewhere', join(path, 'link'));
+  assert.deepEqual(w.codes(held()), ['HIDDEN-CHANGES']);
+  rmSync(join(path, 'link')); symlinkSync('a.txt', join(path, 'link'));
+  assert.equal(held().removed, true);
+});
+
+test('a local branch that carries the remote branch\'s name never stands in for it', () => {
+  const w = world();
+  const path = w.lane('named');
+  w.commit(path, { 'b.txt': 'b\n' });
+  const head = w.git(path, 'rev-parse', 'HEAD');
+  w.git(w.main, 'update-ref', 'refs/heads/origin/main', head);
+  assert.deepEqual(w.codes(w.finish('named', '--apply', '--done', 'x')), ['NOT-ON-REMOTE']);
+  assert.equal(w.git(w.main, 'rev-parse', 'refs/heads/work/named'), head);
+  assert.notEqual(w.git(w.lane('next'), 'rev-parse', 'HEAD'), head, 'a lane starts from the remote branch');
+});
+
+test('closing a lane whose folder is gone saves what Git still held, and leaves every other entry', () => {
+  const w = world();
+  const detached = (name, text) => {
+    const path = join(w.main, '.worktrees', name);
+    w.git(w.main, 'worktree', 'add', '--quiet', '--detach', path); w.commit(path, { 'b.txt': text });
+    return { path, head: w.git(path, 'rev-parse', 'HEAD') };
+  };
+  const one = detached('one', 'one\n'), two = detached('two', 'two\n'), three = detached('three', 'three\n');
+  w.put(one.path, { 'staged.txt': 'only in the index\n' }); w.git(one.path, 'add', '-A');
+  w.git(w.main, 'worktree', 'lock', three.path);
+  for (const { path } of [one, two, three]) rmSync(path, { recursive: true });
+  const closed = w.finish('one', '--apply');
+  assert.equal(closed.removed, true, closed.err);
+  const bundle = join(closed.receipt.kept, 'commits.bundle');
+  assert.ok(closed.receipt.commits.includes(one.head));
+  const heads = w.git(w.main, 'bundle', 'list-heads', bundle);
+  for (const commit of closed.receipt.commits) assert.ok(heads.includes(commit));
+  const staged = closed.receipt.commits.find(commit => commit !== one.head);
+  w.git(w.main, 'fetch', '--quiet', bundle, `${heads.split('\n').find(row => row.startsWith(staged)).split(' ')[1]}:refs/heads/back`);
+  assert.equal(w.git(w.main, 'show', 'back:staged.txt'), 'only in the index');
+  const left = w.git(w.main, 'worktree', 'list', '--porcelain');
+  assert.ok(!left.includes(one.head) && left.includes(two.head) && left.includes(three.head));
+  assert.deepEqual(w.codes(w.finish('three', '--apply')), ['LOCKED']);
+  mkdirSync(two.path);
+  assert.deepEqual(w.codes(w.finish('two', '--apply')), ['DAMAGED'], 'an empty folder in its place is not the lane');
+});
+
 test('a link in a lane is cut, and the folder it leads to keeps its files', () => {
   const w = world({ files: { '.gitignore': 'Content\n' } });
   const shared = join(w.folder, 'shared'); w.put(shared, { 'asset.bin': 'big' });
@@ -226,6 +280,57 @@ test('a hook that was there before still runs, and remove puts it back', () => {
   assert.match(readFileSync(join(w.main, '.git/saw'), 'utf8'), /refs\/heads\/work\/chain/);
   w.law(w.main, 'hooks', 'remove');
   assert.match(readFileSync(hook, 'utf8'), /saw/);
+});
+
+test('a hook Git was skipping stays skipped', { skip: process.platform === 'win32' && 'Windows has no executable bit' }, () => {
+  const w = world({ mode: 'observe' });
+  w.law(w.main, 'hooks', 'remove');
+  const hook = join(w.main, '.git/hooks/pre-commit');
+  writeFileSync(hook, '#!/bin/sh\nexit 1\n'); chmodSync(hook, 0o644);
+  w.law(w.main, 'hooks', 'install');
+  const path = w.lane('quiet'); w.put(path, { 'b.txt': 'b' }); w.git(path, 'add', '-A');
+  const done = w.run(path, 'git', ['commit', '-m', 'work']);
+  assert.equal(done.status, 0, done.err);
+  chmodSync(join(w.main, '.git/hooks/pre-commit.before-repo-law'), 0o755);
+  w.put(path, { 'c.txt': 'c' }); w.git(path, 'add', '-A');
+  assert.equal(w.run(path, 'git', ['commit', '-m', 'work']).status, 1, 'switched on again, it runs');
+});
+
+test('Lefthook runs the hooks in a lane whose path holds a space and a bracket', () => {
+  const w = world({ mode: 'observe', name: 'repo law (x) ', files: { 'lefthook.yml': 'no_tty: true\n' }, config: { commits: { forbid: ['^Generated by '] } } });
+  assert.equal(w.setup.status, 0, w.setup.err);
+  assert.doesNotMatch(readFileSync(join(w.main, '.ia/repo-law/lefthook.yml'), 'utf8'), /[{}]/, 'no argument goes through a shell');
+  const lefthook = createRequire(import.meta.url)('lefthook/get-exe.js').getExePath();
+  const installed = w.run(w.main, lefthook, ['install']);
+  assert.equal(installed.status, 0, installed.err);
+  const env = { LEFTHOOK_BIN: lefthook };
+  const path = w.lane('spaced'); w.put(path, { 'b.txt': 'b' }); w.git(path, 'add', '-A');
+  const done = w.run(path, 'git', ['commit', '-m', 'work\n\nGenerated by a tool'], env);
+  assert.equal(done.status, 0, done.err);
+  assert.match(done.out + done.err, /would refuse: COMMIT-FORBIDDEN/);
+});
+
+test('the message is found when a manager splits its path or leaves it out, in a merge too', () => {
+  const w = world({ config: { commits: { forbid: ['^Generated by '] } } });
+  const path = w.lane('message'), admin = w.git(path, 'rev-parse', '--absolute-git-dir');
+  const judge = (...args) => w.law(path, 'hook', 'commit-msg', ...args);
+  writeFileSync(join(admin, 'COMMIT_EDITMSG'), 'work\n\nGenerated by a tool\n');
+  for (const args of [[join(admin, 'COMMIT_EDITMSG')], [], [w.folder, 'half/COMMIT_EDITMSG']]) assert.match(judge(...args).err, /refused: COMMIT-FORBIDDEN/);
+  writeFileSync(join(admin, 'MERGE_MSG'), 'Merge branch x\n'); utimesSync(join(admin, 'MERGE_MSG'), new Date(), new Date(Date.now() + 5000));
+  assert.equal(judge().status, 0);
+});
+
+test('a fault in the tool lets a commit through unless the repository enforces', () => {
+  for (const [mode, status] of [['observe', 0], ['enforce', 1]]) {
+    const w = world({ mode });
+    const path = w.lane('fault');
+    const config = join(path, '.ia/repo-law/config.json');
+    writeFileSync(config, readFileSync(config, 'utf8') + '}');
+    const judged = w.law(path, 'hook', 'pre-commit');
+    assert.equal(judged.status, status); assert.match(judged.err, /pre-commit could not be checked: REPO-LAW-CONFIG/);
+    assert.equal(w.law(path, 'hook', 'post-checkout').status, 0);
+    assert.equal(w.run(path, process.execPath, [TOOL, 'hook', 'pre-commit'], { REPO_LAW_OVERRIDE: 'broken settings' }).status, 0);
+  }
 });
 
 test('the repository\'s laws reach AGENTS.md, and a changed law makes the check fail until it is projected again', () => {

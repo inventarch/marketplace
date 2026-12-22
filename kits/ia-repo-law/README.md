@@ -42,7 +42,7 @@ Run them as `node .ia/repo-law/repo-law.mjs <command>`. Anything that changes fi
 | Projection, workflow and IA version in step | no | refuses |
 | Pull request title and description | no | refuses |
 
-In `observe` mode both only report. In `enforce` mode `--no-verify` still skips a hook, and CI refuses only where the branch rules make its jobs required. No host can be forced to use the lane folder or to read `AGENTS.md` to the end.
+In `observe` mode both only report, and a fault in the tool itself is reported too, never held against the commit. In `enforce` mode `--no-verify` still skips a hook, and CI refuses only where the branch rules make its jobs required. No host can be forced to use the lane folder or to read `AGENTS.md` to the end.
 
 ## Settings
 

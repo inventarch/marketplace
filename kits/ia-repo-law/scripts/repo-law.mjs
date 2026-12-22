@@ -53,7 +53,10 @@ const inside = (parent, child) => {
   const rel = relative(fold(resolve(parent)), fold(resolve(child)));
   return rel !== '' && rel !== '..' && !rel.startsWith('..' + sep) && !rel.startsWith('../') && !isAbsolute(rel);
 };
-const real = path => { try { return realpathSync.native(path); } catch { return resolve(path); } };
+// A folder that is gone keeps the name it had: its nearest parent that still exists is the part to resolve.
+const real = path => {
+  try { return realpathSync.native(path); } catch { const full = resolve(path), up = dirname(full); return up === full ? full : join(real(up), basename(full)); }
+};
 const linkAt = path => { try { return lstatSync(path).isSymbolicLink(); } catch { return false; } };
 const present = path => { try { lstatSync(path); return true; } catch { return false; } };
 const readText = path => { try { return readFileSync(path, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
@@ -70,15 +73,16 @@ function write(path, text) {
 // ---------------------------------------------------------------------------------------------------------- git
 // A hook or an editor hands down GIT_DIR and friends, which would send `git -C <lane>` somewhere else. Only a hook's
 // own index is kept, because a partial commit stages into a temporary one.
-function gitEnv(keepIndex) {
+function gitEnv(keepIndex, index) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('GIT_')));
   if (keepIndex && process.env.GIT_INDEX_FILE) env.GIT_INDEX_FILE = process.env.GIT_INDEX_FILE;
+  if (index) env.GIT_INDEX_FILE = index;
   for (const [key, value] of Object.entries(process.env)) if (/^GIT_(CONFIG|SSH|ASKPASS|EXEC_PATH|AUTHOR|COMMITTER)/i.test(key)) env[key] = value;
   return { ...env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', LC_ALL: 'C' };
 }
-function tryGit(cwd, args, { input, keepIndex = false, timeout = 120_000 } = {}) {
+function tryGit(cwd, args, { input, keepIndex = false, index = null, timeout = 120_000 } = {}) {
   const run = spawnSync('git', ['-c', 'core.quotePath=false', ...(WINDOWS ? ['-c', 'core.longpaths=true'] : []), ...args], {
-    cwd, input, env: gitEnv(keepIndex), encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 256 * 1024 * 1024,
+    cwd, input, env: gitEnv(keepIndex, index), encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 256 * 1024 * 1024,
   });
   if (run.error?.code === 'ENOENT' && existsSync(cwd)) refuse('NO-GIT', 'git was not found on PATH');
   return { ok: run.status === 0 && !run.error, status: run.status, out: run.stdout ?? '', err: (run.stderr ?? '').trim() || run.error?.message || '' };
@@ -121,13 +125,15 @@ export function repoId(remote, common) {
   const name = local ? `${basename(dirname(common))}-${sha256(fold(common)).slice(0, 8)}` : match[2];
   return name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 100) || 'repository';
 }
+// A whole ref name, never origin/main alone: a local branch may be called that too, and Git would read it first.
 function defaultBase(cwd, config) {
   const head = line(cwd, 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD');
   // Set-up records the branch, because a CI checkout has no origin/HEAD to ask.
   for (const ref of [config?.base && `refs/remotes/origin/${config.base}`, head, 'refs/remotes/origin/main', 'refs/remotes/origin/master'])
-    if (ref && line(cwd, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`)) return ref.replace('refs/remotes/', '');
+    if (ref && line(cwd, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`)) return ref;
   return null;
 }
+const baseBranch = cwd => (defaultBase(cwd) ?? 'refs/remotes/origin/main').replace('refs/remotes/origin/', '');
 
 // -------------------------------------------------------------------------------------------------------- config
 export const DEFAULTS = Object.freeze({
@@ -171,15 +177,16 @@ function parseConfig(text) {
 }
 // A lane cut from a commit older than the set-up has no config of its own, so the main checkout's answers for it, then
 // the copy `hooks install` left beside the hooks.
-function loadConfig(repo) {
+function configText(repo) {
   for (const path of [join(repo.top, CONFIG), repo.main && join(repo.main, CONFIG), join(repo.common, 'repo-law', 'config.json')]) {
     const text = path && readText(path);
-    if (text) return parseConfig(text);
+    if (text) return text;
   }
   return null;
 }
+const loadConfig = repo => { const text = configText(repo); return text && parseConfig(text); };
 const configured = repo => loadConfig(repo) ?? refuse('NOT-SET-UP', 'this repository has not adopted the law', 'repo-law setup');
-const protectedBranches = (repo, config) => config.protected.length ? config.protected : [(config.base || (defaultBase(repo.top) ?? 'origin/main')).replace(/^origin\//, '')];
+const protectedBranches = (repo, config) => config.protected.length ? config.protected : [config.base || baseBranch(repo.top)];
 
 // ------------------------------------------------------------------------------------------------------ register
 // One file per worktree under the person's IA home, so any team on any host sees who is where. It holds paths, branch
@@ -279,7 +286,8 @@ function start(repo, config, task, options) {
     if (!fetched.ok) refuse('FETCH', `origin could not be fetched, so the lane would start from an unknown base: ${fetched.err}`, 'fix the remote, or pass --no-fetch to start from what is here');
   }
   const base = options.base ?? defaultBase(repo.main, config) ?? refuse('BASE', 'origin has no default branch here', 'pass --base <ref>');
-  const commit = line(repo.main, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${base}^{commit}`) ?? refuse('BASE', `${base} names no commit`);
+  const commitAt = ref => line(repo.main, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`);
+  const commit = (base.startsWith('origin/') ? commitAt(`refs/remotes/${base}`) : null) ?? commitAt(base) ?? refuse('BASE', `${base} names no commit`);
   const branch = options.branch ?? config.worktrees.branch.replace('{task}', slug);
   if (!tryGit(repo.main, ['check-ref-format', '--branch', branch]).ok || branch.startsWith('-')) refuse('BRANCH', `${branch} is not a branch name`);
   if (config.commits.forbid.some(pattern => new RegExp(pattern, 'im').test(branch))) refuse('BRANCH', `${branch} matches a pattern this repository forbids`);
@@ -289,7 +297,7 @@ function start(repo, config, task, options) {
   // --no-track: a work branch that tracks main is one sync button away from pushing to main.
   const added = tryGit(repo.main, ['worktree', 'add', '--no-track', '-b', branch, '--', path, commit], { timeout: 600_000 });
   if (!added.ok && !existsSync(join(path, '.git'))) refuse('GIT', `git worktree add failed: ${added.err}`);
-  const lane = touch(repo, path, { task, base, baseCommit: commit, paths, housing: 'lane', registeredBy: 'start', ...whoami(options, path), copied: include(repo.main, path) });
+  const lane = touch(repo, path, { task, base: base.replace('refs/remotes/', ''), baseCommit: commit, paths, housing: 'lane', registeredBy: 'start', ...whoami(options, path), copied: include(repo.main, path) });
   const coordination = coordinate(repo, lane);
   if (coordination) saveLane(repo, { ...lane, coordination });
   return { ...lane, coordination, overlapping: open.filter(other => other.paths?.some(a => paths.some(b => overlaps(a, b)))).map(o => ({ task: o.task, agent: o.agent, path: o.path, paths: o.paths })) };
@@ -339,8 +347,9 @@ function inspect(repo, config, tree, { fetched, done, archive = false, batch = f
   const block = (code, message) => blocks.push({ code, message });
   const at = tree.path;
   const result = { path: real(at), branch: tree.branch, head: tree.head, lane, blocks, notes, keep, landed: false, orphans: [] };
-  if (tree.prunable && !existsSync(at)) { notes.push('its folder is already gone; git worktree prune clears the entry'); return { ...result, gone: true }; }
   if (tree.locked) block('LOCKED', `Git holds a lock on it (${tree.locked})`);
+  if (!present(at)) return inspectGone(repo, tree, result, block);
+  if (!present(join(at, '.git'))) { block('DAMAGED', 'its folder is there but its .git file is not, so Git cannot say what it holds'); return result; }
   if (inside(at, process.cwd()) || samePath(at, process.cwd())) block('CURRENT', 'this command is running inside it; run it from the main checkout');
   const admin = resolve(at, git(at, 'rev-parse', '--absolute-git-dir').trim());
   for (const name of ADMIN_STATE) if (existsSync(join(admin, name))) block('IN-PROGRESS', `an unfinished Git operation is open (${name})`);
@@ -350,9 +359,11 @@ function inspect(repo, config, tree, { fetched, done, archive = false, batch = f
   if (changed.length) block('UNCOMMITTED', `${changed.length} tracked file(s) have uncommitted changes, such as ${changed[0].slice(3)}`);
   if (untracked.length) block('UNTRACKED', `${untracked.length} file(s) were never added to Git, such as ${untracked[0]}`);
   // `git status` says nothing about a file someone marked assume-unchanged or skip-worktree.
-  const hidden = lines(git(at, 'ls-files', '-v')).filter(row => /^[a-zS] /.test(row)).map(row => row.slice(2)).filter(path => {
-    if (!present(join(at, path)) || linkAt(join(at, path))) return false;
-    return line(at, 'hash-object', '--path', path, '--', path) !== line(at, 'rev-parse', '--verify', '--quiet', `:${path}`);
+  const hidden = nul(git(at, 'ls-files', '-v', '-z')).filter(row => /^[a-zS] /.test(row)).map(row => row.slice(2)).filter(path => {
+    const file = join(at, path);
+    if (!present(file)) return false;
+    const now = linkAt(file) ? tryGit(at, ['hash-object', '--stdin'], { input: WINDOWS ? slash(readlinkSync(file)) : readlinkSync(file) }).out.trim() : line(at, 'hash-object', '--path', path, '--', path);
+    return now !== line(at, 'rev-parse', '--verify', '--quiet', `:0:${path}`);
   });
   if (hidden.length) block('HIDDEN-CHANGES', `${hidden.length} changed file(s) are hidden from git status, such as ${hidden[0]}`);
   if (nul(git(at, 'ls-files', '-z', '--stage')).some(row => row.startsWith('160000') && readdirIf(join(at, row.split('\t')[1])))) block('SUBMODULE', 'it holds a checked-out submodule, which this version does not inspect');
@@ -370,7 +381,7 @@ function inspect(repo, config, tree, { fetched, done, archive = false, batch = f
   // On the remote: ask the remote now, never trust yesterday's answer.
   if (fetched !== true) block('REMOTE-UNKNOWN', fetched === null ? 'the remote was not asked' : `origin could not be asked: ${fetched}`);
   const base = defaultBase(at, config);
-  const pushed = tree.head && lines(git(at, 'for-each-ref', '--format=%(refname:short)', `--contains=${tree.head}`, 'refs/remotes/origin')).filter(ref => ref !== 'origin' && ref !== 'origin/HEAD');
+  const pushed = tree.head && lines(git(at, 'for-each-ref', '--format=%(refname:lstrip=2)', `--contains=${tree.head}`, 'refs/remotes/origin')).filter(ref => ref !== 'origin/HEAD');
   if (base && tree.head) {
     result.landed = tryGit(at, ['merge-base', '--is-ancestor', tree.head, base]).ok;
     if (!result.landed) {
@@ -383,8 +394,7 @@ function inspect(repo, config, tree, { fetched, done, archive = false, batch = f
   if (!result.landed && !pushed?.length) block('NOT-ON-REMOTE', `${line(at, 'rev-list', '--count', 'HEAD', '--not', '--remotes=origin') ?? 'some'} commit(s) are on no branch of origin`);
   if (!result.landed && !done) block('NOT-CONFIRMED', 'its work is not in the default branch yet; --done "<who confirmed>" says the task is finished anyway');
   // Commits an amend or a reset left behind are on no branch; they are saved, not refused.
-  const seen = [...new Set(lines(tryGit(at, ['reflog', 'show', '--format=%H', 'HEAD']).out))];
-  result.orphans = seen.filter(commit => commit !== tree.head && !lines(tryGit(at, ['for-each-ref', '--count=1', '--format=%(refname)', `--contains=${commit}`]).out).length);
+  result.orphans = onNoBranch(at, 'HEAD').filter(commit => commit !== tree.head);
   if (result.landed && !pushed?.length && tree.head && !tryGit(at, ['merge-base', '--is-ancestor', tree.head, base]).ok) result.orphans.unshift(tree.head);
   if (result.orphans.length) notes.push(`${result.orphans.length} commit(s) are on no branch; they are saved as a bundle in the IA home`);
   const stashes = lines(tryGit(at, ['stash', 'list']).out).filter(row => tree.branch && row.includes(` ${tree.branch}:`));
@@ -394,6 +404,29 @@ function inspect(repo, config, tree, { fetched, done, archive = false, batch = f
   if (lane?.baseCommit && lane.baseCommit === tree.head && !done) block('NOT-STARTED', 'it holds no commit yet; --done "<who confirmed>" says the task was dropped');
   const mine = !batch && (lane?.session ? whoami().session === lane.session : Boolean(done));
   if (quiet < config.worktrees.activeMinutes && !mine) block('ACTIVE', `${lane.agent ?? 'a session'} used it ${Math.round(quiet)} minute(s) ago`);
+  return result;
+}
+const onNoBranch = (cwd, ref, extra = []) => [...new Set([...extra, ...lines(tryGit(cwd, ['reflog', 'show', '--format=%H', ref, '--']).out)])]
+  .filter(commit => tryGit(cwd, ['cat-file', '-e', `${commit}^{commit}`]).ok && !lines(git(cwd, 'for-each-ref', '--count=1', '--format=%(refname)', `--contains=${commit}`)).length);
+// Somebody deleted the folder by hand. Git still holds what the lane staged and committed until its entry goes.
+function inspectGone(repo, tree, result, block) {
+  result.gone = true;
+  result.notes.push('its folder is already gone; closing it clears its entry in Git, and no other worktree\'s');
+  const entries = join(repo.common, 'worktrees');
+  const id = (existsSync(entries) ? readdirSync(entries) : []).find(name => {
+    const gitdir = readText(join(entries, name, 'gitdir'))?.trim();
+    return gitdir && samePath(dirname(resolve(join(entries, name), gitdir)), tree.path);
+  });
+  if (!id) { block('GONE-UNKNOWN', 'its entry in Git could not be read'); return result; }
+  const admin = join(entries, id);
+  for (const name of ADMIN_STATE) if (existsSync(join(admin, name))) block('IN-PROGRESS', `an unfinished Git operation was open in it (${name})`);
+  result.orphans = onNoBranch(repo.common, `worktrees/${id}/HEAD`, tree.head && !/^0+$/.test(tree.head) ? [tree.head] : []);
+  if (result.orphans.length) result.notes.push(`${result.orphans.length} commit(s) are on no branch; they are saved as a bundle in the IA home`);
+  if (existsSync(join(admin, 'index')) && tree.head) {
+    const staged = tryGit(repo.common, ['diff-index', '--cached', '--quiet', tree.head], { index: join(admin, 'index') });
+    if (staged.status === 1) { result.staged = join(admin, 'index'); result.notes.push('it had staged files; they are saved as a commit in that bundle'); }
+    else if (!staged.ok) block('GONE-UNKNOWN', `its staged files could not be read: ${staged.err}`);
+  }
   return result;
 }
 const readdirIf = path => { try { return readdirSync(path).length > 0; } catch { return false; } };
@@ -414,8 +447,13 @@ function copyTree(from, to, manifest, root) {
 }
 function remove(repo, config, tree, options) {
   let found = inspect(repo, config, tree, options);
-  if (found.gone) { git(repo.main, 'worktree', 'prune'); return { ...found, removed: true }; }
   if (found.blocks.length) return found;
+  if (found.staged) {
+    const saved = tryGit(repo.common, ['write-tree'], { index: found.staged });
+    const commit = saved.ok && tryGit(repo.common, ['-c', 'user.name=repo-law', '-c', 'user.email=repo-law@localhost', 'commit-tree', saved.out.trim(), '-p', found.head, '-m', `Files staged in ${basename(found.path)}`]);
+    if (!commit || !commit.ok) return { ...found, blocks: [{ code: 'STAGED', message: `its staged files could not be saved: ${(commit || saved).err}` }] };
+    found.orphans.unshift(commit.out.trim());
+  }
   const kept = join(register(repo), 'kept', `${basename(found.path)}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   const files = [];
   for (const path of found.keep) copyTree(join(tree.path, path), join(kept, 'files', path), files, tree.path);
@@ -428,6 +466,12 @@ function remove(repo, config, tree, options) {
       git(repo.main, 'bundle', 'create', join(kept, 'commits.bundle'), ...refs.map(([ref]) => ref), '--not', '--remotes=origin');
       git(repo.main, 'bundle', 'verify', '--quiet', join(kept, 'commits.bundle'));
     } finally { for (const [ref] of refs) tryGit(repo.main, ['update-ref', '-d', ref]); }
+  }
+  if (found.gone) {
+    // Never `git worktree prune`: it clears every missing worktree's entry, and with it their only hold on a commit.
+    const gone = tryGit(repo.main, ['worktree', 'remove', tree.path]);
+    if (!gone.ok) return { ...found, blocks: [{ code: 'GIT', message: `git refused to clear its entry: ${gone.err}` }] };
+    return closed(repo, tree, found, options, { kept, files, branchRemoved: false, linksCut: 0 });
   }
   // Rename first. It is one step, it fails whole when a program still holds the folder on Windows, and once it is done
   // no agent can write into the lane between the last look and the removal.
@@ -449,7 +493,10 @@ function remove(repo, config, tree, options) {
   if (present(parked)) rmSync(parked, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   // The local branch goes only when its work is in the default branch, and only at the commit that was checked.
   const branchGone = Boolean(tree.branch && found.landed && !protectedBranches(repo, config).includes(tree.branch) && tryGit(repo.main, ['update-ref', '-d', `refs/heads/${tree.branch}`, found.head]).ok);
-  const receipt = { closedAt: new Date().toISOString(), head: found.head, landed: found.landed, pushed: found.pushed, done: options.done ?? null, by: whoami(), branchRemoved: branchGone, linksCut: links, kept: files.length || found.orphans.length ? kept : null, files, commits: found.orphans };
+  return closed(repo, tree, found, options, { kept, files, branchRemoved: branchGone, linksCut: links });
+}
+function closed(repo, tree, found, options, { kept, files, branchRemoved, linksCut }) {
+  const receipt = { closedAt: new Date().toISOString(), head: found.head, landed: found.landed, pushed: found.pushed ?? [], done: options.done ?? null, by: whoami(), branchRemoved, linksCut, kept: files.length || found.orphans.length ? kept : null, files, commits: found.orphans };
   if (receipt.kept) write(join(kept, 'receipt.json'), json(receipt));
   const lane = found.lane ?? { format: 1, id: basename(found.path), repo: repo.id, path: found.path, branch: tree.branch };
   saveLane(repo, { ...lane, path: found.path, state: 'closed', receipt: { ...receipt, files: files.length } });
@@ -699,7 +746,7 @@ function workflow(root, config) {
   const install = installer(root);
   const ia = config.ci.ia !== 'off' && isWorkspace && pin && install;
   const catalog = config.ci.catalog ? ` --catalog ${config.ci.catalog}` : '';
-  const base = config.base || (defaultBase(root) ?? 'origin/main').replace(/^origin\//, '');
+  const base = config.base || baseBranch(root);
   const out = [
     `# Written by repo-law ci (${VERSION}); edit ${CONFIG} and run it again.`,
     'name: IA repo law', '', 'on:', '  pull_request:', '    types: [opened, synchronize, reopened, edited, ready_for_review]', '  push:', `    branches: [${base}]`, '',
@@ -720,10 +767,11 @@ function workflow(root, config) {
 
 // --------------------------------------------------------------------------------------------------------- hooks
 const MARK = '# ia-repo-law hook';
+// Git skips a hook that is not executable, which is how people switch one off, so the shim asks for the same (-x).
 const shim = name => `#!/bin/sh
 ${MARK} (managed: repo-law hooks remove takes it out)
 hooks=$(dirname "$0")
-${name === 'pre-push' ? 'input=$(cat)\n' : ''}if [ -f "$hooks/${name}.before-repo-law" ]; then
+${name === 'pre-push' ? 'input=$(cat)\n' : ''}if [ -x "$hooks/${name}.before-repo-law" ]; then
   ${name === 'pre-push' ? `printf '%s\\n' "$input" | ` : ''}"$hooks/${name}.before-repo-law" "$@" || exit $?
 fi
 tool="$hooks/../repo-law/repo-law.mjs"
@@ -741,8 +789,8 @@ function hookPlace(repo) {
 }
 const managerRun = name => `${RUN} hook ${name}`;
 function lefthookFile() {
-  const args = { 'commit-msg': ' {1}', 'pre-push': ' {1} {2}', 'post-checkout': ' {1} {2} {3}' };
-  return ['# Written by repo-law setup. The repository\'s own lefthook file extends it.', ...HOOKS.flatMap(name => [`${name}:`, '  commands:', '    ia-repo-law:', ...(name === 'pre-push' ? ['      use_stdin: true'] : []), `      run: ${managerRun(name)}${args[name] ?? ''}`])].join('\n') + '\n';
+  // No {1}: Lefthook pastes a hook's arguments into a shell command, where a space in the path splits them.
+  return ['# Written by repo-law setup. The repository\'s own lefthook file extends it.', ...HOOKS.flatMap(name => [`${name}:`, '  commands:', '    ia-repo-law:', ...(name === 'pre-push' ? ['      use_stdin: true'] : []), `      run: ${managerRun(name)}`])].join('\n') + '\n';
 }
 function hooks(repo, action) {
   const place = hookPlace(repo);
@@ -784,6 +832,26 @@ export function messageProblems(message, config) {
 }
 const forbidden = (text, config, code, what) => config.commits.forbid.flatMap(pattern => { const hit = new RegExp(pattern, 'im').exec(text); return hit ? [[code, `${what} holds text this repository forbids: "${hit[0].trim().slice(0, 80)}"`]] : []; });
 
+// The file Git hands to commit-msg. A hook manager may pass it split at a space or not at all; then it is whichever of
+// the two message files Git wrote last, since `git merge` uses the other one.
+function messageFile(repo, args) {
+  const given = args.join(' ');
+  if (given && existsSync(given) && statSync(given).isFile()) return given;
+  const admin = git(repo.top, 'rev-parse', '--absolute-git-dir').trim();
+  const written = ['COMMIT_EDITMSG', 'MERGE_MSG'].map(name => join(admin, name)).filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  return written[0] ?? refuse('MESSAGE', 'Git left no commit message to read');
+}
+// A fault in this tool is not a fault in the commit. Only a repository that enforces, or whose settings say so but
+// cannot be read, is held up by one; and what runs after a checkout or a commit holds up nothing.
+function safeHook(name, args) {
+  try { return hook(name, args); } catch (error) {
+    let enforce = false;
+    try { enforce = /"mode"\s*:\s*"enforce"/.test(configText(repository()) ?? ''); } catch {}
+    const refused = enforce && !name.startsWith('post-') && !process.env.REPO_LAW_OVERRIDE?.trim();
+    say(`${refused ? 'refused' : 'let through'}: ${name} could not be checked: ${error.code ? `${error.code}: ` : ''}${error.message}`);
+    return refused ? 1 : 0;
+  }
+}
 // Hooks speak on stderr, refuse only in enforce mode, and let a person through with REPO_LAW_OVERRIDE="<why>".
 function hook(name, args) {
   const repo = repository();
@@ -812,7 +880,7 @@ function hook(name, args) {
     }
     if (tryGit(repo.top, ['diff', '--cached', '--check'], { keepIndex: true }).out.includes('leftover conflict marker')) problems.push(['CONFLICT-MARKER', 'a staged file still holds conflict markers']);
   }
-  if (name === 'commit-msg') problems.push(...messageProblems(readFileSync(args[0], 'utf8'), config));
+  if (name === 'commit-msg') problems.push(...messageProblems(readFileSync(messageFile(repo, args), 'utf8'), config));
   if (name === 'pre-push') for (const row of lines(readFileSync(0, 'utf8'))) {
     const [, localSha, remoteRef, remoteSha] = row.split(' ');
     const none = /^0+$/;
@@ -900,7 +968,7 @@ function setup(repo, options) {
   const raw = existing ? JSON.parse(existing) : { format: 1 };
   if (options.mode) raw.mode = options.mode; else raw.mode ??= DEFAULTS.mode;
   if (options.hosts) raw.hosts = options.hosts.split(',').filter(Boolean);
-  raw.base ??= (defaultBase(root) ?? 'origin/main').replace(/^origin\//, '');
+  raw.base ??= baseBranch(root);
   const source = readFileSync(SELF, 'utf8').replace(/\r\n/g, '\n');
   // A repository that vendors its distributions restores them from there, with no registry to reach.
   if (!raw.ci?.catalog && existsSync(join(root, 'vendor/ia/catalog.json'))) raw.ci = { ...raw.ci, catalog: 'vendor/ia/catalog.json' };
@@ -976,7 +1044,7 @@ function main(argv) {
   const [command, ...args] = argv;
   if (!command || command === '--help' || command === 'help') { print(readFileSync(SELF, 'utf8').split('\n').slice(1, 20).map(row => row.replace(/^\/\/ ?/, '')).join('\n')); return command ? 0 : 2; }
   if (command === '--version') { print(VERSION); return 0; }
-  if (command === 'hook') return HOOKS.includes(args[0]) ? hook(args[0], args.slice(1)) : usage(`no hook is called ${args[0]}`);
+  if (command === 'hook') return HOOKS.includes(args[0]) ? safeHook(args[0], args.slice(1)) : usage(`no hook is called ${args[0]}`);
   if (!FLAGS[command]) usage(`no command is called ${command}`);
   const { options, rest } = parse(command, args);
   const repo = repository();
