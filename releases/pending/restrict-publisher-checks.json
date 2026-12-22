@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Restrict publisher checks to pinned releases",
+  "summary": "Add release restrictions for ordinary checks. The two proposed releases stay inactive pending operator review. The active publisher list is unchanged.",
+  "plugins": [
+    "ia"
+  ]
+}

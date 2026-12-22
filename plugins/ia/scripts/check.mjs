@@ -36,7 +36,7 @@ import { join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, resolveWindowsPackageManager } from './lib/cli.mjs';
 import { childEnv } from './lib/hygiene.mjs';
-import { kitTrust } from './lib/trust.mjs';
+import { checkTrust } from './lib/trust.mjs';
 import { checkArguments } from './lib/check-arguments.mjs';
 import { readBindings, selectBinding } from './lib/binding.mjs';
 import { assertPinnedKit, canonicalKitId, hostedKitPin, readLock, findKit, installedKits, kitChecks, listKits, requireKitInstalled } from './lib/kit.mjs';
@@ -142,7 +142,8 @@ async function main() {
   }
   if (!found) throw new CheckError(`${name} is not a check the ${via === 'option' ? 'named' : 'bound'} kit${kits.length === 1 ? '' : 's'} declare${kits.length === 1 ? 's' : ''} (${kits.map(k => k.id).join(', ') || 'no kit is bound, pinned or installed'}); declared checks: ${declared.join(', ') || 'none'}. The runner runs only declared @check records with their fixed argv`, 'IA-CORE-CHECK-UNKNOWN', { candidates: declared });
   const { kit, spec } = found;
-  const trust = kitTrust(kit);
+  const bound = boundKitIds(readBindings(workspaceRoot)).includes(kit.id);
+  const trust = checkTrust(kit, bound ? workspaceRoot : null);
   if (!trust.trusted) throw new CheckError(`${name} is declared by ${kit.id}, whose code does not run here, because ${trust.reason}. Only kits from a trusted publisher whose bytes are their recorded release run checks (decision public-kit-trust)`, 'IA-CORE-KIT-UNTRUSTED', { kit: kit.id });
   // Execute the retained runner itself, so future core upgrades cannot change
   // argument validation or checker dispatch under an existing task pin.

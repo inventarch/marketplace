@@ -808,3 +808,18 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, a verified Apps resource and read-only advice from the Knowledge kit. Both workbench and native calls use the published door selected by a verified workspace pin or the language source release. Unpinned installations use the catalogue default. Keep hooks off."
     rationale "The previous working directory selected the plugin itself. A project path from an agent cannot establish authority. The host can select a trusted project without requiring a project-specific server."
+
+@decision public-check-only-publishers
+  meaning
+    says "Review the two proposed releases of the flicent publisher for ordinary declared checks only. The active publisher list stays unchanged."
+  work
+    title "Limit additional publisher trust to specific installed check releases"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-22"
+    source "docs/decisions.md"
+  decision
+    question "Should the operator admit these two releases for ordinary checks in workspaces that bind and install them?"
+    decider "Operator"
+    choice "Proposed only. Require membership in the plugin publisher list and an exact match against its checkOnly restrictions for version, sources, archive and manifest. Require a workspace binding and one matching local installation. Exclude handlers, on-write commands and qualified execution. Keep the current publisher list until a separate operator decision and plugin release."
+    rationale "A publisher controls its own release index. Additional independent pins limit the code eligible for checks. Neither a proposed restriction nor a local setting grants execution."

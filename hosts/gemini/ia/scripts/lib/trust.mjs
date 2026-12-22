@@ -28,20 +28,59 @@
 // release.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { declaredAssets, readDescriptor, sourcesDigest } from './kit.mjs';
+import { declaredAssets, hostedKitPin, lockedKitRows, readDescriptor, readLock, sourcesDigest } from './kit.mjs';
+import { isVersion } from './releases.mjs';
 
 export const TRUSTED_PUBLISHERS_FILE = fileURLToPath(new URL('../../config/trusted-publishers.json', import.meta.url));
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const DIGEST = /^[a-f0-9]{64}$/;
 
-// The publishers this plugin trusts to run code. A missing or malformed file
-// trusts none (fail closed): every kit's code is then skipped.
-export function trustedPublishers(path = TRUSTED_PUBLISHERS_FILE) {
+// A restriction is never an admission. Only this distribution's publisher
+// list can grant trust. A malformed policy cannot drop a restriction.
+function readPolicy(path) {
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8'));
-    if (parsed?.format === 1 && Array.isArray(parsed.publishers) && parsed.publishers.every(p => typeof p === 'string' && NAME.test(p))) return [...parsed.publishers];
-  } catch { /* unreadable: trust none */ }
-  return [];
+    const { publishers, checkOnly = {} } = parsed;
+    if (parsed.format !== 1 || !Array.isArray(publishers) || !publishers.every(p => typeof p === 'string' && NAME.test(p))) return null;
+    if (!checkOnly || typeof checkOnly !== 'object' || Array.isArray(checkOnly)) return null;
+    const seen = new Set();
+    for (const [name, pins] of Object.entries(checkOnly)) {
+      if (!NAME.test(name) || !Array.isArray(pins) || !pins.length) return null;
+      for (const pin of pins) {
+        if (!isVersion(pin?.version) || !['sources', 'archive', 'manifest'].every(k => typeof pin[k] === 'string' && DIGEST.test(pin[k]))) return null;
+        if (seen.has(pin.sources)) return null;
+        seen.add(pin.sources);
+      }
+    }
+    return { publishers, checkOnly };
+  } catch { return null; }
+}
+
+export function trustedPublishers(path = TRUSTED_PUBLISHERS_FILE) {
+  return readPolicy(path)?.publishers ?? [];
+}
+
+// A check-only publisher cannot supply handlers, on-write commands or
+// qualified runners. Only check.mjs passes an ordinary check's bound root.
+export function kitTrust(kit) {
+  return evaluateTrust(kit, null);
+}
+
+export function checkTrust(kit, boundRoot) {
+  return evaluateTrust(kit, boundRoot);
+}
+
+function matchesRestriction(pins, kit, descriptor, root) {
+  if (!root || descriptor.id !== kit.id) return false;
+  const release = kit.latest;
+  const pin = pins.find(p => p.sources === release.sources);
+  if (!pin || pin.version !== release.version || pin.archive !== release.archive || pin.manifest !== release.manifest) return false;
+  const lock = readLock(root);
+  if (hostedKitPin(lock, kit.id)) return false;
+  const rows = lockedKitRows(lock).filter(({ row }) => row.id === kit.id);
+  if (rows.length !== 1) return false;
+  const { row } = rows[0];
+  return row.version === pin.version && row.archive === pin.archive && row.manifest === pin.manifest;
 }
 
 // { publisher, problem }: the kit id's namespace, checked against the
@@ -58,17 +97,21 @@ export function publisherOf(kit) {
 
 // Whether one kit may run code: { trusted, publisher, publisherTrusted,
 // reason }. reason says why not, in a phrase that follows "because".
-// publisherTrusted says whether the kit id's namespace is on the list, whatever
+// publisherTrusted says whether the publisher can supply hooks, whatever
 // else fails: a kit that claims a trusted publisher but whose bytes, descriptor
 // or release record do not hold up is an altered kit, not another publisher's,
 // and a governed workspace refuses tool calls while its gate cannot run
 // (lib/handlers.mjs alteredGates).
-export function kitTrust(kit, { publishers = trustedPublishers() } = {}) {
+function evaluateTrust(kit, boundRoot) {
   const { publisher, problem, descriptor } = publisherOf(kit);
-  const publisherTrusted = publisher !== null && publishers.includes(publisher);
+  const policy = readPolicy(TRUSTED_PUBLISHERS_FILE);
+  const listed = publisher !== null && policy?.publishers.includes(publisher) === true;
+  const pins = listed && Object.hasOwn(policy.checkOnly, publisher) ? policy.checkOnly[publisher] : null;
+  // Only a publisher admitted to hooks can claim a blocking pre-handler.
+  const publisherTrusted = listed && !pins;
   const no = reason => ({ trusted: false, publisher, publisherTrusted, reason });
   if (!publisher) return no(problem);
-  if (!publisherTrusted) return no(`its publisher ${publisher} is not on this plugin's trusted list (config/trusted-publishers.json)`);
+  if (!listed) return no(`its publisher ${publisher} is not on this plugin's trusted list (config/trusted-publishers.json)`);
   if (problem) return no(problem);
   const latest = kit.latest;
   if (!latest || !DIGEST.test(latest.sources ?? '')) return no('it records no release with a sources digest');
@@ -76,6 +119,7 @@ export function kitTrust(kit, { publishers = trustedPublishers() } = {}) {
   let digest;
   try { digest = sourcesDigest(kit.dir); } catch (error) { return no(`its sources cannot be digested: ${error.message}`); }
   if (digest !== latest.sources) return no(`its bytes are not its recorded release ${latest.version} (the sources digest differs)`);
+  if (pins && !matchesRestriction(pins, kit, descriptor, boundRoot)) return no('its publisher is restricted to bound checks of specific installed releases');
   return { trusted: true, publisher, publisherTrusted, reason: null };
 }
 

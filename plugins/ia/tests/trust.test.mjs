@@ -51,8 +51,75 @@ function kit(kitsDir, folder, { id = `inventarch/${folder}-kit`, handlers, scrip
 const context = out => out.json?.hookSpecificOutput?.additionalContext ?? '';
 const ran = made => existsSync(join(made.dir, 'ran'));
 
+test('the two proposed check releases have no publisher grant', () => {
+  const policy = JSON.parse(readFileSync(join(PLUGIN, 'config', 'trusted-publishers.json'), 'utf8'));
+  assert.equal(policy.format, 1);
+  assert.deepEqual(policy.publishers, ['inventarch']);
+  assert.deepEqual(Object.keys(policy.checkOnly), ['flicent']);
+  assert.equal(policy.checkOnly.flicent.length, 2);
+  assert.ok(policy.checkOnly.flicent.every(r => r.version === '0.1.3'));
+  assert.ok(!trustedPublishers().includes('flicent'));
+});
+
+test('only a listed publisher with a bound, installed and pinned release can run its declared check', t => {
+  const { dir, kitsDir, repo, env } = setup(t);
+  const made = kit(kitsDir, 'sample', { id: 'sample/example-kit', handlers: { session: [{ run: 'scripts/marker.mjs' }] } });
+  declareAssets(made.dir, ['check-ok.mjs', 'scripts/marker.mjs']);
+  const sources = recordSources(made.dir);
+  const { id, version, archive, capability } = made;
+  const manifest = findKit(id, kitsDir).latest.manifest;
+  const pin = { version, archive, manifest, sources };
+  const row = { version, archive, manifest, id };
+  const bind = { format: 1, bindings: { 'delivery.review': { kit: id, capability } } };
+  const install = packages => makeRepo(repo, { bindings: bind, lock: { formatVersion: 1, packages } });
+  // The fixture is a separate plugin distribution with a made-up publisher.
+  // No environment variable, user file or workspace flag changes its list.
+  const plugin = join(dir, 'plugin');
+  for (const part of ['scripts', '.claude-plugin']) cpSync(join(PLUGIN, part), join(plugin, part), { recursive: true });
+  mkdirSync(join(plugin, 'config'));
+  cpSync(join(PLUGIN, 'config', 'qualified-process-tools.json'), join(plugin, 'config', 'qualified-process-tools.json'));
+  const file = join(plugin, 'config', 'trusted-publishers.json');
+  const ship = (publishers, pins = [pin]) => writeFileSync(file, JSON.stringify({ format: 1, publishers, checkOnly: { sample: pins } }));
+  const invoke = (script, args, input) => spawnSync(process.execPath, [join(plugin, 'scripts', script), ...args], { cwd: repo, env, input, encoding: 'utf8', windowsHide: true });
+  const check = () => invoke('check.mjs', ['fake-gate', '--kit', id, '--root', repo]);
+  const refused = () => {
+    const result = check();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout + result.stderr, /IA-CORE-KIT-UNTRUSTED/);
+    assert.doesNotMatch(result.stdout, /fake-gate ran/);
+  };
+  ship(['inventarch', 'sample']);
+  refused(); // An explicit --kit does not supply a binding.
+  install([row]);
+  ship(['inventarch']);
+  refused(); // A restriction never adds a publisher.
+  ship(['inventarch', 'sample']);
+  const result = check();
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(JSON.parse(result.stdout).stdout, /fake-gate ran/);
+  const hook = invoke('handlers.mjs', ['session'], JSON.stringify({ cwd: repo, hook_event_name: 'SessionStart', source: 'startup' }));
+  assert.equal(hook.status, 0, hook.stderr);
+  assert.match(hook.stdout, /did not run/);
+  assert.equal(ran(made), false);
+  for (const field of ['version', 'archive', 'manifest']) {
+    install([{ ...row, [field]: field === 'version' ? '0.2.0' : 'e'.repeat(64) }]);
+    refused();
+  }
+  install([row, row]);
+  refused();
+  install([row]);
+  for (const pins of [[], [pin, pin], [{ ...pin, sources: 'bad' }], [{ ...pin, archive: 'e'.repeat(64) }]]) {
+    ship(['inventarch', 'sample'], pins);
+    refused();
+  }
+  ship(['inventarch', 'sample']);
+  writeFileSync(join(made.dir, 'check-ok.mjs'), 'process.exit(0);');
+  refused();
+  recordSources(made.dir);
+  refused(); // Rewriting the kit's own index cannot change the shipped pin.
+});
+
 test('the plugin ships one trusted publisher, inventarch, and nothing at run time adds one', () => {
-  assert.deepEqual(JSON.parse(readFileSync(join(PLUGIN, 'config', 'trusted-publishers.json'), 'utf8')), { format: 1, publishers: ['inventarch'] });
   assert.deepEqual(trustedPublishers(), ['inventarch']);
   assert.deepEqual(trustedPublishers(join(PLUGIN, 'config', 'no-such-file.json')), [], 'a missing list trusts no one');
 });

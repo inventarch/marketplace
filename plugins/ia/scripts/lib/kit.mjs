@@ -616,7 +616,7 @@ export function readLock(root) {
 // The kit rows of the lock: its `packages` rows, then the kit rows of every package
 // carrier in `entries` (kind: 'package'), which the engine installs as ordinary
 // releases. Each is { via: 'package' | 'entry', row }.
-function lockedKitRows(lock) {
+export function lockedKitRows(lock) {
   const rows = (lock?.packages ?? []).map(row => ({ via: 'package', row }));
   for (const entry of Array.isArray(lock?.entries) ? lock.entries : []) {
     if (entry?.kind !== 'package' || !Array.isArray(entry.kits)) continue;
