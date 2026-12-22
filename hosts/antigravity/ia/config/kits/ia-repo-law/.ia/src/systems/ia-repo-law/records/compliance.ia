@@ -1,0 +1,228 @@
+#! ia 1.0
+
+@contract ia-repo-law
+  version "0.1.0"
+  meaning
+    says "What the repository law kit's tool guarantees mechanically, on any host that uses Git. Laws no check can observe, such as reading the register first, are instructions and no requirement here covers them."
+    answers "What does the repository law kit guarantee, and how is each guarantee checked?"
+  invariants
+    REQ-LAW-01 "Set-up previews before it writes, writes the same files twice, and refuses an AGENTS.md another generator owns."
+    REQ-LAW-02 "A lane starts in the lane folder on its own untracked branch and is registered, and a worktree plain Git makes is registered as a stray."
+    REQ-LAW-03 "Teardown removes a lane only when nothing would be lost, and a refusal changes nothing."
+    REQ-LAW-04 "The Git hooks refuse what the settings forbid in enforce mode, report it in observe mode, and keep a hook that was there before."
+    REQ-LAW-05 "The repository's blocking laws reach one block of AGENTS.md, and a changed law is stale until it is projected."
+    REQ-LAW-06 "The pin is one exact version, and the lockfile and committed door entries equal it."
+    REQ-LAW-07 "CI judges the commits, title and description it was given, and a repository in observe mode stays green."
+  relationships
+    governs @law repo-law-lane
+    governs @law repo-law-register
+    governs @law repo-law-commits
+    governs @law repo-law-pull-requests
+    governs @law repo-law-teardown
+    governs @law repo-law-one-version
+    governs @law repo-law-one-projection
+    governs @law repo-law-checks-in-ci
+    governs @law repo-law-honest-standing
+    cites @agent ia-repo-law-steward
+
+@check ia-repo-law-coverage
+  meaning
+    says "Checks that every requirement of the ia-repo-law contract has a success case and a failure case."
+    answers "Is every ia-repo-law requirement covered by cases?"
+  check
+    runs COMP-COVERAGE
+    scope "The ia-repo-law requirements and their cases."
+  relationships
+    enforces @contract ia-repo-law
+
+@check repo-law-check
+  meaning
+    says "Runs the law's own check over the repository: lane folder, projection, workflow, versions, hooks and strays."
+    answers "Is this repository in step with the operating law?"
+  check
+    runs COMP-CHECK
+    scope "node ${KIT}/scripts/repo-law.mjs check"
+  relationships
+    enforces @contract ia-repo-law
+
+@case repo-law-req-01-success
+  meaning
+    says "Set-up on a fresh repository, then again: check reports no error and the second setup has nothing to write."
+    answers "Does REQ-LAW-01 hold?"
+  scenario
+    kind success
+    given "A repository with no law."
+    request "Run setup --apply, check, then setup."
+    expected "check reports no error and the second setup has nothing to write."
+    evaluator "tests/repo-law.test.mjs :: set-up previews first, then a clean check passes, and a second set-up changes nothing"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-01
+
+@case repo-law-req-01-failure
+  meaning
+    says "An edited tool copy, a committed lane or a machine-local AGENTS.md: check names TOOL-CHANGED and setup names the packet; neither overwrites it."
+    answers "What refuses REQ-LAW-01 broken?"
+  scenario
+    kind failure
+    given "A set-up repository with an edited tool copy, and one whose AGENTS.md is a machine-local packet."
+    request "Run check, and run setup."
+    expected "check names TOOL-CHANGED and setup names the packet; neither overwrites it."
+    evaluator "tests/repo-law.test.mjs :: an edited tool copy, a tracked lane and a generated AGENTS.md are refused"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-01
+
+@case repo-law-req-02-success
+  meaning
+    says "A lane made by start: The worktree is in .worktrees, its branch tracks nothing, its register file names the task, host and session, and the same task cannot be opened twice."
+    answers "Does REQ-LAW-02 hold?"
+  scenario
+    kind success
+    given "A set-up repository."
+    request "Run start with a task."
+    expected "The worktree is in .worktrees, its branch tracks nothing, its register file names the task, host and session, and the same task cannot be opened twice."
+    evaluator "tests/repo-law.test.mjs :: a lane starts in .worktrees on an untracked branch and is on record in the IA home"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-02
+
+@case repo-law-req-02-failure
+  meaning
+    says "A worktree made elsewhere by plain git: It is listed as a stray and the commit on a detached HEAD is refused."
+    answers "What refuses REQ-LAW-02 broken?"
+  scenario
+    kind failure
+    given "A set-up repository and a detached worktree outside the lane folder."
+    request "List the lanes, then commit in it."
+    expected "It is listed as a stray and the commit on a detached HEAD is refused."
+    evaluator "tests/repo-law.test.mjs :: a worktree any host makes with git alone is registered and named a stray"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-02
+
+@case repo-law-req-03-success
+  meaning
+    says "A finished lane with evidence in ignored files: The log is copied with its digest, the lane is removed, a branch that has not landed stays, and a receipt is written."
+    answers "Does REQ-LAW-03 hold?"
+  scenario
+    kind success
+    given "A pushed lane with an ignored log file and a person's word that it is finished."
+    request "Run finish --archive --apply."
+    expected "The log is copied with its digest, the lane is removed, a branch that has not landed stays, and a receipt is written."
+    evaluator "tests/repo-law.test.mjs :: a finished lane closes, its ignored files are kept with digests, and only a landed branch is deleted"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-03
+
+@case repo-law-req-03-failure
+  meaning
+    says "A lane that still holds something: Each refuses with its own code and every file is still there."
+    answers "What refuses REQ-LAW-03 broken?"
+  scenario
+    kind failure
+    given "Lanes with an uncommitted change, an untracked file, a hidden change, an ignored file, an unpushed commit or no confirmation."
+    request "Run finish --apply on each."
+    expected "Each refuses with its own code and every file is still there."
+    evaluator "tests/repo-law.test.mjs :: teardown refuses uncommitted, untracked, hidden, ignored, unpushed and unconfirmed work, and removes nothing"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-03
+
+@case repo-law-req-04-success
+  meaning
+    says "A hook that was there before: The earlier hook still ran with the same input, and removal puts it back."
+    answers "Does REQ-LAW-04 hold?"
+  scenario
+    kind success
+    given "A repository with its own pre-push hook."
+    request "Install the hooks, push, then remove them."
+    expected "The earlier hook still ran with the same input, and removal puts it back."
+    evaluator "tests/repo-law.test.mjs :: a hook that was there before still runs, and remove puts it back"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-04
+
+@case repo-law-req-04-failure
+  meaning
+    says "Commits and pushes the settings forbid: Enforce mode refuses each; observe mode lets it through and says what it would refuse."
+    answers "What refuses REQ-LAW-04 broken?"
+  scenario
+    kind failure
+    given "A set-up repository in enforce mode, and one in observe mode."
+    request "Commit and push to the default branch, commit forbidden text and commit a large file."
+    expected "Enforce mode refuses each; observe mode lets it through and says what it would refuse."
+    evaluator "tests/repo-law.test.mjs :: the hooks refuse a commit and a push to main, forbidden text and a large file; observe mode only says so"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-04
+
+@case repo-law-req-05-success
+  meaning
+    says "Guidance outside the block: Both are named as warnings, and nothing outside the marked block is changed."
+    answers "Does REQ-LAW-05 hold?"
+  scenario
+    kind success
+    given "A repository whose CLAUDE.md holds its own guidance and whose door file is ignored."
+    request "Run check."
+    expected "Both are named as warnings, and nothing outside the marked block is changed."
+    evaluator "tests/repo-law.test.mjs :: guidance only one host reads, and an ignored door file, are named"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-05
+
+@case repo-law-req-05-failure
+  meaning
+    says "A law changed after projection: The first check says PROJECTION-STALE and the second passes."
+    answers "What refuses REQ-LAW-05 broken?"
+  scenario
+    kind failure
+    given "A repository whose law record changed."
+    request "Run check, project --write, then check."
+    expected "The first check says PROJECTION-STALE and the second passes."
+    evaluator "tests/repo-law.test.mjs :: the repository's laws reach AGENTS.md, and a changed law makes the check fail until it is projected again"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-05
+
+@case repo-law-req-06-success
+  meaning
+    says "A door entry behind the pin: The door entry moves to the pin and the check passes."
+    answers "Does REQ-LAW-06 hold?"
+  scenario
+    kind success
+    given "A pin at one version and a door entry at another."
+    request "Run versions --sync, then check."
+    expected "The door entry moves to the pin and the check passes."
+    evaluator "tests/repo-law.test.mjs :: versions finds a door behind the pin, sync moves it, and a range is no pin"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-06
+
+@case repo-law-req-06-failure
+  meaning
+    says "A lockfile that disagrees: The wrong lockfile is an error; the second lockfile and the patch are warnings."
+    answers "What refuses REQ-LAW-06 broken?"
+  scenario
+    kind failure
+    given "Two lockfiles, one at another version, and a patched IA package."
+    request "Run check."
+    expected "The wrong lockfile is an error; the second lockfile and the patch are warnings."
+    evaluator "tests/repo-law.test.mjs :: versions names a lockfile that disagrees with the pin, two lockfiles and a patched IA package"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-06
+
+@case repo-law-req-07-success
+  meaning
+    says "A pull request that keeps the rules: It exits 0."
+    answers "Does REQ-LAW-07 hold?"
+  scenario
+    kind success
+    given "A lane with a clean commit and a described pull request."
+    request "Run check --ci with its event file."
+    expected "It exits 0."
+    evaluator "tests/repo-law.test.mjs :: CI judges the commits and the pull request it was given"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-07
+
+@case repo-law-req-07-failure
+  meaning
+    says "A pull request that breaks them: It exits 1 and names each problem."
+    answers "What refuses REQ-LAW-07 broken?"
+  scenario
+    kind failure
+    given "A commit with forbidden text, a title cut short and an empty description."
+    request "Run check --ci with its event file."
+    expected "It exits 1 and names each problem."
+    evaluator "tests/repo-law.test.mjs :: CI judges the commits and the pull request it was given"
+  relationships
+    implements @contract ia-repo-law#REQ-LAW-07

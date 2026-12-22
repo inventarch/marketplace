@@ -1,0 +1,28 @@
+#! ia 1.0
+
+@workspace ia-repo-law-kit
+  meaning
+    says "The seat workspace that composes the repository operating law kit's system with the public systems it builds on."
+    answers "Which systems does the repository law kit workspace compose?"
+  composition
+    systems [@system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system ia-repo-law]
+    sources [".ia/src @authored"]
+    steward @agent ia-repo-law-kit
+
+@agent ia-repo-law-kit
+  meaning
+    says "The IDE agent operating in the repository law kit workspace, any vendor."
+    answers "Which participant acts in the repository law kit workspace?"
+  governance
+    applies []
+
+@mandate ia-repo-law-kit-mandate
+  meaning
+    says "The bounded authority of the participant in the repository law kit workspace."
+    answers "Which moves may the participant make in the repository law kit workspace?"
+  governance
+    requires "Claim no host permission or execution from this mandate."
+  authority
+    participant @agent ia-repo-law-kit
+    moves [Observation, Verification, Synthesis, Delegation, Execution]
+    scope [@workspace ia-repo-law-kit]

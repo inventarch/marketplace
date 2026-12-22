@@ -30,6 +30,10 @@
       "into": "plugins/ia/config/kits/ia-repo"
     },
     {
+      "kit": "ia-repo-law",
+      "into": "plugins/ia/config/kits/ia-repo-law"
+    },
+    {
       "kit": "ia-slack-base",
       "into": "plugins/ia/config/kits/ia-slack-base"
     }
