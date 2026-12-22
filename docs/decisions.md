@@ -140,3 +140,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Keep one local IA server.** Let Codex choose the thread directory, resolve the installed adapter separately and serve a verified Apps build. Use the exact published door selected by the verified installation or language source release. The advisory method belongs to the Knowledge kit. This updates the launch rule in `public-door-codex`. | Proposed for maintainer review | `public-workspace-workbench` |
+
+## Proposed limits on publisher trust
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Limit additional trust to two pinned check releases.** Review the `flicent` entries in `checkOnly` for ordinary declared checks in workspaces that explicitly bind and install the matching release. The active list remains `inventarch` alone. A separate operator decision and plugin release are required before activation under `public-kit-trust`. | Proposed for operator review | `public-check-only-publishers` |
