@@ -4,7 +4,7 @@
 > **In short**
 >
 > - A **kit** is a packaged, versioned method: records that describe how to do a kind of work.
-> - The plugin comes with **8 public kits**. Three of them are the default methods for the three lanes.
+> - The plugin comes with **9 public kits**. Three of them are the default methods for the three lanes.
 > - You **install** a kit into your repository, then **bind** it to the keys it should answer.
 
 ```mermaid
@@ -19,9 +19,9 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-A kit is a versioned, released set of IA records with a few sidecar files. The `ia` plugin carries eight public kits and can use kits installed in the IA home. A repository binds a kit's capabilities to lane keys, and the lanes deliver the bound capability as a packet ([Lanes, the door and the packet](lanes-and-packets.md)).
+A kit is a versioned, released set of IA records with a few sidecar files. The `ia` plugin carries nine public kits and can use kits installed in the IA home. A repository binds a kit's capabilities to lane keys, and the lanes deliver the bound capability as a packet ([Lanes, the door and the packet](lanes-and-packets.md)).
 
-## The eight public kits
+## The nine public kits
 
 Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../../kits/index.json) lists each kit's latest release and the keys it offers.
 
@@ -35,8 +35,9 @@ Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../
 | [`ia-slack-base`](../../kits/ia-slack-base/README.md) (`inventarch/ia-slack-base-kit`) | Public base vocabulary | `slack-system` (`@slack-channel`), five channel governance rules and the offline `check-slack-channels` verifier |
 | [`ia-design-base`](../../kits/ia-design-base/README.md) (`inventarch/ia-design-base-kit`) | Public base vocabulary | `design-base-system` (`@design-token`, `@level`, `@part`, `@slot`, `@pattern`, `@recipe`) and the offline `check-design-patterns` verifier |
 | [`ia-product-base`](../../kits/ia-product-base/README.md) (`inventarch/ia-product-base-kit`) | Public base vocabulary | `product-base-system` (`@prd`) with its relationships and ratification rules, and the offline `check-prds` verifier |
+| [`ia-repo-law`](../../kits/ia-repo-law/README.md) (`inventarch/ia-repo-law-kit`) | Operating law | Nine laws for repositories several agent teams share, and the tool that sets them up: worktree lanes and teardown, Git hooks, the projected `AGENTS.md`, version checks and the CI workflow |
 
-Only the three lane defaults offer binding keys. The five base vocabulary kits offer none; they carry vocabulary and checks. All eight are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
+Only the three lane defaults offer binding keys. The five base vocabulary kits offer none; they carry vocabulary and checks. `ia-repo-law` offers none and mints no words. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
 
 ## Anatomy of a kit
 
@@ -78,6 +79,7 @@ Which public kits carry which sidecars today:
 | ia-kb | yes | yes | yes | | |
 | ia-authoring | yes | yes | yes | | |
 | ia-approval, ia-repo, ia-slack-base, ia-design-base, ia-product-base | yes | | | | |
+| ia-repo-law | yes | | | | yes |
 
 Every public kit depends only on the language base, `inventarch/language ^3.0.0`.
 

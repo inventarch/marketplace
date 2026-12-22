@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "session": [
+    {
+      "run": "scripts/session.mjs",
+      "events": [
+        "startup",
+        "resume",
+        "clear",
+        "compact"
+      ],
+      "timeout": 15
+    }
+  ]
+}

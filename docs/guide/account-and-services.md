@@ -20,7 +20,7 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-Everything on this page is optional. The plugin and its eight public kits work with no account and no network beyond the first download of the IA door. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
+Everything on this page is optional. The plugin and its nine public kits work with no account and no network beyond the first download of the IA door. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
 
 ## The InventArch account connector
 

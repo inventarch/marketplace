@@ -42,6 +42,7 @@ test('the committed package.json is the bundled kits\' claim: latest release, ar
     'ia-method',
     'ia-product-base',
     'ia-repo',
+    'ia-repo-law',
     'ia-slack-base',
   ]);
   for (const row of pkg.ia.kits) {

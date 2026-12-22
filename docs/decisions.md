@@ -140,3 +140,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Keep one local IA server.** Let Codex choose the thread directory, resolve the installed adapter separately and serve a verified Apps build. Use the exact published door selected by the verified installation or language source release. The advisory method belongs to the Knowledge kit. This updates the launch rule in `public-door-codex`. | Proposed for maintainer review | `public-workspace-workbench` |
+
+## One operating law for a shared repository
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Ship one operating law for repositories several agent teams share.** `kits/ia-repo-law` (`inventarch/ia-repo-law-kit`) carries nine laws and one tool. Worktrees live in the repository's ignored `.worktrees`; a Git hook registers every worktree in the IA home, whatever host made it; a lane is removed only when its work is on the remote and confirmed and nothing else exists only there; the repository's laws are projected into one committed `AGENTS.md`; the pin in `package.json` is the one IA version. Git hooks and CI enforce it, because every host meets those and no host hook reaches them all. Fenced coordination stays a separate engine the tool can register with. | Proposed for maintainer review | `public-repo-law` |

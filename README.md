@@ -89,7 +89,7 @@ Using Google Antigravity, Gemini CLI or GitHub Copilot, or setting this up for a
 ## 🧰 What's in the box
 
 - **1 plugin**, `ia`, with three lanes, three setup commands (`/ia:init`, `/ia:doctor`, `/ia:delegate`) and four helper agents.
-- **8 public kits**: three lane defaults (`ia-method`, `ia-kb`, `ia-authoring`) and five vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). See [Kits](docs/guide/kits.md).
+- **9 public kits**: three lane defaults (`ia-method`, `ia-kb`, `ia-authoring`), one operating law for repositories several agent teams share (`ia-repo-law`) and five vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). See [Kits](docs/guide/kits.md).
 
 ## 🩺 Troubleshooting
 

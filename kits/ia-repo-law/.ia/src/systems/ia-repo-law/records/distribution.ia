@@ -1,0 +1,8 @@
+#! ia 1.0
+
+@distribution ia-repo-law-distribution
+  meaning
+    says "The release root of the repository operating law kit: its ia-repo-law system."
+    answers "Which records does the repository law kit release ship?"
+  distribution
+    records [@system ia-repo-law]

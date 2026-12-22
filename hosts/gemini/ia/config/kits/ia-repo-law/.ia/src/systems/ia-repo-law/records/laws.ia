@@ -1,0 +1,100 @@
+#! ia 1.0
+
+@law repo-law-lane
+  meaning
+    says "One task, one worktree, inside the repository. Every task gets its own worktree in the repository's ignored lane folder (.worktrees by default), on its own branch, cut from the freshly fetched default branch and tracking nothing. The main checkout stays on the default branch and no task edits it. A worktree a host made elsewhere is a stray: registered, named, and moved into a lane or adopted in place."
+    answers "Where does an agent work?"
+  governance
+    severity blocking
+    requires "Work in a lane made by repo-law start. Never edit the main checkout, another team's lane, or a worktree with no task."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-register
+  meaning
+    says "Every worktree is on record where every team can read it. The register is one file per worktree in the person's IA home, written by a Git hook at the moment Git makes the worktree, so it covers hosts that never read a rule. It holds the task, branch, path, host, session id and last commit, and never a prompt, a message or a credential. It is a shared list, not a lock: two teams that name the same task are stopped, two that name overlapping paths are told."
+    answers "Where does a team see who is working where?"
+  governance
+    severity blocking
+    requires "Read the open lanes before starting, name the task in plain words, and name the paths it will write when another lane is open."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-commits
+  meaning
+    says "Small commits, on the task branch, by the author who pushes. Commits go to the task branch only. The default branch takes changes through a pull request. A detached HEAD holds no commit, because nothing names it. The stash is shared by every worktree of a clone, so no lane uses it. A repository adds its own message rules, forbidden text and size limit in its settings."
+    answers "What makes a commit acceptable?"
+  governance
+    severity blocking
+    requires "Commit to the task branch only, never to a protected branch or a detached HEAD, never git stash, never discard a change you did not make, and never bypass a hook with --no-verify."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-pull-requests
+  meaning
+    says "One pull request per task, judged on its remote checks. A pull request carries one task. Its title is a whole sentence, its description says what changed and what was run, and it is ready when the remote checks are green, not when a local run passed."
+    answers "What makes a pull request ready?"
+  governance
+    severity blocking
+    requires "Open one pull request per task, describe what changed and what was run, and call it ready only when its remote checks pass."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-teardown
+  meaning
+    says "A lane closes when its work is confirmed and on the remote, and nothing else exists only there. A lane may be removed when all of these hold, tested against the remote at that moment: nothing holds it (a lock, an unfinished Git operation, a running session); no tracked change, untracked file or hidden change; every commit is on the remote; the work is in the default branch or a named person confirmed the task; and every ignored file is disposable, identical in the main checkout, or copied out with a digest. git status says nothing about ignored files, and Git and most hosts delete them without a word. The team that opened a lane closes it. Lanes nobody owns close in a batch whose exact plan a person agreed to."
+    answers "When may a worktree be removed?"
+  governance
+    severity blocking
+    requires "Close a lane with repo-law finish or repo-law sweep. Never delete a worktree folder, never pass --force to git worktree remove, and never delete a remote branch as part of teardown."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-one-version
+  meaning
+    says "A repository names one exact IA version and everything follows it. The pin is the exact @inventarch/cli version in package.json. The lockfile, the installed copy and every committed door entry equal it. A global ia hands over to the pinned copy, so it is a launcher and never a second version. Upgrades change the pin first, in a pull request, one repository at a time."
+    answers "Which IA version runs in a repository?"
+  governance
+    severity blocking
+    requires "Pin one exact version, commit its lockfile, keep every committed door entry equal to it, and set IA_ALLOW_HANDOFF=1 where a global ia is installed."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-one-projection
+  meaning
+    says "Agents read one committed AGENTS.md; every other host file points at it. The repository's laws are records. repo-law project writes them into one marked block of a committed AGENTS.md. CLAUDE.md, GEMINI.md and the like point at that file and add nothing another host needs. A committed file reaches cloud agents and fresh clones, which a machine-local packet never does."
+    answers "Where does an agent read this repository's rules?"
+  governance
+    severity blocking
+    requires "Change the record, project it, commit both. Never edit the projected block by hand and never keep a rule every agent needs in one host's own file."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-checks-in-ci
+  meaning
+    says "CI runs the same check an agent runs. Hooks can be bypassed, and a cloud agent's clone may have none. The committed workflow runs repo-law check over the pull request's commits, title and description, and runs the pinned ia validate over the records where the repository is an IA workspace. It becomes a gate only when the repository's branch rules require it."
+    answers "What stops a change that skipped the hooks?"
+  governance
+    severity blocking
+    requires "Commit the generated workflow, regenerate it with repo-law ci when settings change, and make its jobs required on the default branch."
+  subject
+    subject-word workspace
+    subject-kind definition
+
+@law repo-law-honest-standing
+  meaning
+    says "A rule says what enforces it. Each rule is one of four things: refused by a Git hook, refused by CI, reported, or an instruction with nothing behind it. No provider can be forced to make its worktrees here, to read AGENTS.md to the end, or to keep an ignored file when it cleans up."
+    answers "How does a reader know whether a rule is enforced?"
+  governance
+    severity blocking
+    requires "State a rule's standing beside it, and never describe an instruction as enforced."
+  subject
+    subject-word workspace
+    subject-kind definition
