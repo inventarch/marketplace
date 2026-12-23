@@ -1,0 +1,161 @@
+{
+  "format": 2,
+  "kit": "inventarch/ia-repo-law-kit",
+  "version": "0.2.1",
+  "archive": "d9d3ab6ee0436e229fb7b98e8daf8bdacfc76af35f5270c753c10eff24fee2a3",
+  "records": [
+    {
+      "system": "ia-repo-law",
+      "word": "agent",
+      "name": "ia-repo-law-steward"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-01-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-01-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-02-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-02-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-03-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-03-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-04-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-04-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-05-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-05-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-06-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-06-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-07-failure"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "case",
+      "name": "repo-law-req-07-success"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "check",
+      "name": "ia-repo-law-coverage"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "check",
+      "name": "repo-law-check"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "contract",
+      "name": "ia-repo-law"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "distribution",
+      "name": "ia-repo-law-distribution"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-checks-in-ci"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-commits"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-honest-standing"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-lane"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-one-projection"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-one-version"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-pull-requests"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-register"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "law",
+      "name": "repo-law-teardown"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "mandate",
+      "name": "ia-repo-law-stewardship"
+    },
+    {
+      "system": "ia-repo-law",
+      "word": "system",
+      "name": "ia-repo-law"
+    }
+  ],
+  "offers": {
+    "keys": []
+  }
+}

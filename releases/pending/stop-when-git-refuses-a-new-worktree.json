@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Stop when Git refuses a new worktree",
+  "summary": "The `ia-repo-law` kit 0.2.1 makes `start` stop with Git's own error whenever `git worktree add` fails, for example when a post-checkout hook refuses the place. It used to carry on if Git had already made the folder. `--version` now names the kit version.",
+  "plugins": [
+    "ia"
+  ]
+}

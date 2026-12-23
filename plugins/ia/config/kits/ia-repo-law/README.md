@@ -64,6 +64,8 @@ A person who keeps every repository's worktrees in one place names it in the IA 
 
 `start` then makes `<folder>/<repository folder name>/<task>`. Lanes already in the repository's own folder stay lanes. The path is never written into the repository, and other people keep the default.
 
+When `git worktree add` fails, `start` stops and prints Git's error, even if Git had already made the folder. That includes a post-checkout hook that refuses the place. It removes nothing: it names the folder and the branch Git left.
+
 ## What stays outside
 
 - The register is a shared list, not a lock. A person who has a fenced coordination engine can name it in the IA home's `config.json` as `{ "repoLaw": { "coordination": "<path>" } }`, and `start` registers each lane there too.
