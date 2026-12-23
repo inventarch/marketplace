@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Stop repo-law's set-up before it writes",
+  "summary": "The `ia-repo-law` kit 0.2.2 makes `setup --apply` write nothing and install no hook when the rules cannot be written into `AGENTS.md` or a Git hook would be lost. It used to write every file first and only then exit 1. The preview now names what would stop it. Advice about Lefthook, Husky, `core.hooksPath` or an ignored `AGENTS.md` still lets set-up write the rest. `hooks install` also checks before it writes.",
+  "plugins": [
+    "ia"
+  ]
+}
