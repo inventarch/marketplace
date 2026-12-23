@@ -2,7 +2,7 @@
 // teardown case checks both sides: what it refuses, and that a refusal leaves every byte where it was.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -43,7 +43,8 @@ function world({ files = {}, mode = 'enforce', config = {}, name = 'repo-law-' }
     writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), ...config }));
     law(main, 'setup', '--apply'); law(main, 'project', '--write'); law(main, 'ci', '--write');
   }
-  git(main, 'add', '-A'); git(main, 'commit', '--quiet', '-m', 'adopt'); git(main, 'push', '--quiet', 'origin', 'HEAD:main');
+  // --allow-empty, because a set-up that stops writes nothing to commit.
+  git(main, 'add', '-A'); git(main, 'commit', '--quiet', '--allow-empty', '-m', 'adopt'); git(main, 'push', '--quiet', 'origin', 'HEAD:main');
   const lane = task => { const done = law(main, 'start', task, '--json'); assert.equal(done.status, 0, done.err); return JSON.parse(done.out).path; };
   const commit = (path, all, message = 'work') => { put(path, all); git(path, 'add', '-A'); git(path, 'commit', '--quiet', '-m', message); };
   const finish = (name, ...args) => { const done = law(main, 'finish', name, '--json', ...args); return { status: done.status, err: done.err, ...(done.out ? JSON.parse(done.out) : {}) }; };
@@ -406,6 +407,79 @@ test('an edited tool copy, a tracked lane and a generated AGENTS.md are refused'
   assert.match(w.law(w.main, 'check').out, /TOOL-CHANGED/);
   const packet = world({ files: { 'AGENTS.md': `# IA position packet: x\n\nia-generated ${'a'.repeat(64)} ${'b'.repeat(64)} ia-codex\n` } });
   assert.equal(packet.setup.status, 1); assert.match(packet.setup.out, /machine-local packet/);
+});
+
+// Every file set-up could write, with its bytes and mode: the checkout, this clone's hooks and the hooks' own copy of the tool.
+function written(main) {
+  const found = {};
+  const visit = path => {
+    if (!existsSync(path)) return;
+    const at = lstatSync(path);
+    if (at.isDirectory()) { for (const name of readdirSync(path)) if (join(path, name) !== join(main, '.git')) visit(join(path, name)); return; }
+    found[path.slice(main.length + 1)] = `${at.mode.toString(8)} ${readFileSync(path).toString('base64')}`;
+  };
+  for (const path of [main, join(main, '.git/hooks'), join(main, '.git/repo-law')]) visit(path);
+  return found;
+}
+
+test('set-up that cannot project the rules writes nothing and installs no hook, the first time and later', () => {
+  const packet = `# IA position packet: x\n\nia-generated ${'a'.repeat(64)} ${'b'.repeat(64)} ia-codex\n`;
+  const fresh = world({ files: { 'AGENTS.md': packet } });
+  assert.equal(fresh.setup.status, 1);
+  assert.match(fresh.setup.out, /Stops set-up: AGENTS\.md is a machine-local packet/);
+  assert.match(fresh.setup.out, /Nothing was written and no hook was installed/);
+  assert.doesNotMatch(fresh.setup.out, /^Wrote/m);
+  for (const path of ['.ia', '.github', 'CLAUDE.md', '.git/repo-law', '.git/hooks/pre-commit']) assert.equal(existsSync(join(fresh.main, path)), false, path);
+  assert.equal(readFileSync(join(fresh.main, 'AGENTS.md'), 'utf8'), packet);
+
+  const w = world({ mode: 'observe' });
+  const agents = join(w.main, 'AGENTS.md');
+  writeFileSync(agents, readFileSync(agents, 'utf8').replace('<!-- END IA REPO LAW -->', ''));
+  rmSync(join(w.main, 'CLAUDE.md')); rmSync(join(w.main, '.git/hooks/pre-push'));
+  writeFileSync(join(w.main, '.git/repo-law/repo-law.mjs'), '// an older copy\n');
+  const before = written(w.main);
+  const preview = w.law(w.main, 'setup', '--mode', 'enforce', '--json'), applied = w.law(w.main, 'setup', '--mode', 'enforce', '--apply', '--json');
+  assert.deepEqual([preview.status, applied.status], [1, 1]);
+  assert.deepEqual(JSON.parse(applied.out), JSON.parse(preview.out), 'a preview says what an apply would stop on');
+  assert.equal(JSON.parse(applied.out).applied, false);
+  assert.deepEqual(JSON.parse(applied.out).conflicts.map(c => [c.code, c.stops]), [['REPO-LAW-BLOCK', true]]);
+  assert.deepEqual(written(w.main), before);
+});
+
+test('set-up that would have to overwrite a hook stops before the first file, and so does hooks install', () => {
+  const w = world({ mode: 'observe' });
+  const hook = join(w.main, '.git/hooks/pre-push');
+  writeFileSync(hook, '#!/bin/sh\nexit 0\n'); writeFileSync(`${hook}.before-repo-law`, '#!/bin/sh\nexit 1\n');
+  rmSync(join(w.main, 'CLAUDE.md')); rmSync(join(w.main, '.git/hooks/pre-commit'));
+  const before = written(w.main);
+  const preview = w.law(w.main, 'setup', '--json'), applied = w.law(w.main, 'setup', '--apply', '--json');
+  assert.deepEqual([preview.status, applied.status], [1, 1], applied.err);
+  assert.deepEqual(JSON.parse(applied.out), JSON.parse(preview.out));
+  assert.deepEqual(JSON.parse(applied.out).conflicts.map(c => [c.code, c.stops]), [['REPO-LAW-HOOK', true]]);
+  assert.deepEqual(written(w.main), before);
+  const installed = w.law(w.main, 'hooks', 'install');
+  assert.equal(installed.status, 1); assert.match(installed.err, /REPO-LAW-HOOK: .*both exist; keep one/);
+  assert.deepEqual(written(w.main), before);
+});
+
+test('advice about a hook manager or an ignored AGENTS.md is given, and set-up still applies', () => {
+  const cases = [
+    [{ 'lefthook.yml': 'extends:\n  - other.yml\n' }, [], 'REPO-LAW-LEFTHOOK'],
+    [{ '.husky/pre-commit': 'exit 0\n' }, [], 'REPO-LAW-HOOK-MANAGER'],
+    [{ '.gitignore': '/AGENTS.md\n' }, ['--keep-agents-ignored'], 'REPO-LAW-IGNORED'],
+  ];
+  for (const [files, flags, code] of cases) {
+    const w = world({ mode: 'observe', files });
+    const own = Object.keys(files)[0], text = readFileSync(join(w.main, own), 'utf8');
+    if (flags.length) w.put(w.main, files);
+    rmSync(join(w.main, 'CLAUDE.md'));
+    const done = w.law(w.main, 'setup', '--apply', '--json', ...flags), result = JSON.parse(done.out);
+    assert.equal(done.status, 1, 'a step is left for a person');
+    assert.deepEqual([result.applied, result.conflicts.map(c => [c.code, c.stops])], [true, [[code, false]]]);
+    assert.equal(readFileSync(join(w.main, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
+    if (!flags.length) assert.equal(readFileSync(join(w.main, own), 'utf8'), text, `${own} is the person's to change`);
+    assert.match(w.law(w.main, 'setup', '--apply', ...flags).out, /Yours to settle: /);
+  }
 });
 
 test('a hostile lockfile and a hostile description are read in linear time', () => {
