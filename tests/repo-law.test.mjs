@@ -460,3 +460,25 @@ test('a worktree folder of one\'s own that cannot be used is refused before anyt
   assert.match(w.law(w.main, 'start', 'A task').err, /config\.json/);
   assert.equal(w.git(w.main, 'worktree', 'list').split('\n').length, 1);
 });
+
+test('start stops with Git\'s own words when git worktree add fails, though the folder was made', () => {
+  const w = world();
+  // A computer's own post-checkout guard: Git makes the worktree first, then reports the guard's refusal.
+  w.law(w.main, 'hooks', 'remove');
+  writeFileSync(join(w.main, '.git/hooks/post-checkout'), '#!/bin/sh\necho "guard: this worktree is in the wrong place" >&2\nexit 1\n', { mode: 0o755 });
+  w.law(w.main, 'hooks', 'install');
+  const path = join(w.main, '.worktrees', 'a-task');
+  const done = w.law(w.main, 'start', 'A task', '--json');
+  assert.equal(done.status, 1, done.out);
+  assert.equal(done.out, '', 'nothing is reported as started');
+  assert.match(done.err, /REPO-LAW-GIT: git worktree add failed: [^]*guard: this worktree is in the wrong place/);
+  assert.ok(existsSync(path), 'what Git made is left for a person to look at');
+  assert.ok(done.err.includes(path) && done.err.includes('work/a-task'), 'the folder and the branch left behind are named');
+  const { lanes } = JSON.parse(w.law(w.main, 'lanes', '--json').out);
+  assert.notEqual(lanes[0].lane?.task, 'A task', 'the task is not on record as started');
+});
+
+test('the tool names the kit version it ships in', () => {
+  const w = world(), release = JSON.parse(readFileSync(new URL('../kits/ia-repo-law/.ia/release.json', import.meta.url), 'utf8'));
+  assert.equal(w.law(w.main, '--version').out.trim(), release.version);
+});
