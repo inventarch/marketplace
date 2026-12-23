@@ -1,7 +1,7 @@
 {
   "format": 1,
   "pluginVersion": {
-    "ia": "1.10.2"
+    "ia": "1.11.0"
   },
   "nativeHeader": "#! ia 1.0",
   "released": {

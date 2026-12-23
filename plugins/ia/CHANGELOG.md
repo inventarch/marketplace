@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0
+
+Ship one operating law for shared repositories.
+
+- **Ship one operating law for shared repositories.** The new `ia-repo-law` kit sets a repository up for several agent teams on different hosts: one worktree per task in `.worktrees`, a register in the IA home, a teardown that removes nothing that exists only there, one projected `AGENTS.md`, one IA version, and the Git hooks and CI workflow that enforce them. Nothing changes in a repository until its set-up is applied.
+
 ## 1.10.2
 
 Preserve same-size edits to workspace bindings.
