@@ -49,6 +49,7 @@ test('the plugin carries the three lane defaults and the public base vocabulary 
     'ia-method',
     'ia-product-base',
     'ia-repo',
+    'ia-repo-law',
     'ia-slack-base',
   ]);
   const entries = { 'ia-authoring': ['delivery.*', 'authoring-deliver'], 'ia-kb': ['knowledge.*', 'kb-knowledge'], 'ia-method': ['work.*', 'method-operate'] };
@@ -57,6 +58,7 @@ test('the plugin carries the three lane defaults and the public base vocabulary 
     'ia-design-base': ['design-base-system', 'check-design-patterns'],
     'ia-product-base': ['product-base-system', 'check-prds'],
     'ia-repo': ['repo-system', 'check-layers'],
+    'ia-repo-law': ['ia-repo-law', 'repo-law-check'],
     'ia-slack-base': ['slack-system', 'check-slack-channels'],
   };
   for (const kit of kits) {

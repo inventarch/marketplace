@@ -806,5 +806,20 @@
   decision
     question "How can a clean plugin distinguish the project from the plugin's installation directory?"
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, pinned native reads, a verified Apps resource and read-only advice from the Knowledge kit. Keep hooks off."
+    choice "The Codex launcher preserves the thread directory and loads the adapter from the exact installed version. Keep one IA server, a verified Apps resource and read-only advice from the Knowledge kit. Both workbench and native calls use the published door selected by a verified workspace pin or the language source release. Unpinned installations use the catalogue default. Keep hooks off."
     rationale "The previous working directory selected the plugin itself. A project path from an agent cannot establish authority. The host can select a trusted project without requiring a project-specific server."
+
+@decision public-repo-law
+  meaning
+    says "The public catalogue ships one operating law for repositories several agent teams share, enforced by Git hooks and CI."
+  work
+    title "Ship one operating law for repositories several agent teams share"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-22"
+    source "docs/decisions.md"
+  decision
+    question "What gives agent teams on different hosts one line of operation in one repository?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "kits/ia-repo-law (inventarch/ia-repo-law-kit) carries nine laws and one zero-dependency tool. Worktrees live in the repository's ignored .worktrees, or in the one folder a person names in their IA home. A Git hook registers every worktree in the IA home, whatever host made it. A lane is removed only when its work is on the remote and confirmed and nothing else exists only there. The repository's laws are projected into one committed AGENTS.md. The pin in package.json is the one IA version. Git hooks and CI enforce it. Fenced coordination stays a separate engine the tool can register with."
+    rationale "Hosts keep worktrees, sessions and instructions in different places and only some of them run hooks, so a rule that lives in one host's settings reaches one team. Every host uses Git, and every change meets the pipeline. Host clean-ups and git worktree remove delete ignored files without a word, so the teardown test covers them. The register is a list and not a lock, so it can be public and needs no server."

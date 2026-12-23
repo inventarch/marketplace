@@ -28,7 +28,7 @@ These pages explain the parts of this repository one at a time, with diagrams dr
 | --- | --- |
 | [Install and host support](install.md) | How to install the `ia` plugin in Claude Code, Codex, Google Antigravity or Gemini CLI, how to set up a team repository, and what each host loads |
 | [Lanes, the door and the packet](lanes-and-packets.md) | How a request becomes a method packet: the three lanes, the IA door, bindings, task pins and what a packet holds |
-| [Kits](kits.md) | What a kit is, the eight public kits, where the core finds kits, how `kit.mjs` installs and binds them, and how systems, kits and hosted methods divide |
+| [Kits](kits.md) | What a kit is, the nine public kits, where the core finds kits, how `kit.mjs` installs and binds them, and how systems, kits and hosted methods divide |
 | [Hooks, handlers and kit trust](hooks-and-trust.md) | What runs at session start and around tool calls, which kits may run code, and how a governed repository fails closed |
 | [Account, design service and delegation](account-and-services.md) | The InventArch account connector, installing licensed kits after sign-in, the hosted design stage and `/ia:delegate` |
 | [Method reports](method-reports.md) | The ceiling and exit-evidence reports, the advisory hook that runs them, and the method gate |
@@ -57,7 +57,7 @@ flowchart LR
     Boot["scripts/bootstrap.mjs"]
     Handlers["scripts/handlers.mjs"]
     Tools["scripts/kit.mjs, bind.mjs,<br/>resolve.mjs, check.mjs"]
-    Bundled["config/kits/<br/>eight bundled kits"]
+    Bundled["config/kits/<br/>nine bundled kits"]
   end
 
   subgraph Repo["Your repository"]

@@ -1,6 +1,6 @@
 {
   "name": "@inventarch/public-kits",
-  "version": "1.6.0",
+  "version": "1.8.1",
   "description": "The public InventArch method kits as one package: each kit's IA archive and manifest, with its folder, for an IA engine to expand (contract C7b).",
   "license": "Apache-2.0",
   "repository": {
@@ -72,6 +72,14 @@
         "manifest": "0681937c6b335aa24531a236ccda7bde9d462a97f3b57550fc54af049e4d04f4",
         "sources": "35dacc36e0dab3472d6ac0f906b0d0b34cac4cf854ce5c155fc418a61f11e97a",
         "folder": "ia-repo"
+      },
+      {
+        "id": "inventarch/ia-repo-law-kit",
+        "version": "0.2.1",
+        "archive": "e0c49bc9b4890f66753d620bb3b31caa5962bef35d5c686c30851bb2475d4382",
+        "manifest": "2c32bfdeb3a268fdca7aff0416e308b56d8f2b00e54c4f7bc99e2a03077aad90",
+        "sources": "8522b68d13daf1bcfab4fcb7fd9dc4dbb95d19c5dfcdee354fb8448662013ce6",
+        "folder": "ia-repo-law"
       },
       {
         "id": "inventarch/ia-slack-base-kit",

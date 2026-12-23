@@ -1,0 +1,63 @@
+{
+  "format": "inventarch-marketplace.changeset.v1",
+  "plugin": "ia",
+  "version": "1.10.0",
+  "previous": "1.9.0",
+  "bump": "minor",
+  "notes": [
+    {
+      "id": "bind-check-kit-routes",
+      "bump": "patch",
+      "title": "Report bound kit routes in ia:doctor",
+      "summary": "ia:doctor runs bind.mjs check in an IA workspace and reports each bound kit's supply route (installed, hosted, proprietary-installed-locally or no-route)."
+    },
+    {
+      "id": "check-a-task-pin-s-workspace-on",
+      "bump": "patch",
+      "title": "Check a task pin's workspace on every read and write",
+      "summary": "The resolver accepts a task pin only when the pinned workspace is the same directory, on read and again before it writes. Two folders whose names differ only by case no longer share a pin, and a link to the workspace is accepted. If the filesystem cannot supply a file identity, including when Node reports the all-ones marker as a signed value, the resolved real paths must match exactly. A qualified rebind, a qualified check and `kit.mjs repin` apply the same test. An interrupted write no longer leaves a partial earlier revision that blocks later updates, and the ordinary resolver's refusal of a held lock (pin formats 1 to 3) names the folder to remove. The lock of a qualified write (format 4) works as before: it is taken over only when it records a process of this machine that has died, and otherwise the write times out and refuses."
+    },
+    {
+      "id": "check-that-every-bound-kit-has-a",
+      "bump": "minor",
+      "title": "Check that every bound kit has a route",
+      "summary": "`bind.mjs check` reads a repository's bindings and lock and reports each bound kit as installed, hosted, proprietary and installed locally, or bound with no route. It exits 1 when a kit has no route, and `--strict` also refuses a locally installed proprietary kit unless `--allow-local` names its publisher. It writes nothing, so it can run in CI."
+    },
+    {
+      "id": "kit-archive-connector",
+      "bump": "minor",
+      "title": "Install licensed kits from the connector's kit_archive",
+      "summary": "ia:init section 6 now calls the InventArch connector's kit_archive, which returns the kit archive itself, and `kit-fetch.mjs take <saved file>` checks the file the host saved (raw or base64) against the offered SHA-256 before `kit.mjs add --from` installs it. The signed URL from kit_download could not be redeemed without the host's sign-in, so licensed kits failed with HTTP 401. kit_download with `kit-fetch.mjs get` stays as the fallback for an API without kit_archive."
+    },
+    {
+      "id": "name-the-project-a-shared-task-pin",
+      "bump": "patch",
+      "title": "Name the project a shared task pin sits under",
+      "summary": "The README says how the door names the project of a task pin and when a resolver call shares that pin. After a compaction the bootstrap offers ia_method only for a pin under the workspace's folder name or in the folder IA_CORE_RUN_ROOT names; for any other it names the pin file and the resolver command. When one task has both, it shows the pin keyed by workspace."
+    },
+    {
+      "id": "open-a-workspace-workbench-in-chat",
+      "bump": "minor",
+      "title": "Open a workspace workbench in chat",
+      "summary": "Preview local projects before setup, explore scoped work, sources and relationships, and ask the read-only Knowledge steward when to reuse records, define systems or share a kit."
+    },
+    {
+      "id": "read-the-bindings-file-only-as-a",
+      "bump": "patch",
+      "title": "Read the bindings file only as a file of the workspace",
+      "summary": "The ia plugin's scripts read `.ia/bindings.json` only as a file of the workspace, by the IA runtime's rules: a regular file with one name, reached through no link or junction (`.ia` included), of at most 4 MiB and exact UTF-8. Anything else is refused with `IA-CORE-BINDINGS-UNSAFE`, or `IA-CORE-BINDINGS-MALFORMED` for bytes or JSON of another shape, and binds nothing; a repository without the file is unchanged. Every command that writes the file reads it first and refuses such a file too; replace it with a regular file by hand. Writes go in place, through a descriptor checked to be that file and opened by its name inside the `.ia` the command checked, which it holds as its working folder (on Linux and macOS by identity, so a new file is created in the folder entered; on Windows Node opens the name through that folder's path, so a change of where the path leads after the checks remains a limit), never through a link, keeping its owner and access, never more than 4 MiB, and are refused with `IA-CORE-BINDINGS-CHANGED` when the file changed since the command read it, checked once more through the opened file before it is truncated; with no lock, an edit saved after that last check can still be lost. Files are compared by device and inode, and a volume that reports inode 0 or all ones, which gives files no identity, is refused with `IA-CORE-BINDINGS-UNSAFE`: a restriction of the plugin's own, which the IA runtime's reader does not make. Workspace discovery in the scripts that use `findWorkspace`, which looks at 64 folders at most, stops at a folder whose `.ia` is a link rather than passing it over for an enclosing workspace, and a command that reads the bindings refuses that link. The plugin's workspace copy for a check takes only the bytes the reader admitted, and refuses an adopted source root inside `.ia`, as the IA runtime does. The IA door the plugin runs takes the runtime's rules, without the plugin's own restrictions, from the IA release its pin moves to; the workspace copies the `ia-authoring` kit (probe and field-lint) and the `ia-approval` kit (`check-seal.mjs`) make with their own code follow with those kits' next releases."
+    },
+    {
+      "id": "restore-workbench-cards-from-saved-chats",
+      "bump": "patch",
+      "title": "Restore workbench cards from saved chats",
+      "summary": "Open the inline project workbench even when an older chat stored null tool metadata. Preserve the UI resource in new results and keep scoped reads available."
+    },
+    {
+      "id": "set-up-a-hosted-organization-from-an",
+      "bump": "minor",
+      "title": "Set up a hosted organization from an agent",
+      "summary": "Register or connect a workstation through browser-approved InventArch sign-in and install the public workspace kits."
+    }
+  ]
+}

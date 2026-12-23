@@ -37,9 +37,8 @@ export const BINDINGS_LIMIT = 4 * 1024 * 1024;
 // Read-only, never through a final link where the platform can refuse one, never waiting on a FIFO, never making a
 // terminal the process's own.
 const READ_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0) | (constants.O_NOCTTY ?? 0);
-// The sidecar there, opened to write in place: never through a final link where the platform can refuse one, never
-// waiting on a FIFO or taking a terminal, never created.
-const WRITE_FLAGS = constants.O_WRONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0) | (constants.O_NOCTTY ?? 0);
+// Check the existing bytes and write in place through the same descriptor. Never create a missing file here.
+const WRITE_FLAGS = constants.O_RDWR | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0) | (constants.O_NOCTTY ?? 0);
 // A new sidecar, created only where nothing is, never through a link.
 const CREATE_FLAGS = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0) | (constants.O_NOCTTY ?? 0);
 
@@ -65,9 +64,8 @@ function judgeName(stat, unsafe) {
   if (stat.nlink !== 1n) throw unsafe('it is a second name for another file');
 }
 
-// Whether a name's stat is the sidecar as a command read it: the same file, of the same size, modification and change
-// time. The writer and the workspace copy both ask it, so they agree on what a change since the read is; `unsafe` makes
-// the refusal of an identity the volume cannot prove.
+// The writer and the workspace copy both check file identity, size and times. Before overwriting an existing
+// file the writer also compares the original bytes, since two in-place saves can share a timestamp.
 export const sameAsRead = (stat, readAs, unsafe) => same(stat, readAs, unsafe) && stat.size === readAs.size && stat.mtimeNs === readAs.mtimeNs && stat.ctimeNs === readAs.ctimeNs;
 
 // Whether .ia, as it is now, is still the folder looked at first: not gone, not a link or junction (which lstat sees as
@@ -92,6 +90,18 @@ function folders(root, path) {
   try { parent = lstatOrNull(folder); } catch (error) { throw unsafeError(path, `.ia cannot be read: ${reasonOf(error)}`); }
   if (parent !== null && parent.isSymbolicLink()) throw unsafeError(path, '.ia is a link or junction');
   return { rootStat, folder, parent };
+}
+
+// Read at most one byte past a size already checked against BINDINGS_LIMIT, so growth is visible too.
+function readSized(fd, size) {
+  const bytes = Buffer.alloc(Number(size) + 1);
+  let length = 0;
+  while (length < bytes.length) {
+    const count = readSync(fd, bytes, length, bytes.length - length, null);
+    if (!count) break;
+    length += count;
+  }
+  return bytes.subarray(0, length);
 }
 
 // The sidecar's bytes, or null when the repository has none. .ia and the file are reached through no link or
@@ -132,8 +142,7 @@ function sidecarBytes(root) {
     throw unsafe(`it cannot be opened: ${reasonOf(error)}`);
   }
   try {
-    let opened, now, folderNow, after, again, folderAgain, rootAgain, length = 0;
-    let bytes;
+    let opened, now, folderNow, after, again, folderAgain, rootAgain, bytes;
     try {
       // The file opened is judged as it is, and must be the one its name holds now, in the .ia looked at first: a regular
       // file an editor saved over the name before the open is read, as the IA runtime reads it; anything else at the
@@ -143,14 +152,7 @@ function sidecarBytes(root) {
       folderNow = lstatOrNull(folder);
       if (!opened.isFile() || opened.nlink !== 1n || now === null || now.isSymbolicLink() || !same(opened, now, unsafe) || !stillFolder(folderNow, parent, unsafe)) throw unsafe('it changed while it was opened');
       if (opened.size > BigInt(BINDINGS_LIMIT)) throw unsafe(`it holds more than ${BINDINGS_LIMIT} bytes`);
-      // At most one byte past the opened size, which only a writer could add.
-      bytes = Buffer.alloc(Number(opened.size) + 1);
-      for (;;) {
-        const count = readSync(fd, bytes, length, bytes.length - length, null);
-        if (!count) break;
-        length += count;
-        if (length === bytes.length) break;
-      }
+      bytes = readSized(fd, opened.size);
       after = fstatSync(fd, { bigint: true });
       again = lstatOrNull(path);
       folderAgain = lstatOrNull(folder);
@@ -159,13 +161,12 @@ function sidecarBytes(root) {
       if (error instanceof BindingError) throw error;
       throw unsafe(`it cannot be read: ${reasonOf(error)}`);
     }
-    if (BigInt(length) !== opened.size || after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs || after.nlink !== 1n
+    if (BigInt(bytes.length) !== opened.size || after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs || after.nlink !== 1n
       || again === null || again.isSymbolicLink() || !again.isFile() || again.nlink !== 1n || !same(again, opened, unsafe)
       || !stillFolder(folderAgain, parent, unsafe) || !same(rootAgain, rootStat, unsafe)) throw unsafe('it changed while it was read');
-    const read = bytes.subarray(0, length);
     closed = true;
     try { closeSync(fd); } catch (error) { throw unsafe(`it cannot be closed: ${reasonOf(error)}`); }
-    return { bytes: read, stat: after };
+    return { bytes, stat: after };
   } finally {
     // After a refusal, the close has nothing to add to it.
     if (!closed) try { closeSync(fd); } catch { /* the refusal stands */ }
@@ -187,7 +188,7 @@ const READ_AS = Symbol('the sidecar as it was read');
 export function readBindings(root) {
   const source = readBindingsSource(root);
   if (source === null) return null;
-  Object.defineProperty(source.data, READ_AS, { value: source.stat });
+  Object.defineProperty(source.data, READ_AS, { value: { stat: source.stat, bytes: source.bytes } });
   return source.data;
 }
 
@@ -251,14 +252,13 @@ export function writeBindings(root, data) {
   try { made = lstatOrNull(folder); existing = made?.isDirectory() && !made.isSymbolicLink() ? lstatOrNull(path) : null; } catch (error) { throw unsafe(`it cannot be read: ${reasonOf(error)}`); }
   if (made === null || made.isSymbolicLink() || !made.isDirectory() || (parent !== null && !same(made, parent, unsafe))) throw unsafe(made?.isSymbolicLink() ? '.ia is a link or junction' : '.ia is not the folder it was');
   if (existing !== null) judgeName(existing, unsafe);
-  // Only over the sidecar the command read, or where it found none, looked at here and again through the descriptor
-  // before it is truncated: an edit saved before then is never lost. The write is in place and takes no lock, so one
-  // saved between that last look and the write can be.
+  // Check the name here and the open file again before truncating. This in-place write takes no lock,
+  // so an edit concurrent with the final comparison and write can still be lost.
   const readAs = data?.[READ_AS] ?? null;
   const changed = why => new BindingError(`${path} ${why} this command read it: run the command again`, 'IA-CORE-BINDINGS-CHANGED');
   if (readAs === null && existing !== null) throw changed('was written since');
   if (readAs !== null && existing === null) throw changed('was removed since');
-  if (readAs !== null && !sameAsRead(existing, readAs, unsafe)) throw changed('changed since');
+  if (readAs !== null && !sameAsRead(existing, readAs.stat, unsafe)) throw changed('changed since');
   // Node has no openat, so the .ia checked becomes the working folder and the file is opened, or created, by its name
   // there. The folder entered must be the .ia looked at, still at its name, in the workspace root, before anything is
   // opened. On Linux and macOS the process holds its working folder by identity, so the file is created in the folder
@@ -284,10 +284,15 @@ export function writeBindings(root, data) {
         if (!opened.isFile() || opened.nlink !== 1n || now === null || now.isSymbolicLink() || !same(opened, now, unsafe) || (existing !== null && !same(opened, existing, unsafe))
           || !stillFolder(folderNow, made, unsafe))
           throw unsafe(existing === null ? 'it changed while it was created: nothing was written, and the empty file it created is not removed' : 'it changed while it was opened');
-        // The same file may have been written in place since the look above, by another command: the opened file must
-        // still be the sidecar as this command read it.
-        if (readAs !== null && !sameAsRead(opened, readAs, unsafe)) throw changed('changed since');
-        if (existing !== null) ftruncateSync(fd, 0);
+        if (readAs !== null) {
+          if (!sameAsRead(opened, readAs.stat, unsafe) || !readSized(fd, readAs.bytes.length).equals(readAs.bytes)) throw changed('changed since');
+          // Recheck the descriptor and its name after the comparison, before truncating anything.
+          const checked = fstatSync(fd, { bigint: true }), current = lstatOrNull(path);
+          if (checked.nlink !== 1n || current === null || current.isSymbolicLink() || !same(current, checked, unsafe)
+            || !stillFolder(lstatOrNull(folder), made, unsafe)) throw unsafe('it changed while it was checked');
+          if (!sameAsRead(checked, readAs.stat, unsafe)) throw changed('changed since');
+          ftruncateSync(fd, 0);
+        }
         let count = 0;
         while (count < bytes.length) count += writeSync(fd, bytes, count, bytes.length - count, count);
         written = true;

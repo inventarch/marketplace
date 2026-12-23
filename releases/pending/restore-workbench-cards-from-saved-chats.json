@@ -1,9 +1,0 @@
-{
-  "format": "inventarch-marketplace.release-note.v1",
-  "bump": "patch",
-  "title": "Restore workbench cards from saved chats",
-  "summary": "Open the inline project workbench even when an older chat stored null tool metadata. Preserve the UI resource in new results and keep scoped reads available.",
-  "plugins": [
-    "ia"
-  ]
-}

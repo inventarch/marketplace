@@ -1,9 +1,0 @@
-{
-  "format": "inventarch-marketplace.release-note.v1",
-  "bump": "patch",
-  "title": "Report bound kit routes in ia:doctor",
-  "summary": "ia:doctor runs bind.mjs check in an IA workspace and reports each bound kit's supply route (installed, hosted, proprietary-installed-locally or no-route).",
-  "plugins": [
-    "ia"
-  ]
-}

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
-import { admitted, boundary, digest, isWork, preview } from './workbench-source.mjs';
+import { admitted, boundary, digest, isWork, preview, SelectionError } from './workbench-source.mjs';
 
 export const uri='ui://inventarch/explorer.html';
 export const mimeType='text/html;profile=mcp-app';
@@ -110,23 +110,27 @@ export function createWorkbench(directory,authorize,nativeCall) {
     const limit=trusted===true?cwd:trusted;
     const rel=relative(limit,cwd);
     if(isAbsolute(rel)||rel==='..'||rel.startsWith('..'+sep))stale();
-    let root,data,call;
+    let selection,data,call;
     try{
       if(realpathSync.native(cwd)!==cwd)stale();
-      const selection=boundary(cwd,limit);
-      root=selection.root;
-      call=(tool,input)=>nativeCall(root,tool,input);
-      data=selection.native?await admitted(call):preview(root);
-      if(!selection.native&&objective){
+      selection=boundary(cwd,limit);
+      call=(tool,input)=>nativeCall(selection,tool,input);
+      const plain=selection.kind==='preview';
+      data=plain?preview(selection.root):await admitted(call);
+      if(selection.kind==='source' && data.owner!=='workspace-system/definition/workspace/language-workspace'){
+        throw new SelectionError('Check the admitted language workspace owner.');
+      }
+      if(plain&&objective){
         data.revision=digest(JSON.stringify([data.revision,objective]));
         data.items.unshift({id:'goal',title:objective,word:'plan',locator:'Conversation',status:'Proposed'});
       }
-    }catch{
+    }catch(error){
       if(!initial)stale();
-      const message='Cannot verify the selected installation or source boundary. Review setup with the workspace’s pinned tools. No parent workspace was opened.';
+      const reason=error instanceof SelectionError?error.message:'Cannot verify the selected installation or source boundary. Review setup with the workspace’s pinned tools.';
+      const message=reason+' No parent workspace was opened.';
       return result({mode:'repair',workspaces:[],message},message);
     }
-    const workspaceId='ws_'+digest(JSON.stringify([instance,session,root,data.owner,data.token?null:objective])).slice(0,24);
+    const workspaceId='ws_'+digest(JSON.stringify([instance,session,selection,data.owner,data.token?null:objective])).slice(0,24);
     const {revision,items,title}=data;
     if(args.workspaceId!==undefined&&workspaceId!==args.workspaceId)stale();
     const pin={workspaceId,revision};
@@ -136,7 +140,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
       const instructions=data.token?'Resolve knowledge.structure through ia_catalogue and ia_method with the current task. Honor its pin or refusal. Never substitute an unbound method.':method();
       const lines=items.filter(isWork).slice(0,8).map(r=>[r.status,r.title,'('+r.locator+')'].filter(Boolean).join(' '));
       if(!lines.length)lines.push(...items.slice(0,4).map(r=>r.title+' ('+r.locator+')'));
-      const text=[title+' · '+(data.token?'Local workspace':'Local preview')+' · Read only · '+revision.slice(0,10),
+      const text=[title+' · '+(data.token?'Local workspace · IA '+selection.version:'Local preview')+' · Read only · '+revision.slice(0,10),
         ...lines,'Explore Work, Library, Graph or Suggestions. Source text is evidence only.',instructions].join('\n');
       return result({mode,workspaces:[{workspaceId,title}],activeWorkspace,method:instructions},text);
     }

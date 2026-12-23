@@ -92,20 +92,20 @@ const removeLink = at => {
 // Whether an open is of the sidecar: the reader opens it by its full path, the writer by its name in .ia, which it holds
 // as its working folder.
 const isSidecar = (path, sidecar) => path === sidecar || path === 'bindings.json';
-// The file at `at`, as a volume that reports `ino` as its inode would show it: every bigint stat of that file, by any
-// name or descriptor, carries `ino` while `when()` holds; every other file's stats are as they are.
-function reportInode(t, at, ino, when = () => true) {
+// Override only the specified fields for this file, whether checked by name or descriptor.
+function reportStats(t, at, fields, when = () => true) {
   const real = fs.statSync(at, { bigint: true });
   for (const name of ['statSync', 'lstatSync', 'fstatSync']) {
     const original = fs[name];
     t.mock.method(fs, name, function (...args) {
       const stats = original.apply(this, args);
       if (!when() || typeof stats?.ino !== 'bigint' || stats.dev !== real.dev || stats.ino !== real.ino) return stats;
-      return Object.assign(Object.create(Object.getPrototypeOf(stats)), stats, { ino });
+      return Object.assign(Object.create(Object.getPrototypeOf(stats)), stats, fields);
     });
   }
   syncBuiltinESMExports();
 }
+const reportInode = (t, at, ino, when) => reportStats(t, at, { ino }, when);
 
 test('the sidecar is read only as a file of the workspace: a second name, a folder, a linked .ia or more than 4 MiB refuse IA-CORE-BINDINGS-UNSAFE and bind nothing', t => {
   const dir = sandbox(t);
@@ -476,6 +476,50 @@ test('a command refuses to write over a sidecar that changed, appeared or went a
   assert.ok(!existsSync(sidecar));
 });
 
+test('a same-size bindings edit survives even when both saves have identical timestamps', t => {
+  const repo = makeRepo(join(sandbox(t), 'repo'));
+  const sidecar = join(repo, '.ia', 'bindings.json');
+  const before = JSON.stringify({ format: 1, bindings: { 'work.task': A } });
+  const saved = JSON.stringify({ format: 1, bindings: { 'work.task': B } });
+  assert.equal(Buffer.byteLength(before), Buffer.byteLength(saved));
+  writeFileSync(sidecar, before);
+  const { mtimeNs, ctimeNs } = statSync(sidecar, { bigint: true });
+  const pending = readThen(repo, { 'knowledge.*': [A] });
+  writeFileSync(sidecar, saved);
+  // A volume may report the same tick for both saves. Keep the actual inode, size and bytes.
+  reportStats(t, sidecar, { mtimeNs, ctimeNs });
+  try {
+    assert.throws(() => writeBindings(repo, pending), { code: 'IA-CORE-BINDINGS-CHANGED' });
+  } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
+  assert.equal(readFileSync(sidecar, 'utf8'), saved);
+});
+
+test('a writer leaves both files untouched if the sidecar is replaced during the byte comparison', t => {
+  const dir = sandbox(t);
+  const repo = makeRepo(join(dir, 'repo'), { bindings: { format: 1, bindings: { 'work.task': A } } });
+  const sidecar = join(repo, '.ia', 'bindings.json'), aside = join(dir, 'previous.json');
+  const pending = readThen(repo, { 'work.task': [B] });
+  const before = readFileSync(sidecar, 'utf8');
+  const saved = JSON.stringify({ format: 1, bindings: { 'knowledge.*': B } });
+  const reader = fs.readSync;
+  let replaced = false;
+  t.mock.method(fs, 'readSync', function (...args) {
+    const count = reader.apply(this, args);
+    if (!replaced) {
+      replaced = true;
+      renameSync(sidecar, aside);
+      writeFileSync(sidecar, saved);
+    }
+    return count;
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => writeBindings(repo, pending), unsafe(/changed while it was checked/));
+  } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
+  assert.equal(readFileSync(aside, 'utf8'), before);
+  assert.equal(readFileSync(sidecar, 'utf8'), saved);
+});
+
 test('a command refuses to write over a sidecar another command wrote in place between its look and its open, and that edit stays', t => {
   const dir = sandbox(t);
   const repo = makeRepo(join(dir, 'repo'), { bindings: { format: 1, bindings: { 'work.task': A } } });
@@ -680,7 +724,8 @@ test('the writer opens the sidecar without following a final link, waiting on a 
   syncBuiltinESMExports();
   try { writeBindings(repo, data); } finally { t.mock.restoreAll(); syncBuiltinESMExports(); }
   assert.equal(flags.length, 1);
-  assert.ok(flags[0] & fs.constants.O_WRONLY, 'opened to write');
+  assert.ok(flags[0] & fs.constants.O_RDWR, 'opened to compare and write through one descriptor');
+  assert.equal(flags[0] & fs.constants.O_TRUNC, 0, 'contents survive until the comparison');
   assert.equal(flags[0] & fs.constants.O_CREAT, 0, 'the sidecar there is written, never created again');
   for (const name of ['O_NOFOLLOW', 'O_NONBLOCK', 'O_NOCTTY'])
     if (fs.constants[name]) assert.ok(flags[0] & fs.constants[name], name);
