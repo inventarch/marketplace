@@ -2,7 +2,7 @@
 
 @law repo-law-lane
   meaning
-    says "One task, one worktree, inside the repository. Every task gets its own worktree in the repository's ignored lane folder (.worktrees by default), on its own branch, cut from the freshly fetched default branch and tracking nothing. The main checkout stays on the default branch and no task edits it. A worktree a host made elsewhere is a stray: registered, named, and moved into a lane or adopted in place."
+    says "One task, one worktree, in the lane folder. Every task gets its own worktree in the repository's ignored lane folder (.worktrees by default), or in the one folder a person has named for all their lanes, on its own branch, cut from the freshly fetched default branch and tracking nothing. The main checkout stays on the default branch and no task edits it. A worktree a host made elsewhere is a stray: registered, named, and moved into a lane or adopted in place."
     answers "Where does an agent work?"
   governance
     severity blocking
