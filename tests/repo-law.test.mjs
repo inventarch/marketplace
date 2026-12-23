@@ -17,7 +17,8 @@ after(() => { for (const path of made) rmSync(path, { recursive: true, force: tr
 
 const cleaned = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(GIT_|IA_|CLAUDE|CODEX_|CURSOR_|GEMINI_|REPO_LAW_)/i.test(key)));
 function world({ files = {}, mode = 'enforce', config = {}, name = 'repo-law-' } = {}) {
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), name)));
+  // .native, because a Windows temporary folder can carry an 8.3 name that only the native call spells out.
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), name)));
   made.push(folder);
   const env = {
     ...cleaned, IA_HOME: join(folder, 'home'), IA_SESSION_ID: 'session-one', IA_AGENT: 'agent-one', GIT_CONFIG_GLOBAL: join(folder, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
