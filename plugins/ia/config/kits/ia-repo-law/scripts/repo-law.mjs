@@ -262,19 +262,34 @@ export function slugOf(task) {
   if (!slug || /^(con|prn|aux|nul|com\d|lpt\d)$/.test(slug)) refuse('TASK', `"${task}" does not make a folder name; name the task in a few plain words`);
   return slug;
 }
-function laneRoot(repo, config) {
-  if (!repo.main) refuse('BARE', 'the main repository is bare, so it has no folder to hold worktrees');
-  const root = join(repo.main, config.worktrees.root);
-  if (linkAt(root)) refuse('ROOT-LINK', `${root} is a link; a lane folder is a real folder`);
-  return root;
+// A person who keeps every repository's worktrees in one place names it in the IA home's config.json as
+// { "repoLaw": { "worktrees": "<absolute folder>" } }. It is theirs alone, so nothing committed ever holds the path.
+function ownRoot(repo) {
+  const file = join(iaHome(), 'config.json'), text = readText(file);
+  if (!text) return null;
+  let value;
+  try { value = JSON.parse(text)?.repoLaw?.worktrees; } catch (error) { refuse('HOME-CONFIG', `${file} is not JSON: ${error.message}`); }
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !isAbsolute(value)) refuse('HOME-CONFIG', `${file}: repoLaw.worktrees must be an absolute path`);
+  if (samePath(real(value), real(repo.main)) || inside(real(repo.main), real(value))) refuse('HOME-CONFIG', `${file}: repoLaw.worktrees is a folder outside every repository; ${value} is in this one`);
+  return join(resolve(value), basename(repo.main));
 }
+// Where new lanes go first. Lanes in the repository's own folder stay lanes after a person sets theirs.
+function laneRoots(repo, config) {
+  if (!repo.main) refuse('BARE', 'the main repository is bare, so it has no folder to hold worktrees');
+  const roots = [ownRoot(repo), join(repo.main, config.worktrees.root)].filter(Boolean);
+  for (const root of roots) if (linkAt(root)) refuse('ROOT-LINK', `${root} is a link; a lane folder is a real folder`);
+  return roots;
+}
+const housed = (roots, path) => roots.some(root => inside(real(root), real(path)));
+const rootName = (repo, config) => ownRoot(repo) ?? `${config.worktrees.root}/`;
 const isIgnored = (cwd, path) => tryGit(cwd, ['check-ignore', '--quiet', '--no-index', '--', path]).status === 0;
 
 function start(repo, config, task, options) {
   const slug = slugOf(task);
-  const root = laneRoot(repo, config);
+  const roots = laneRoots(repo, config), root = roots[0];
   const path = join(root, slug);
-  if (!isIgnored(repo.main, `${config.worktrees.root}/x`)) refuse('NOT-IGNORED', `${config.worktrees.root}/ is not ignored in the main checkout, so its lanes would show up as untracked files`, `${RUN} setup`);
+  if (roots.length === 1 && !isIgnored(repo.main, `${config.worktrees.root}/x`)) refuse('NOT-IGNORED', `${config.worktrees.root}/ is not ignored in the main checkout, so its lanes would show up as untracked files`, `${RUN} setup`);
   const open = allLanes(repo).filter(lane => lane.state === 'open' && present(lane.path));
   const paths = (options.paths ?? '').split(',').map(p => slash(p.trim()).replace(/^\.\//, '').replace(/\/+$/, '')).filter(Boolean);
   const overlaps = (a, b) => a === '.' || b === '.' || a === b || a.startsWith(b + '/') || b.startsWith(a + '/');
@@ -318,7 +333,7 @@ function include(from, to) {
 }
 function adopt(repo, config, path, options) {
   const tree = repo.trees.slice(1).find(t => samePath(real(t.path), real(path))) ?? refuse('NOT-A-LANE', `${path} is not a linked worktree of this repository`, `${RUN} lanes`);
-  return touch(repo, tree.path, { housing: inside(laneRoot(repo, config), tree.path) ? 'lane' : 'in-place', registeredBy: 'adopt', ...(options.task ? { task: options.task } : {}), ...whoami(options, tree.path) });
+  return touch(repo, tree.path, { housing: housed(laneRoots(repo, config), tree.path) ? 'lane' : 'in-place', registeredBy: 'adopt', ...(options.task ? { task: options.task } : {}), ...whoami(options, tree.path) });
 }
 
 // ------------------------------------------------------------------------------------------------------ teardown
@@ -510,10 +525,10 @@ function find(repo, name) {
   return hits[0];
 }
 function survey(repo, config, options) {
-  const root = laneRoot(repo, config);
+  const roots = laneRoots(repo, config);
   return repo.trees.slice(1).map(tree => {
     const found = inspect(repo, config, tree, options);
-    return { ...found, housing: inside(real(root), found.path) ? 'lane' : found.lane?.housing === 'in-place' ? 'in-place' : 'stray' };
+    return { ...found, housing: housed(roots, found.path) ? 'lane' : found.lane?.housing === 'in-place' ? 'in-place' : 'stray' };
   });
 }
 
@@ -565,7 +580,7 @@ function lawText(config, root) {
     '',
     `These rules bind every agent, on any host. ${enforced} Settings: \`${CONFIG}\`.`,
     '',
-    `1. **Start in a lane.** \`${RUN} start "<task>"\` makes a worktree in \`${config.worktrees.root}/\` on its own branch and registers it in the person's \`~/.ia\`. Never edit the main checkout or another team's lane. \`${RUN} lanes\` shows who is where.`,
+    `1. **Start in a lane.** \`${RUN} start "<task>"\` makes a worktree in \`${config.worktrees.root}/\`, or in the folder this person keeps lanes in, on its own branch and registers it in the person's \`~/.ia\`. Never edit the main checkout or another team's lane. \`${RUN} lanes\` shows who is where.`,
     `2. **A worktree your host made elsewhere** is registered by the Git hook. Move new work into a lane; run \`${RUN} adopt\` in it if it must stay.`,
     '3. **Commit small and often, on your branch only.** Never commit or push to the default branch, never `git stash` (every worktree shares it), never discard changes you did not make.',
     '4. **One pull request per task.** Say what changed and what you ran. It is ready when its remote checks are green.',
@@ -863,8 +878,8 @@ function hook(name, args) {
   if (name === 'post-checkout' || name === 'post-commit') {
     if (!linked) return 0;
     const known = readLane(repo, repo.top)?.state === 'open';
-    const lane = touch(repo, repo.top, known ? {} : { housing: inside(laneRoot(repo, config), repo.top) ? 'lane' : 'stray' });
-    if (!known && lane.housing === 'stray') say(`this worktree is outside ${config.worktrees.root}/. It is registered in ${register(repo)}. New work belongs in a lane: ${RUN} start "<task>"`);
+    const lane = touch(repo, repo.top, known ? {} : { housing: housed(laneRoots(repo, config), repo.top) ? 'lane' : 'stray' });
+    if (!known && lane.housing === 'stray') say(`this worktree is outside ${rootName(repo, config)}. It is registered in ${register(repo)}. New work belongs in a lane: ${RUN} start "<task>"`);
     return 0;
   }
   if (name === 'pre-commit') {
@@ -872,7 +887,7 @@ function hook(name, args) {
     if (!branch) problems.push(['DETACHED', 'HEAD is detached, so this commit would be on no branch; run git switch -c <branch> first']);
     else if (guarded.includes(branch)) problems.push(['PROTECTED', `${branch} takes changes only through a pull request`]);
     if (!linked && branch && !guarded.includes(branch)) notes.push(['MAIN-CHECKOUT', 'this is the main checkout, which other teams read; work in a lane']);
-    if (linked && !inside(real(laneRoot(repo, config)), repo.top) && readLane(repo, repo.top)?.housing !== 'in-place') notes.push(['STRAY', `this worktree is outside ${config.worktrees.root}/; ${RUN} adopt keeps it on the record`]);
+    if (linked && !housed(laneRoots(repo, config), repo.top) && readLane(repo, repo.top)?.housing !== 'in-place') notes.push(['STRAY', `this worktree is outside ${rootName(repo, config)}; ${RUN} adopt keeps it on the record`]);
     for (const row of nul(tryGit(repo.top, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], { keepIndex: true }).out)) {
       if (row === config.worktrees.root || row.startsWith(config.worktrees.root + '/')) problems.push(['LANE-TRACKED', `${row} is inside the lane folder and must never be committed`]);
       const size = Number(tryGit(repo.top, ['cat-file', '-s', `:${row}`], { keepIndex: true }).out);
@@ -954,7 +969,7 @@ function check(repo, options) {
   if (!options.ci) {
     const state = hooks(repo, 'status');
     if (state.tool !== 'current' || (state.hooks && Object.values(state.hooks).some(value => value !== 'installed'))) warn('HOOKS', 'this clone\'s Git hooks are missing or older than the tool', `${RUN} hooks install`);
-    for (const lane of survey(repo, config, { fetched: null })) if (lane.housing === 'stray') warn('STRAY', `${lane.path} is outside ${config.worktrees.root}/${lane.lane ? '' : ' and unregistered'}`, `${RUN} lanes`);
+    for (const lane of survey(repo, config, { fetched: null })) if (lane.housing === 'stray') warn('STRAY', `${lane.path} is outside ${rootName(repo, config)}${lane.lane ? '' : ' and unregistered'}`, `${RUN} lanes`);
     const cli = globalCli();
     if (cli && !cli.handoff) warn('GLOBAL-CLI', `the ia on PATH${cli.version ? ` is ${cli.version} and` : ''} answers with its own version here`, 'set IA_ALLOW_HANDOFF=1 for your user, so it runs each repository\'s pinned copy');
   }

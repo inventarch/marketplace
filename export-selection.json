@@ -985,7 +985,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/release.json",
-      "sha256": "9f3c7a74ebd26ea4fe8a8edd763aaf7b8690354c803aeca230cb176ef174ad4f"
+      "sha256": "622b79afd80261eaa633d3932cb9d60f4f0cd6297d34ba7f59ebff1366cdd2d1"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/compliance.ia",
@@ -997,7 +997,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/laws.ia",
-      "sha256": "c7e082565852e4e5fe6ff25d9bebad3fa5fde237ea79afed034c3b27b2fff603"
+      "sha256": "9599efae7305c89306be478b52ade302f745dfc0118c27291a1b3e0ea58111a9"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/system.ia",
@@ -1009,7 +1009,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/README.md",
-      "sha256": "bb4315aedd3590b775304a8084df102f6be00eda139719fd6beee8b11482b3eb"
+      "sha256": "2f65ba75018e463539526c6267a3b9ca18079d22f5f2297407e584b2be664d4e"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/checks.json",
@@ -1024,12 +1024,16 @@
       "sha256": "95981264b5145e2a5f6127e66b21f48fc3c3a0f5281ffddf55488b83c8ede672"
     },
     {
+      "path": "plugins/ia/config/kits/ia-repo-law/releases/0.2.0.json",
+      "sha256": "cef8d6b1ee51b0c3d7c89ee7b99456dcc0b992c9019a16ae473edb949c69d5e9"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-repo-law/releases.json",
-      "sha256": "5d913c9b83de1e7f7f242afd59444bd5cae28637e19e0ad15b0fd54bbc193524"
+      "sha256": "f0679e3cf683da9f54ab96fa6fae2eb1b829a221c0a11f4eba3c7254257efa87"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/scripts/repo-law.mjs",
-      "sha256": "bef71ff7f1a67df23109068bbeb6c8992e31914fd4f97f8e4630e24c20f55245"
+      "sha256": "54abd4489d8f27a35661a2d5d4cece715c427afb2f17a795e9f7bf0ffd9d6728"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/scripts/session.mjs",
@@ -1117,7 +1121,7 @@
     },
     {
       "path": "plugins/ia/config/public-kits.json",
-      "sha256": "d95b9d46d62cabfeebd0a883922afa2e15ad1a90abd4dce295d30011521749a1"
+      "sha256": "cfbfff3d64e70578b3c450f5ea18d4df1f83e4b67b68cf5b7b0d898440824f17"
     },
     {
       "path": "plugins/ia/config/qualified-executors.json",

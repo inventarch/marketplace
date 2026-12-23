@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Keep every worktree in one folder of your own",
+  "summary": "The `ia-repo-law` kit 0.2.0 reads `repoLaw.worktrees` from the IA home's `config.json`. When a person names a folder there, `start` makes each lane in `<folder>/<repository>/<task>` instead of `.worktrees` inside the repository. Nothing about it is written into the repository, and without the setting nothing changes.",
+  "plugins": [
+    "ia"
+  ]
+}

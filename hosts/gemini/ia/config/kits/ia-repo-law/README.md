@@ -20,7 +20,7 @@ Run them as `node .ia/repo-law/repo-law.mjs <command>`. Anything that changes fi
 
 | Command | What it does |
 |---|---|
-| `start "<task>"` | Makes `.worktrees/<task>` on `work/<task>` from the freshly fetched default branch, registers it and copies the files `.worktreeinclude` names |
+| `start "<task>"` | Makes `.worktrees/<task>` (or `<your folder>/<repository>/<task>`, below) on `work/<task>` from the freshly fetched default branch, registers it and copies the files `.worktreeinclude` names |
 | `lanes` | Lists every worktree: whose it is, what holds it, and any that vanished with work not on the remote |
 | `adopt` | Keeps a worktree a host made elsewhere, on record |
 | `finish <lane>` | Says what holds the lane; `--apply` closes it, `--done "<who>"` records who confirmed it, `--archive` copies its ignored files out first |
@@ -48,11 +48,21 @@ In `observe` mode both only report, and a fault in the tool itself is reported t
 
 `.ia/repo-law/config.json`. The keys and their defaults are `DEFAULTS` in the tool; an unknown key is refused.
 
-- `worktrees.root`: the lane folder. `worktrees.disposable`: ignored paths a teardown may drop, such as `node_modules/`.
+- `worktrees.root`: the lane folder inside the repository. `worktrees.disposable`: ignored paths a teardown may drop, such as `node_modules/`.
 - `commits.forbid`: patterns no commit message, author address, branch name, pull request title or description may match.
 - `pullRequests.sections`: headings a description must fill in.
 - `rules`: which words and severities reach `AGENTS.md`, and how many bytes of them in full.
 - `ci`: Node version, runner, `ia: "off"` to leave the records job out, and `catalog` for vendored distributions.
+
+### Your own lane folder
+
+A person who keeps every repository's worktrees in one place names it in the IA home's `config.json`:
+
+```json
+{ "repoLaw": { "worktrees": "<absolute folder outside every repository>" } }
+```
+
+`start` then makes `<folder>/<repository folder name>/<task>`. Lanes already in the repository's own folder stay lanes. The path is never written into the repository, and other people keep the default.
 
 ## What stays outside
 

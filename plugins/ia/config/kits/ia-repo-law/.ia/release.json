@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "inventarch/ia-repo-law-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "distribution": "workspace-system/definition/distribution/ia-repo-law-distribution",
   "engine": "^0.1.1",
   "language": [
@@ -42,8 +42,8 @@
   "description": "One operating law for every agent team in a repository: worktree lanes, a register in the IA home, commit and pull request hygiene, a teardown that loses nothing, one IA version, one projected AGENTS.md, and the Git hooks and CI workflow that enforce them.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "197237b5c3d4ba52d11e670995e11aa4523d5a67",
+    "commit": "bc80f2997cbc60d5351d3535c0676af022130cc7",
     "recipe": "ustar-v1",
-    "epoch": 1797955234
+    "epoch": 1798009376
   }
 }
