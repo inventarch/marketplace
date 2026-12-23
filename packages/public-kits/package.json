@@ -76,9 +76,9 @@
       {
         "id": "inventarch/ia-repo-law-kit",
         "version": "0.2.1",
-        "archive": "d9d3ab6ee0436e229fb7b98e8daf8bdacfc76af35f5270c753c10eff24fee2a3",
-        "manifest": "14a060ea3c9785e02cd3dcd22234427dd69e885448e792ffa73c70bf1631f7b5",
-        "sources": "ec6d249170a84a22a53e67997e01b15297ce7cc1869afc859067b3e3df0cda4a",
+        "archive": "e0c49bc9b4890f66753d620bb3b31caa5962bef35d5c686c30851bb2475d4382",
+        "manifest": "2c32bfdeb3a268fdca7aff0416e308b56d8f2b00e54c4f7bc99e2a03077aad90",
+        "sources": "8522b68d13daf1bcfab4fcb7fd9dc4dbb95d19c5dfcdee354fb8448662013ce6",
         "folder": "ia-repo-law"
       },
       {
