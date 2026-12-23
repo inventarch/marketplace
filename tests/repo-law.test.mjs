@@ -429,3 +429,34 @@ test('names, repository ids and messages', () => {
   assert.deepEqual(messageProblems('wip', config).map(p => p[0]), ['COMMIT-UNFINISHED', 'COMMIT-SUBJECT']);
   assert.deepEqual(messageProblems('# only a comment\n', config).map(p => p[0]), ['COMMIT-EMPTY']);
 });
+
+test('a person can keep every lane in one folder of their own, and the repository says nothing about it', () => {
+  const w = world(), home = join(w.folder, 'lanes');
+  const older = w.lane('Before the setting');
+  w.put(w.home, { 'config.json': JSON.stringify({ repoLaw: { worktrees: home } }) });
+  const path = w.lane('Fix the snow shader');
+  assert.equal(path, join(home, 'repo', 'fix-the-snow-shader'));
+  const rows = JSON.parse(w.law(w.main, 'lanes', '--json').out), lanes = Array.isArray(rows) ? rows : rows.lanes;
+  assert.deepEqual(lanes.map(l => l.housing), ['lane', 'lane'], 'lanes made before the setting stay lanes');
+  const check = w.law(w.main, 'check');
+  assert.equal(check.status, 0, check.out); assert.doesNotMatch(check.out, /STRAY/);
+  w.put(path, { 'b.txt': 'b\n' }); w.git(path, 'add', '-A');
+  assert.doesNotMatch(w.run(path, 'git', ['commit', '-m', 'work']).err, /STRAY/);
+  assert.doesNotMatch(readFileSync(join(w.main, 'AGENTS.md'), 'utf8') + readFileSync(join(w.main, '.ia/repo-law/config.json'), 'utf8'), /[\\/]lanes[\\/]repo/);
+  assert.equal(w.finish('before-the-setting', '--apply', '--done', 'someone').removed, true);
+  assert.ok(!existsSync(older) && existsSync(path));
+  const stray = join(w.folder, 'elsewhere');
+  assert.match(w.run(w.main, 'git', ['worktree', 'add', '-b', 'odd', stray]).err, /outside .*lanes/);
+});
+
+test('a worktree folder of one\'s own that cannot be used is refused before anything is made', () => {
+  const w = world();
+  for (const value of ['lanes', 7, join(w.main, 'inside'), w.main, '']) {
+    w.put(w.home, { 'config.json': JSON.stringify({ repoLaw: { worktrees: value } }) });
+    const done = w.law(w.main, 'start', 'A task');
+    assert.notEqual(done.status, 0, `accepted ${value}`); assert.match(done.err + done.out, /repoLaw\.worktrees/);
+  }
+  w.put(w.home, { 'config.json': '{ not json' });
+  assert.match(w.law(w.main, 'start', 'A task').err, /config\.json/);
+  assert.equal(w.git(w.main, 'worktree', 'list').split('\n').length, 1);
+});
