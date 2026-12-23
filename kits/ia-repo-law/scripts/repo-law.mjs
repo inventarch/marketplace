@@ -310,12 +310,12 @@ function start(repo, config, task, options) {
     if (line(repo.main, 'rev-parse', '--verify', '--quiet', ref)) refuse('BRANCH-EXISTS', `${ref} already exists`, 'pass --branch <name>');
   mkdirSync(root, { recursive: true });
   // --no-track: a work branch that tracks main is one sync button away from pushing to main.
-  const added = tryGit(repo.main, ['worktree', 'add', '--no-track', '-b', branch, '--', path, commit], { timeout: 600_000 });
+  const added = tryGit(repo.main, ['worktree', 'add', '--quiet', '--no-track', '-b', branch, '--', path, commit], { timeout: 600_000 });
   if (!added.ok) {
     // A post-checkout hook can fail after Git made the folder and the branch. Whoever wrote that hook meant it, so this
     // stops there, and removes nothing: the hook's own message may say what to do with them.
     const left = [present(path) && path, line(repo.main, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`) && `branch ${branch}`].filter(Boolean);
-    refuse('GIT', `git worktree add failed: ${added.err}`, left.length ? `Git left ${left.join(' and ')} behind; fix the cause and remove what is left before you start this task again` : undefined);
+    refuse('GIT', `git worktree add failed: ${added.err}`, left.length ? `Git left ${left.join(' and ')} behind; do what the error says, or remove them, before you start this task again` : undefined);
   }
   const lane = touch(repo, path, { task, base: base.replace('refs/remotes/', ''), baseCommit: commit, paths, housing: 'lane', registeredBy: 'start', ...whoami(options, path), copied: include(repo.main, path) });
   const coordination = coordinate(repo, lane);

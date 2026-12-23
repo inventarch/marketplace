@@ -471,7 +471,7 @@ test('start stops with Git\'s own words when git worktree add fails, though the 
   const done = w.law(w.main, 'start', 'A task', '--json');
   assert.equal(done.status, 1, done.out);
   assert.equal(done.out, '', 'nothing is reported as started');
-  assert.match(done.err, /REPO-LAW-GIT: git worktree add failed: [^]*guard: this worktree is in the wrong place/);
+  assert.match(done.err, /REPO-LAW-GIT: git worktree add failed: guard: this worktree is in the wrong place/, 'the reason comes first, with no progress output before it');
   assert.ok(existsSync(path), 'what Git made is left for a person to look at');
   assert.ok(done.err.includes(path) && done.err.includes('work/a-task'), 'the folder and the branch left behind are named');
   const { lanes } = JSON.parse(w.law(w.main, 'lanes', '--json').out);
