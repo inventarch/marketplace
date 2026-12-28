@@ -1029,7 +1029,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/release.json",
-      "sha256": "53afc3e514d5befddcaa0f697c3fb273f5474f31a790549dfd90c54edf0d4896"
+      "sha256": "aa2e05b5b531329631dc3231335e01ae78d0d58244eba4cd9876df39e24dc03a"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/compliance.ia",
@@ -1080,12 +1080,16 @@
       "sha256": "032092975201e52a347fa40aaab9425db273152f2393d8dd66371bdb2b65a8c8"
     },
     {
+      "path": "plugins/ia/config/kits/ia-repo-law/releases/0.2.3.json",
+      "sha256": "0a921e5bef7541a40bdbb8a4f0ed33c4396d433bdffcaed1b1387f4c0037700c"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-repo-law/releases.json",
-      "sha256": "796f26ffa0f490441b547ec7c4d72d6ed287eeb4468685d569b858bc17d6c384"
+      "sha256": "557350780c58391479c85d3638ce0236a5e7bb14d15a969d0a1c74d4f4cebc73"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/scripts/repo-law.mjs",
-      "sha256": "4dcbe3ce528a6e00927a4f02de93f2bc8efe188bf8d15748d690670b2a15ec8d"
+      "sha256": "adfb94f3ada123cc025861aae7fe5409500999fb6ea1744d1d76db0ca61d1da1"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/scripts/session.mjs",
