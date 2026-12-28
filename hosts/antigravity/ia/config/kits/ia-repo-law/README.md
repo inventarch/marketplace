@@ -12,6 +12,11 @@ node KIT/scripts/repo-law.mjs setup --apply                  # observe mode: rep
 node .ia/repo-law/repo-law.mjs setup --apply --mode enforce  # refuse, once the strays are gone
 ```
 
+Set-up checks before it writes. It lists what it cannot settle for you, in the preview and with `--apply`, and exits 1:
+
+- **Stops set-up:** the rules cannot be written into `AGENTS.md` or a host's file, or a Git hook would be lost. Nothing is written and no hook is installed until you settle it.
+- **Yours to settle:** advice. `--keep-agents-ignored` keeps the rules on this machine, or Lefthook, Husky or `core.hooksPath` needs a line only you should add. Set-up writes the rest.
+
 Commit what it writes: `.ia/repo-law/` (settings and a copy of the tool), the lane folder in `.gitignore`, a marked block in `AGENTS.md`, one-line pointers from other hosts' files, and `.github/workflows/ia-repo-law.yml`. Each clone then runs `hooks install` once.
 
 ## The commands
