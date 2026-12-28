@@ -31,13 +31,13 @@ Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../
 | [`ia-kb`](../../kits/ia-kb/README.md) (`inventarch/ia-kb-kit`) | Knowledge lane default | Where knowledge goes and where workspaces live, binding a document to its record, maintenance, checks, migration and review |
 | [`ia-authoring`](../../kits/ia-authoring/README.md) (`inventarch/ia-authoring-kit`) | Delivery lane default | Authoring records of existing IA words, host plugins (lower, project, evaluate, qualify) and plugin catalogues |
 | [`ia-approval`](../../kits/ia-approval/README.md) (`inventarch/ia-approval-kit`) | Public base vocabulary | `approval-system` (`@approver`, `@approval-rule`, `@docket`, `@approval`) and the offline Ed25519 + RFC 8785 JCS `check-seal` verifier |
-| [`ia-repo`](../../kits/ia-repo/README.md) (`inventarch/ia-repo-kit`) | Public base vocabulary | `repo-system` (`@repository`, `@layer`, `@package`, `@area`) and the offline `check-layers` verifier |
+| [`ia-repo`](../../kits/ia-repo/README.md) (`inventarch/ia-repo-kit`) | Public base vocabulary | `repo-system` (`@repository`, `@layer`, `@package`, `@area`), the offline `check-layers` verifier, and the offline `repo-structure` procedure (`delivery.repo-structure`) |
 | [`ia-slack-base`](../../kits/ia-slack-base/README.md) (`inventarch/ia-slack-base-kit`) | Public base vocabulary | `slack-system` (`@slack-channel`), five channel governance rules and the offline `check-slack-channels` verifier |
 | [`ia-design-base`](../../kits/ia-design-base/README.md) (`inventarch/ia-design-base-kit`) | Public base vocabulary | `design-base-system` (`@design-token`, `@level`, `@part`, `@slot`, `@pattern`, `@recipe`) and the offline `check-design-patterns` verifier |
 | [`ia-product-base`](../../kits/ia-product-base/README.md) (`inventarch/ia-product-base-kit`) | Public base vocabulary | `product-base-system` (`@prd`) with its relationships and ratification rules, and the offline `check-prds` verifier |
 | [`ia-repo-law`](../../kits/ia-repo-law/README.md) (`inventarch/ia-repo-law-kit`) | Operating law | Nine laws for repositories several agent teams share, and the tool that sets them up: worktree lanes and teardown, Git hooks, the projected `AGENTS.md`, version checks and the CI workflow |
 
-Only the three lane defaults offer binding keys. The five base vocabulary kits offer none; they carry vocabulary and checks. `ia-repo-law` offers none and mints no words. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
+The three lane defaults and `ia-repo` (`delivery.repo-structure`) offer binding keys. The other four base vocabulary kits offer none yet; they carry vocabulary and checks. `ia-repo-law` offers none and mints no words. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
 
 ## Anatomy of a kit
 
@@ -78,7 +78,8 @@ Which public kits carry which sidecars today:
 | ia-method | | yes | yes | yes | yes |
 | ia-kb | yes | yes | yes | | |
 | ia-authoring | yes | yes | yes | | |
-| ia-approval, ia-repo, ia-slack-base, ia-design-base, ia-product-base | yes | | | | |
+| ia-repo | yes | yes | yes | | |
+| ia-approval, ia-slack-base, ia-design-base, ia-product-base | yes | | | | |
 | ia-repo-law | yes | | | | yes |
 
 Every public kit depends only on the language base, `inventarch/language ^3.0.0`.

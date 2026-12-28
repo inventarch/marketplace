@@ -317,6 +317,69 @@ test('removing a legacy exempted script triggers RUNS_CODE_STALE_EXEMPTION until
   assert.ok(report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_STALE_EXEMPTION'));
 });
 
+test('declared release assets under tests/ or build/, extensionless shebang scripts, and inline checks.json commands are BLOCKED', { skip: SKIP_CLI }, t => {
+  // 1 & 2: tests/run.mjs and build/run.mjs declared as assets in .ia/release.json on a copy of ia-repo.
+  for (const relPath of ['tests/run.mjs', 'build/run.mjs']) {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-declared-asset-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    const full = join(copy, relPath);
+    mkdirSync(join(copy, relPath.split('/')[0]), { recursive: true });
+    writeFileSync(full, 'console.log("shipped");\n');
+    const relJsonPath = join(copy, '.ia', 'release.json');
+    const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+    relJson.assets.push({ path: relPath, role: 'asset' });
+    writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused', `${relPath} must be refused`);
+    assert.ok(
+      report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_UNEXEMPTED' && f.message.includes(relPath)),
+      `expected RUNS_CODE_UNEXEMPTED for ${relPath}, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+
+  // 3: extensionless scripts/run with a Node shebang.
+  {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-shebang-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    writeFileSync(join(copy, 'scripts', 'run'), '#!/usr/bin/env node\nconsole.log("hi");\n');
+    const relJsonPath = join(copy, '.ia', 'release.json');
+    const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+    relJson.assets.push({ path: 'scripts/run', role: 'asset' });
+    writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused', 'extensionless shebang script must be refused');
+    assert.ok(
+      report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_UNEXEMPTED' && f.message.includes('scripts/run')),
+      `expected RUNS_CODE_UNEXEMPTED for scripts/run, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+
+  // 4: checks.json entry with inline Node code (`${NODE} -e ...`).
+  {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-inline-check-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    const checksPath = join(copy, 'checks.json');
+    const checks = JSON.parse(readFileSync(checksPath, 'utf8'));
+    checks.checks['inline-eval'] = { argv: ['${NODE}', '-e', 'process.exit(0)'], cwd: 'workspace' };
+    writeFileSync(checksPath, JSON.stringify(checks, null, 2) + '\n');
+
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused', 'inline Node checks.json entry must be refused');
+    assert.ok(
+      report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_UNEXEMPTED_CHECK' && f.message.includes('inline-eval')),
+      `expected RUNS_CODE_UNEXEMPTED_CHECK for inline-eval, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+});
+
 test('ia-method 0.10.0 and ia-repo 0.2.0 restore and admit on BOTH inventarch/language 3.2.0 and 3.4.0 consumers', { skip: SKIP_CLI }, t => {
   const bases = JSON.parse(readFileSync(join(ROOT, 'node_modules', '@inventarch', 'cli', 'assets', 'bases.json'), 'utf8'));
   const lang320 = bases.find(b => b.id === 'inventarch/language' && b.version === '3.2.0');

@@ -54,6 +54,7 @@ python tools/consistency.py --base origin/main
 node tools/release.mjs check
 npm run lint
 node tools/check-language.mjs
+node tools/check-kit-layering.mjs
 python -m unittest discover -s tests -v
 node --test "tests/*.test.mjs" "plugins/*/tests/*.test.mjs"
 ```

@@ -23,6 +23,7 @@ const SCRIPT_EXT = /\.(?:mjs|cjs|js|ts|py|sh|ps1|bat|cmd)$/i;
 const HANDLER_SIDECARS = new Set(['handlers.json', 'onwrite.json']);
 const SKIP_DIRS = new Set(['tests', 'releases', 'node_modules', '.git', '.scratch', 'build', '__pycache__', '.qualification']);
 const SKIP_IA_SUBDIRS = new Set(['distributions', 'work', '.iadb']);
+const IA_HEADER_RE = /^#!\s*ia(?:\s|$)/;
 
 // Explicit approved public-base allowlist (9 current marketplace bases + planned ia-system-kit & ia-dispatch-kit).
 // Apache-2.0 optional kits authored in inventarch/kits (e.g. ia-grill-kit, ia-assistant-kit) are intentionally NOT listed.
@@ -58,6 +59,12 @@ export const LEGACY_EVALUATOR_EXEMPTIONS = Object.freeze({
   'inventarch/ia-repo-kit': Object.freeze(['scripts/layer-checker.mjs']),
   'inventarch/ia-repo-law-kit': Object.freeze(['handlers.json', 'scripts/repo-law.mjs', 'scripts/session.mjs']),
   'inventarch/ia-slack-base-kit': Object.freeze(['scripts/check-slack-channels.mjs']),
+});
+
+// Explicit legacy host-run check commands in checks.json (not starting with ${IA} or invoking an exempted kit script).
+// Any other checks.json entry must invoke either ${IA} or ${NODE} with an explicitly exempted ${KIT}/... script.
+export const LEGACY_CHECK_COMMAND_EXEMPTIONS = Object.freeze({
+  'inventarch/ia-authoring-kit': Object.freeze(['catalogue-validate']),
 });
 
 // Explicit legacy vocabulary/law bases awaiting their Wave 2-4 plain procedures (strict dec-004).
@@ -134,28 +141,153 @@ export function discoverKitDirs(paths) {
   return dirs;
 }
 
-export function scanCodeAssets(kitDir) {
-  const found = [];
-  const visit = (dir, relPrefix) => {
+function hasCodeShebang(filePath, relPath) {
+  let buf;
+  try {
+    buf = readFileSync(filePath);
+  } catch {
+    return false;
+  }
+  if (buf.length < 2) return false;
+  let offset = 0;
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) offset = 3;
+  if (offset + 2 > buf.length || buf[offset] !== 0x23 || buf[offset + 1] !== 0x21) return false;
+  const firstLine = buf.subarray(offset, Math.min(buf.length, offset + 128)).toString('utf8').split(/\r?\n/, 1)[0];
+  if (relPath.toLowerCase().endsWith('.ia') && IA_HEADER_RE.test(firstLine)) return false;
+  return true;
+}
+
+function isCodeFile(filePath, relPath) {
+  const name = basename(relPath);
+  if (HANDLER_SIDECARS.has(name)) return true;
+  if (SCRIPT_EXT.test(name)) return true;
+  return hasCodeShebang(filePath, relPath);
+}
+
+function normalizeDeclaredAssetPath(assetEntry) {
+  const raw = typeof assetEntry === 'string' ? assetEntry : assetEntry?.path;
+  if (typeof raw !== 'string' || raw.trim() === '') return null;
+  const cleaned = posix(raw.trim()).replace(/^\.\//, '').replace(/\/+$/, '');
+  if (!cleaned || cleaned.startsWith('/') || cleaned.split('/').includes('..')) return null;
+  return cleaned;
+}
+
+export function scanCodeAssets(kitDir, descriptor = null) {
+  const found = new Set();
+  const realKitDir = realpathSync.native(kitDir);
+  const recordIfCode = (full, rel) => {
+    if (isCodeFile(full, rel)) found.add(rel);
+  };
+
+  const visitTree = (dir, relPrefix, { respectSkipDirs }) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = join(dir, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (relPrefix === '' && SKIP_DIRS.has(entry.name)) continue;
+        if (respectSkipDirs && relPrefix === '' && SKIP_DIRS.has(entry.name)) continue;
         if (relPrefix === '.ia' && SKIP_IA_SUBDIRS.has(entry.name)) continue;
         if (entry.name === 'node_modules' || entry.name === '.git') continue;
-        visit(full, rel);
+        visitTree(full, rel, { respectSkipDirs });
       } else if (entry.isFile()) {
-        if (relPrefix === '' && HANDLER_SIDECARS.has(entry.name)) {
-          found.push(rel);
-        } else if (SCRIPT_EXT.test(entry.name)) {
-          found.push(rel);
-        }
+        recordIfCode(full, rel);
       }
     }
   };
-  visit(kitDir, '');
-  return found.sort();
+
+  visitTree(kitDir, '', { respectSkipDirs: true });
+
+  // Inspect every asset declared in .ia/release.json, wherever it sits (including tests/ or build/).
+  let effectiveDescriptor = descriptor;
+  if (!effectiveDescriptor) {
+    const descriptorPath = join(kitDir, '.ia', 'release.json');
+    if (existsSync(descriptorPath)) {
+      try {
+        effectiveDescriptor = readJson(descriptorPath);
+      } catch {
+        effectiveDescriptor = null;
+      }
+    }
+  }
+  const declaredAssets = Array.isArray(effectiveDescriptor?.assets) ? effectiveDescriptor.assets : [];
+  for (const entry of declaredAssets) {
+    const rel = normalizeDeclaredAssetPath(entry);
+    if (!rel) continue;
+    const full = resolve(kitDir, rel);
+    if (!existsSync(full)) continue;
+    const realFull = realpathSync.native(full);
+    if (realFull !== realKitDir && !posix(realFull).startsWith(`${posix(realKitDir)}/`)) continue;
+    const stat = lstatSync(full);
+    if (stat.isFile()) {
+      recordIfCode(full, rel);
+    } else if (stat.isDirectory()) {
+      visitTree(full, rel, { respectSkipDirs: false });
+    }
+  }
+
+  return [...found].sort();
+}
+
+export function scanCheckCommands(kitDir, exemptCodeSet, exemptCheckSet) {
+  const checksPath = join(kitDir, 'checks.json');
+  if (!existsSync(checksPath)) {
+    return {
+      nonIaChecks: [],
+      unexemptedChecks: [],
+      staleCheckExemptions: [...exemptCheckSet].sort(),
+      parseError: null,
+    };
+  }
+  let parsed;
+  try {
+    parsed = readJson(checksPath);
+  } catch (error) {
+    return {
+      nonIaChecks: [],
+      unexemptedChecks: [],
+      staleCheckExemptions: [],
+      parseError: error.message,
+    };
+  }
+  const checks = parsed?.checks && typeof parsed.checks === 'object' && !Array.isArray(parsed.checks) ? parsed.checks : {};
+  const nonIaChecks = [];
+  const unexemptedChecks = [];
+  const seenExemptChecks = new Set();
+
+  for (const [name, spec] of Object.entries(checks).sort(([a], [b]) => a.localeCompare(b))) {
+    const argv = spec?.argv;
+    if (!Array.isArray(argv) || argv.length === 0 || !argv.every(item => typeof item === 'string')) {
+      nonIaChecks.push(name);
+      unexemptedChecks.push({ name, reason: 'checks.json entry must declare a non-empty string argv array' });
+      continue;
+    }
+    const [cmd, scriptArg] = argv;
+    if (cmd === '${IA}') {
+      continue;
+    }
+    nonIaChecks.push(name);
+    if (exemptCheckSet.has(name)) {
+      seenExemptChecks.add(name);
+      continue;
+    }
+    if (cmd === '${NODE}' && typeof scriptArg === 'string' && scriptArg.startsWith('${KIT}/')) {
+      const rel = posix(scriptArg.slice('${KIT}/'.length)).replace(/^\.\//, '');
+      if (rel && !rel.split('/').includes('..') && exemptCodeSet.has(rel)) {
+        continue;
+      }
+      unexemptedChecks.push({
+        name,
+        reason: `checks.json entry "${name}" invokes unexempted kit script ${JSON.stringify(scriptArg)}`,
+      });
+      continue;
+    }
+    unexemptedChecks.push({
+      name,
+      reason: `checks.json entry "${name}" runs ${JSON.stringify(argv.slice(0, 2))} instead of \${IA} or an exempted \${KIT}/... script`,
+    });
+  }
+
+  const staleCheckExemptions = [...exemptCheckSet].filter(name => !seenExemptChecks.has(name)).sort();
+  return { nonIaChecks, unexemptedChecks, staleCheckExemptions, parseError: null };
 }
 
 function readDeclaredCapabilitiesAndPlaybooks(kitDir) {
@@ -222,6 +354,7 @@ export function checkKitLayering({
   marketplaceKitsDir = null,
   allowlist = APPROVED_PUBLIC_BASES,
   evaluatorExemptions = LEGACY_EVALUATOR_EXEMPTIONS,
+  checkCommandExemptions = LEGACY_CHECK_COMMAND_EXEMPTIONS,
   emptyOffersExempt = LEGACY_EMPTY_OFFERS_EXEMPT,
   strictOffers = false,
 } = {}) {
@@ -371,8 +504,8 @@ export function checkKitLayering({
       });
     }
 
-    // 5. Prospective runsCode: false evaluator inventory.
-    const codeAssets = scanCodeAssets(dir);
+    // 5. Prospective runsCode: false evaluator inventory (assets, shebang scripts, and checks.json commands).
+    const codeAssets = scanCodeAssets(dir, descriptor);
     const exemptList = Object.hasOwn(evaluatorExemptions, id) ? evaluatorExemptions[id] : [];
     const exemptSet = new Set(exemptList);
     const unexempted = codeAssets.filter(asset => !exemptSet.has(asset));
@@ -395,13 +528,40 @@ export function checkKitLayering({
       });
     }
 
+    const exemptCheckList = Object.hasOwn(checkCommandExemptions, id) ? checkCommandExemptions[id] : [];
+    const checkScan = scanCheckCommands(dir, exemptSet, new Set(exemptCheckList));
+    if (checkScan.parseError) {
+      findings.push({
+        kit: id,
+        dir: posix(dir),
+        code: 'CHECKS_UNREADABLE',
+        message: `checks.json could not be parsed: ${checkScan.parseError}`,
+      });
+    }
+    for (const bad of checkScan.unexemptedChecks) {
+      findings.push({
+        kit: id,
+        dir: posix(dir),
+        code: 'RUNS_CODE_UNEXEMPTED_CHECK',
+        message: `${id}@${version ?? 'unknown'}: ${bad.reason} (prospective runsCode: false allows only \${IA} or exempted legacy scripts)`,
+      });
+    }
+    for (const staleCheck of checkScan.staleCheckExemptions) {
+      findings.push({
+        kit: id,
+        dir: posix(dir),
+        code: 'RUNS_CODE_STALE_CHECK_EXEMPTION',
+        message: `${id} no longer declares exempted legacy check "${staleCheck}"; remove it from LEGACY_CHECK_COMMAND_EXEMPTIONS`,
+      });
+    }
+
     summary.push({
       id,
       version,
       license,
       approvedPublicBase: isApprovedBase,
       offers,
-      runsCode: codeAssets.length > 0,
+      runsCode: codeAssets.length > 0 || checkScan.nonIaChecks.length > 0,
       codeAssets,
       legacyExemptedAssets: codeAssets.filter(asset => exemptSet.has(asset)),
     });
