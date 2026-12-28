@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "c775051eece4584c2947114eaec523601655bca098d260bf4925e925948cf1e5"
+      "sha256": "25d9555789792a05ba4f4dcc44735c8541de466445214d1081b4acb55d69f2a5"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1124,6 +1124,10 @@
       "sha256": "26c34723ae53b366b4f0ac9a8b0967fdebecbc6c3a6acc8ce721ce79af85fb92"
     },
     {
+      "path": "plugins/ia/config/office-catalog.json",
+      "sha256": "4760b6a3e39a1f55df88c5e61bf75459c4a288b094361a9fc6190af6636536d0"
+    },
+    {
       "path": "plugins/ia/config/public-kits.json",
       "sha256": "14ef24369777fd6c89e339a5dc9f764c04fa60abdf5fc519eae584e270fc37bb"
     },
@@ -1398,6 +1402,10 @@
     {
       "path": "plugins/ia/scripts/method-gate.mjs",
       "sha256": "4413808c0d7aad5c8fc5bcc4bb9f00e20d1239834b3899811bde2c92bf8b5993"
+    },
+    {
+      "path": "plugins/ia/scripts/office-status.mjs",
+      "sha256": "97b47b3edab58e43ec8883679bc471e4d5250b198d99f67957fdc159d4575e3e"
     },
     {
       "path": "plugins/ia/scripts/on-write.mjs",

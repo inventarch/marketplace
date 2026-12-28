@@ -17,7 +17,7 @@ This folder is the source of truth for every public kit the core carries: the th
 
 ## Where each kit is bundled
 
-`bundle.json` maps each kit to the plugin folder that carries a copy. `node tools/bundle-kits.mjs --write` generates the copies, and `--check` (a gate) fails on any difference, on a kit no entry names, and on a plugin kit folder no entry generates. [`index.json`](index.json) broadcasts each kit's latest release, its index file and the binding keys it offers; `node tools/kit.mjs index --check` holds it equal to the kits.
+`bundle.json` maps each kit to the plugin folder that carries a copy. `node tools/bundle-kits.mjs --write` generates the copies, and `--check` (a gate) fails on any difference, on a kit no entry names, and on a plugin kit folder no entry generates. [`index.json`](index.json) broadcasts each kit's latest release, its index file and the binding keys it offers; `node tools/kit.mjs index --check` holds it equal to the kits. [`office-catalog.json`](office-catalog.json) projects the public kits into the `ia.marketplace-catalog/1` Office neighbor catalog (lifecycle `spineStage`, capabilities, zero-path `installCommand` and `accountRequired: false`); `node tools/office-catalog.mjs --check` (or `node tools/kit.mjs office-catalog --check`) holds both `kits/office-catalog.json` and `plugins/ia/config/office-catalog.json` equal to the sources without touching any published release file.
 
 ## Release a kit
 

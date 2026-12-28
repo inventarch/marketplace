@@ -823,3 +823,37 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "kits/ia-repo-law (inventarch/ia-repo-law-kit) carries nine laws and one zero-dependency tool. Worktrees live in the repository's ignored .worktrees, or in the one folder a person names in their IA home. A Git hook registers every worktree in the IA home, whatever host made it. A lane is removed only when its work is on the remote and confirmed and nothing else exists only there. The repository's laws are projected into one committed AGENTS.md. The pin in package.json is the one IA version. Git hooks and CI enforce it. Fenced coordination stays a separate engine the tool can register with."
     rationale "Hosts keep worktrees, sessions and instructions in different places and only some of them run hooks, so a rule that lives in one host's settings reaches one team. Every host uses Git, and every change meets the pipeline. Host clean-ups and git worktree remove delete ignored files without a word, so the teardown test covers them. The register is a list and not a lock, so it can be public and needs no server."
+
+# Office marketplace catalog projection and read-only connector status probe (2026-12-28).
+
+@decision public-office-catalog-spine
+  meaning
+    says "Project the public kits under kits/ into a reproducible ia.marketplace-catalog/1 neighbor catalog (kits/office-catalog.json and plugins/ia/config/office-catalog.json) with lifecycle spine stages, concise capabilities, zero-path install commands and accountRequired false, without mutating any published kit release."
+  work
+    title "Project the public kits into the Office marketplace catalog spine"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "How does the public marketplace expose kit lifecycle spine metadata and zero-account install instructions to Office without mutating immutable published kit releases?"
+    options ["A generate kits/office-catalog.json and plugins/ia/config/office-catalog.json deterministically from kits/index.json, release descriptors, checks.json, sources.lock.json and packages/public-kits/package.json via tools/office-catalog.mjs and tools/kit.mjs office-catalog", "B edit each kit's published releases/<version>.json to add Office metadata", "C hardcode kit versions and descriptions inside the Office client"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A tools/office-catalog.mjs (also invoked as node tools/kit.mjs office-catalog --check or --write) deterministically builds ia.marketplace-catalog/1 from kits/index.json, each kit's .ia/release.json and checks.json, sources.lock.json and packages/public-kits/package.json, assigning every public kit one lifecycle spineStage (lobby, design, planning, build, review or operations), concise capability slugs, a deterministic zero-path installCommand pinned to the catalogue's CLI and @inventarch/public-kits version, a plugin-relative pluginCommand and accountRequired false. The generator fails closed when a kit lacks spine metadata or drifts, writes both kits/office-catalog.json and plugins/ia/config/office-catalog.json, and touches no published kit archive or releases/<version>.json."
+    rationale "Published per-version kit release files are immutable (public-releases-format-2), while Office needs one schema-versioned catalog showing every Apache-2.0 public kit, which tower floor stage it equips, and how to install it with zero InventArch account. Projecting a separate catalog file verified by tests keeps kit digests untouched and prevents Office from drifting behind the repository."
+
+@decision public-local-connector-status
+  meaning
+    says "Ship plugins/ia/scripts/office-status.mjs to emit ia.local-connector-status/1: a strictly read-only, zero-secret probe of local inventarch MCP connector configuration (with opt-in credential-free reachability) and opt-in local harness dock presence for claude, codex and antigravity."
+  work
+    title "Ship a read-only local connector and harness dock status probe in plugins/ia"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "How does Office inspect local inventarch MCP connector readiness and local harness dock presence without mutating ~/.ia, scanning arbitrary workspaces or reading credentials?"
+    options ["A ship plugins/ia/scripts/office-status.mjs emitting ia.local-connector-status/1 with offline-by-default connector checks, opt-in credential-free HEAD reachability, and opt-in read-only harness dock probes for claude, codex and antigravity", "B read host OAuth credential files directly from ~/.claude or ~/.codex", "C scan user home directories for active agent workspaces"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A plugins/ia/scripts/office-status.mjs emits ia.local-connector-status/1 without writing any file, opening any credential file or emitting any secret, token or raw user home path. By default it is offline and reports whether the inventarch MCP connector is configured across the bundled plugin manifest and documented local host configs, with credentialsRead always false. Explicit --check-reachability sends a bounded credential-free HEAD request to https or loopback http URLs only. Harness dock probing for claude, codex and antigravity is strictly opt-in (--probe-harnesses, IA_OFFICE_PROBE_HARNESSES=1 or ~/.ia/config.json), checks only documented config locations, PATH binary presence, current-session environment signals and bounded TTL-checked heartbeats under <IA home>/office-docks/, refuses relative IA_HOME and workspaces inside IA_HOME, and never scans arbitrary user workspaces."
+    rationale "Office needs honest local connector and harness container presence signals while upholding public-core-hooks and public-account-pointer guarantees that the plugin never reads credentials, never makes unsolicited network calls and never mutates ~/.ia or scans arbitrary directories."
