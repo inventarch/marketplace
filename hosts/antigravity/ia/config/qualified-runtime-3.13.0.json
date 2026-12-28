@@ -1,0 +1,359 @@
+{
+  "cliEntrySha256": "03cf6ad31c5110dc55e2eff8cfe146272d48b632c89c4314cf831c0d0be66da1",
+  "format": "inventarch.runtime-cohort/1",
+  "language": {
+    "archive": "7b36e4b4959a7bead1c57906cd346b419f32570dac0ac764af805ad20cd63b16",
+    "id": "inventarch/language",
+    "manifest": "03a226569c510efaea971dbc41c353998319c33b77ab636d192b549e50f4e732",
+    "version": "3.2.0"
+  },
+  "node": "22.22.x",
+  "packages": {
+    "@inventarch/agent-composition-system": {
+      "bytes": 376283,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/db": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/session-system": "3.13.0",
+        "@inventarch/template-system": "3.13.0",
+        "@inventarch/workspace-runtime": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 73,
+      "integrity": "sha512-oRjFM7yiWtCOX26Sh4IoGvacPKux3sfY/y3JfQSNJh1WrewLAhO0DDjeYPKZswZ5od4Jz7V82TC5tXt4Dp29Qg==",
+      "registry": "https://registry.npmjs.org/@inventarch/agent-composition-system/-/agent-composition-system-3.13.0.tgz",
+      "sha256": "33d980a910a5e93e741f4e62549e5da8b9381e7b04ed23a9a596daa196a3934f",
+      "version": "3.13.0"
+    },
+    "@inventarch/agent-system": {
+      "bytes": 283582,
+      "dependencies": {
+        "@inventarch/session-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 33,
+      "integrity": "sha512-119dl3mkFZQ0IChKt76NRBDI7v1eLIhW4JWwtjZrtl/K8FXt/j65keXkGiaDLlsWcCOc8XkUFZkRLh2NfYjxag==",
+      "registry": "https://registry.npmjs.org/@inventarch/agent-system/-/agent-system-3.13.0.tgz",
+      "sha256": "33944f33f15f73697d4910975781b65670a82f84c615bde1fc80f105d61e381b",
+      "version": "3.13.0"
+    },
+    "@inventarch/authoring-system": {
+      "bytes": 81876,
+      "dependencies": {
+        "@inventarch/agent-composition-system": "3.13.0",
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/db": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/hook-authoring-system": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/learning-system": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/session-system": "3.13.0",
+        "@inventarch/template-system": "3.13.0",
+        "@inventarch/work-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 13,
+      "integrity": "sha512-V0V53ttNWIznhdwaam3qO7gT1dSo5xFmCS62Uja7lwfTUJoFqasxpdk8LUPMdimAaAsYnQIUgmGMp21TYeGbUQ==",
+      "registry": "https://registry.npmjs.org/@inventarch/authoring-system/-/authoring-system-3.13.0.tgz",
+      "sha256": "fc9e0b196812f2a7d60929e45859aefe63fd30843e1a3dee8288341f93cde064",
+      "version": "3.13.0"
+    },
+    "@inventarch/cli": {
+      "bytes": 7214595,
+      "dependencies": {
+        "@inventarch/compliance": "3.13.0",
+        "@inventarch/db": "3.13.0",
+        "@inventarch/distribution": "3.13.0",
+        "@inventarch/kb": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/workspace-runtime": "3.13.0"
+      },
+      "files": 346,
+      "integrity": "sha512-kNf0yXu1488alFsc/OWZAu+PjN33fBS3Izll2Q1XmLRvLjNw2ibP2hfCMa+XGelE6xcgdnSIcuA6I820fDwxzA==",
+      "registry": "https://registry.npmjs.org/@inventarch/cli/-/cli-3.13.0.tgz",
+      "sha256": "15cd2b5993fb5a7f885215ab8941769c61d30dc47169f35b49d1ac3abf715393",
+      "version": "3.13.0"
+    },
+    "@inventarch/compliance": {
+      "bytes": 1419962,
+      "dependencies": {
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0"
+      },
+      "files": 499,
+      "integrity": "sha512-PyPF263P8CDiQYZ/qQ7bqaxeWEid/D71Bd0Ja0WQ8+UVvYkfAh/LOArNgnDPjcopHP7cT7OmE6dTmN+32A/l6Q==",
+      "registry": "https://registry.npmjs.org/@inventarch/compliance/-/compliance-3.13.0.tgz",
+      "sha256": "d57b91db93e9577b99a4f513050ebcf809b49788ab589e84f509e86f8a1b6b96",
+      "version": "3.13.0"
+    },
+    "@inventarch/compliance-system": {
+      "bytes": 38328,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-FtMBR5jImIO8SALgO7W7Vr+UrZPw85Q7YxXT89S9ahqXJ2z3/it5ZSJSy73rUKKGvhpNmBcdTUyP4aEbHQGleg==",
+      "registry": "https://registry.npmjs.org/@inventarch/compliance-system/-/compliance-system-3.13.0.tgz",
+      "sha256": "997529209aa587afe5072b0282d89eae41ad157357c247336631a77e1a2ae3ef",
+      "version": "3.13.0"
+    },
+    "@inventarch/db": {
+      "bytes": 1126549,
+      "dependencies": {
+        "@inventarch/compliance": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "semver": "7.8.6"
+      },
+      "files": 150,
+      "integrity": "sha512-VkSGBPiqC9HL6ZUb0S6teMqZQ9eBRPpDyQKig2mcFB4grJUItuvobc2dEeJMrzA6OqdjFiTgDTI237e7wG4IRQ==",
+      "registry": "https://registry.npmjs.org/@inventarch/db/-/db-3.13.0.tgz",
+      "sha256": "80436c92c7993f6d694af05ea6f4c9e09ac6b4046c3f6e203f2e10ff7963a7de",
+      "version": "3.13.0"
+    },
+    "@inventarch/distribution": {
+      "bytes": 1466544,
+      "dependencies": {
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/db": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/steward-hook": "3.13.0",
+        "@inventarch/workspace-runtime": "3.13.0",
+        "jsonc-parser": "3.3.1",
+        "smol-toml": "1.9.1",
+        "undici": "6.29.2"
+      },
+      "files": 213,
+      "integrity": "sha512-aoJqDn6/wHgVqrSNnexh4xaqw3IKvGF0xvUqabgFcjwa7+I6OSO8+oxnpIrCz06aM5MDJFE+XzW5bqZpVD1Gtg==",
+      "registry": "https://registry.npmjs.org/@inventarch/distribution/-/distribution-3.13.0.tgz",
+      "sha256": "b3734043b4b0be4fc6bc3ed8f71dcb058e7d7827f1ad1f4289e6c0e2b9cd7902",
+      "version": "3.13.0"
+    },
+    "@inventarch/governance-system": {
+      "bytes": 47909,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-CLLZ/o4xxEZl72s6uYVHQe7MeSmi7pJpF/rKf2xkkBCA45wDRYj6FLA9d5S+Fca6SXmRc1e0/KwL043+ra/asw==",
+      "registry": "https://registry.npmjs.org/@inventarch/governance-system/-/governance-system-3.13.0.tgz",
+      "sha256": "a3deab83a09e06a8d6dde49050daaa6134f997a6d035a24860d4e8ddb203c656",
+      "version": "3.13.0"
+    },
+    "@inventarch/graph": {
+      "bytes": 220634,
+      "dependencies": {
+        "@inventarch/language": "3.13.0"
+      },
+      "files": 66,
+      "integrity": "sha512-/MRhWcRKxRlROeIUsCwjtoUEon02Bdj+B8dKwaqQiUwOj0PxLzRoz52zuxrnQ+BJifBZAHRKvHcntOEHhOTQ2Q==",
+      "registry": "https://registry.npmjs.org/@inventarch/graph/-/graph-3.13.0.tgz",
+      "sha256": "c10c1153bc40296b73a40fa26ec8c9fae9a97143197ce4fb9bcd39de4506632b",
+      "version": "3.13.0"
+    },
+    "@inventarch/hook-authoring-system": {
+      "bytes": 37863,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-S3tJgSNk7Q02WebikVXSoAcWO3S3PzcBV80MtdHHQ7LduZfQPn7N0dt172pdlQglEVcc9d/Ci/z2I2NHjwTcFg==",
+      "registry": "https://registry.npmjs.org/@inventarch/hook-authoring-system/-/hook-authoring-system-3.13.0.tgz",
+      "sha256": "8ee6ec9e8e3d2e70abcfdd496ed021e4c4b866143a2f22721c506e7b4e868cb1",
+      "version": "3.13.0"
+    },
+    "@inventarch/kb": {
+      "bytes": 219895,
+      "dependencies": {
+        "@inventarch/db": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/session-system": "3.13.0",
+        "@inventarch/workspace-runtime": "3.13.0"
+      },
+      "files": 62,
+      "integrity": "sha512-OtabmWXAZcUe2aKb0n/hrGV1SsMbUwKXGpT003Wj9CGG3Qq50TFWEJPl7yR6vKhxhNEaperiipkXkU4ZCWbdvg==",
+      "registry": "https://registry.npmjs.org/@inventarch/kb/-/kb-3.13.0.tgz",
+      "sha256": "004fdbb473a22d9c2de3d2cbfbefa5148f41b832c301ff1a2635d94ab72d62bf",
+      "version": "3.13.0"
+    },
+    "@inventarch/language": {
+      "bytes": 703940,
+      "dependencies": {},
+      "files": 198,
+      "integrity": "sha512-Ozu3ZWWIstevjM3gg7gYwamCuWQ053B0UbtZmfd2bGamPVzj3hRu5WOvtMAENW8eHt/qceNiUngmdD1wDsjf8Q==",
+      "registry": "https://registry.npmjs.org/@inventarch/language/-/language-3.13.0.tgz",
+      "sha256": "722c8a56150581f7d78b13c83f57218c372c70fb3507789c2c5e7a9a42b28500",
+      "version": "3.13.0"
+    },
+    "@inventarch/learning-system": {
+      "bytes": 38663,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-tWm95t3iAPkd2IUVF1fjE0hKKExBPjvxOMkFBNrQYkUIf3jQbqGKnILZHcyxfar4JLxt4pEVK1BDqQ3B0BG3TQ==",
+      "registry": "https://registry.npmjs.org/@inventarch/learning-system/-/learning-system-3.13.0.tgz",
+      "sha256": "f21df616228938185cb8be553554c2c2e3da7e16d822f819ea6ccec6c61955cf",
+      "version": "3.13.0"
+    },
+    "@inventarch/runtime": {
+      "bytes": 1735133,
+      "dependencies": {
+        "@inventarch/db": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0"
+      },
+      "files": 234,
+      "integrity": "sha512-0wF5wQgAP/s//ZK+f6yUoVisIlvqZa9iqUVZKDU0Em16WEFsFiY0R2CdNni8MKhJH5hUj7ZR9QMGY5d8W7ECEw==",
+      "registry": "https://registry.npmjs.org/@inventarch/runtime/-/runtime-3.13.0.tgz",
+      "sha256": "02ae9cfc11ffca74cc582f719d2b4f51c0719442991483351d8782d0e48bcf72",
+      "version": "3.13.0"
+    },
+    "@inventarch/session-system": {
+      "bytes": 203352,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 37,
+      "integrity": "sha512-WO+Q60Ie7kgo2QVKm0/euiLXywJkse73BTXe+Ats6/QtOVJH3m66cPjlvo8QeG3Q+emU2wONp2d0QVf93+oPeA==",
+      "registry": "https://registry.npmjs.org/@inventarch/session-system/-/session-system-3.13.0.tgz",
+      "sha256": "9e5dc204db34852f7b773f3b9ae0e656b59be4dfd5b267bf790c1ca39675895d",
+      "version": "3.13.0"
+    },
+    "@inventarch/steward-hook": {
+      "bytes": 201287,
+      "dependencies": {
+        "@inventarch/db": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/workspace-runtime": "3.13.0"
+      },
+      "files": 14,
+      "integrity": "sha512-JcG6RiYyvcRdRB+6pUfq6RNCrmVw+LHmM9I4DSCqvCdjrhmNOOfvfSRb1ZN86ZbRotNCfmy185iUJLiUyn5xLg==",
+      "registry": "https://registry.npmjs.org/@inventarch/steward-hook/-/steward-hook-3.13.0.tgz",
+      "sha256": "61c121d6e06999676950a7a0e82d3cef58cd69914bf67b5301854b2f443a73f3",
+      "version": "3.13.0"
+    },
+    "@inventarch/template-system": {
+      "bytes": 89589,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 29,
+      "integrity": "sha512-PXvL+Zqspc5rlMgl+ONqAmIoJROmzt72U9AVFv25+1NNMs59AQ/PlNjqatcijyfNpZWbV48ivlFexe7Jy10Ggg==",
+      "registry": "https://registry.npmjs.org/@inventarch/template-system/-/template-system-3.13.0.tgz",
+      "sha256": "2306180e4d6432b6476e7871ad7c1f10a73a7eb99f54dba0ef48db3f298d90f3",
+      "version": "3.13.0"
+    },
+    "@inventarch/work-system": {
+      "bytes": 39929,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0",
+        "@inventarch/governance-system": "3.13.0",
+        "@inventarch/workspace-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-qZ+RXO653KS9xwCIgx5vMxezk+7IDkkc1Il9+udAAW2aKnEVC0BHXdAmsXenNDXnyDC+3sHH7UdTDtcPmTCiww==",
+      "registry": "https://registry.npmjs.org/@inventarch/work-system/-/work-system-3.13.0.tgz",
+      "sha256": "50e584513d7e76b77ac18e0d77239257b1ebf342f4654990295570c83780dfb1",
+      "version": "3.13.0"
+    },
+    "@inventarch/workspace-runtime": {
+      "bytes": 1134515,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/authoring-system": "3.13.0",
+        "@inventarch/db": "3.13.0",
+        "@inventarch/graph": "3.13.0",
+        "@inventarch/language": "3.13.0",
+        "@inventarch/runtime": "3.13.0",
+        "@inventarch/session-system": "3.13.0",
+        "@inventarch/template-system": "3.13.0"
+      },
+      "files": 210,
+      "integrity": "sha512-WmZror6trJECyX0OGujZzOjQnUsuz6KsK+y+EwlQ8jRs2xNf3V56C8HqL52DmZgBsx/serJXCgzI+N6U0vaz+A==",
+      "registry": "https://registry.npmjs.org/@inventarch/workspace-runtime/-/workspace-runtime-3.13.0.tgz",
+      "sha256": "e0580f02e7a2c0df05eaa4ca75283166fccf0e19b0d7df8dc4119cba65371b28",
+      "version": "3.13.0"
+    },
+    "@inventarch/workspace-system": {
+      "bytes": 38173,
+      "dependencies": {
+        "@inventarch/agent-system": "3.13.0",
+        "@inventarch/compliance-system": "3.13.0"
+      },
+      "files": 9,
+      "integrity": "sha512-1uQ9WXdxv8nyhGAZmwVyDbo55Sd0QnMqDaUz7ti1fsmLkvqjTRl700os1yiPrD2e8pwvJeNmolw8tMcPiVLCOw==",
+      "registry": "https://registry.npmjs.org/@inventarch/workspace-system/-/workspace-system-3.13.0.tgz",
+      "sha256": "56ca2d09a84a5b93b48af0a9fe9e70aea00075b791379c423018bc09ccea69ed",
+      "version": "3.13.0"
+    },
+    "jsonc-parser": {
+      "bytes": 212821,
+      "dependencies": {},
+      "files": 19,
+      "integrity": "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==",
+      "registry": "https://registry.npmjs.org/jsonc-parser/-/jsonc-parser-3.3.1.tgz",
+      "sha256": "8c24025f9d145aeb15f681dbf64e0d67b59d0d73c048b01881c0bd9ed08b66b6",
+      "version": "3.3.1"
+    },
+    "semver": {
+      "bytes": 118657,
+      "dependencies": {},
+      "files": 54,
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "registry": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "sha256": "66f9b66ff7a4f7b4a437ad7518718992463817f9939abb19c6719ae3c9bd7846",
+      "version": "7.8.6"
+    },
+    "smol-toml": {
+      "bytes": 140039,
+      "dependencies": {},
+      "files": 19,
+      "integrity": "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==",
+      "registry": "https://registry.npmjs.org/smol-toml/-/smol-toml-1.9.1.tgz",
+      "sha256": "26244f6d73005443f640dc8c81b6fc54c2f347e19d3a1b7317840a0d7785cb50",
+      "version": "1.9.1"
+    },
+    "undici": {
+      "bytes": 1210472,
+      "dependencies": {},
+      "files": 176,
+      "integrity": "sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==",
+      "registry": "https://registry.npmjs.org/undici/-/undici-6.29.2.tgz",
+      "sha256": "4bb5114480590954bd0086b6693017b411ee9c21f1841a81a13ee4819480a5b7",
+      "version": "6.29.2"
+    }
+  }
+}

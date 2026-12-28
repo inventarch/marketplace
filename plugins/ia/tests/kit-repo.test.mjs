@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { adopt, findKit, sourcesDigest } from '../scripts/lib/kit.mjs';
+import { adopt, findKit, kitBindings, kitDelivery, sourcesDigest } from '../scripts/lib/kit.mjs';
 import { kitRecordNames } from '../scripts/lib/records.mjs';
 import { expandFolder } from '../scripts/lib/releases.mjs';
 import { FORMAT, PACKAGE_KINDS, checkLayers, isCanonicalRepoPath, isCredentialFreeLocator } from '../config/kits/ia-repo/scripts/layer-checker.mjs';
@@ -109,8 +109,10 @@ function assetProblems(root = KIT) {
   for (const rel of shipped) {
     if (!descriptor.assets.some(a => a.path === rel)) problems.push(`${rel}: shipped but not listed in release.json`);
   }
-  if (existsSync(join(root, 'checks.json')) && !descriptor.assets.some(a => a.path === 'checks.json')) {
-    problems.push('checks.json: missing from release.json assets');
+  for (const sidecar of ['bindings.json', 'checks.json', 'delivery.json']) {
+    if (existsSync(join(root, sidecar)) && !descriptor.assets.some(a => a.path === sidecar)) {
+      problems.push(`${sidecar}: missing from release.json assets`);
+    }
   }
   return problems;
 }
@@ -251,6 +253,8 @@ test('REQ-REPO-01 success: the kit admits offline with steward hygiene, four wor
   cpSync(join(KIT, 'assets'), join(ws, 'assets'), { recursive: true });
   cpSync(join(KIT, 'scripts'), join(ws, 'scripts'), { recursive: true });
   cpSync(join(KIT, 'checks.json'), join(ws, 'checks.json'));
+  cpSync(join(KIT, 'bindings.json'), join(ws, 'bindings.json'));
+  cpSync(join(KIT, 'delivery.json'), join(ws, 'delivery.json'));
 
   const restore = spawnSync(process.execPath, [CLI, 'restore', '--apply', '--yes', '--root', ws, '--json'], {
     env: { ...process.env, IA_HOME: home, IA_NO_HANDOFF: '1' },
@@ -388,7 +392,7 @@ test('REQ-REPO-03 success: all four words, seven package kinds, unclassified pac
 
   const init = spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
   assert.equal(init.status, 0, init.stdout + init.stderr);
-  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.11.1' }, env });
+  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
 
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system repo-system]'));
@@ -821,7 +825,7 @@ test('REQ-REPO-05 success: check.mjs runs repo-check-validate and check-layers t
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.11.1' }, env });
+  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system repo-system]'));
 
@@ -903,7 +907,7 @@ test('REQ-REPO-05 failure: check.mjs exits 3 when check-layers detects structura
   const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1' };
 
   spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
-  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.11.1' }, env });
+  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system repo-system]'));
 
@@ -960,4 +964,58 @@ test('REQ-REPO-05 failure: check.mjs exits 3 when check-layers detects structura
   assert.equal(body.ok, false);
   assert.ok(body.findings.some(f => f.code === 'PACKAGE_LAYER_ORDER'));
   assert.ok(body.findings.some(f => f.code === 'CONTRACT_PURITY'));
+});
+
+test('REQ-REPO-06 success: delivery.repo-structure resolves all sixteen cells of repo-structure offline', { skip: SKIP_CLI }, t => {
+  const bindings = kitBindings(findKit('ia-repo'));
+  assert.deepEqual(bindings.undeclared, []);
+  assert.deepEqual(bindings.recommend, {
+    'delivery.repo-structure': { kit: KIT_ID, capability: 'repo-structure' },
+  });
+  const delivery = kitDelivery(findKit('ia-repo'));
+  assert.deepEqual(delivery, { whole: ['repo-structure'], undeclared: [] });
+
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-repo-req06-ok-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const ws = join(base, 'ws');
+  const home = join(base, 'home');
+  const temp = join(base, 'temp');
+  mkdirSync(home, { recursive: true });
+  mkdirSync(temp, { recursive: true });
+  const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1', TMPDIR: temp, TEMP: temp, TMP: temp };
+  for (const k of ['IA_CORE_KITS_DIR', 'IA_CORE_RUN_ROOT', 'IA_METHOD_CLI']) delete env[k];
+
+  const init = spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
+  assert.equal(init.status, 0, init.stdout + init.stderr);
+  adopt(ws, findKit('ia-repo'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
+  const bound = spawnSync(process.execPath, [join(PLUGIN, 'scripts', 'bind.mjs'), 'recommend', KIT_ID, ws, '--apply'], { cwd: ws, env, encoding: 'utf8', windowsHide: true });
+  assert.equal(bound.status, 0, bound.stdout + bound.stderr);
+
+  const resolved = spawnSync(
+    process.execPath,
+    [join(PLUGIN, 'scripts', 'resolve.mjs'), '--entry', 'delivery', '--activity', 'repo-structure', '--root', ws, '--json'],
+    { cwd: ws, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 180_000, windowsHide: true },
+  );
+  assert.equal(resolved.status, 0, resolved.stdout + resolved.stderr);
+  const packet = JSON.parse(resolved.stdout);
+  assert.equal(packet.binding.kit, KIT_ID);
+  assert.equal(packet.binding.capability, 'repo-structure');
+  assert.equal(packet.envelope.kitInstalled, true);
+  assert.equal(packet.instructions.length, 16, 'all sixteen cells of repo-structure');
+  for (const cell of packet.instructions) {
+    assert.equal(cell.source, 'playbook');
+    assert.ok(cell.address.startsWith('governance-system/definition/procedure/repo-structure#'));
+  }
+  const requiredChecks = (packet.evidence?.required ?? []).map(item => (typeof item === 'string' ? item : item.name ?? item.check ?? item.id));
+  assert.ok(requiredChecks.some(c => String(c).includes('repo-check-validate')), `expected repo-check-validate in ${JSON.stringify(packet.evidence)}`);
+  assert.ok(requiredChecks.some(c => String(c).includes('check-layers')), `expected check-layers in ${JSON.stringify(packet.evidence)}`);
+});
+
+test('REQ-REPO-06 failure: undeclared binding capabilities are reported', t => {
+  const copy = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-repo-req06-fail-')));
+  t.after(() => rmSync(copy, { recursive: true, force: true }));
+  cpSync(KIT, copy, { recursive: true });
+  writeFileSync(join(copy, 'bindings.json'), JSON.stringify({ format: 1, recommend: { 'delivery.repo-structure': { capability: 'does-not-exist' } } }, null, 2) + '\n');
+  const bindings = kitBindings({ dir: copy, id: KIT_ID });
+  assert.ok(bindings.undeclared.includes('delivery.repo-structure'));
 });

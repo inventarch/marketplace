@@ -9,7 +9,7 @@ One system, `ia-method`, released under the Apache-2.0 licence. It mints no word
 | Part | Records |
 | --- | --- |
 | How to think | 8 principles: `method-capability-is-the-unit`, `method-locate-before-inventing`, `method-same-pattern-every-layer`, `method-levels-of-knowledge`, `method-claims-within-evidence` (blocking), `method-lineage-accountable`, `method-ask-while-continuing`, `method-one-account` |
-| How to deliver | 4 conventions: `method-capture-before-delivery`, `method-handoff-packet`, `method-reconcile-on-change`, `method-improvement-lifecycle` |
+| How to deliver | 4 delivery conventions (`method-capture-before-delivery`, `method-handoff-packet`, `method-reconcile-on-change`, `method-improvement-lifecycle`) and 14 public foundation area orienting conventions (`foundation-area-authority`, `foundation-area-composition`, `foundation-area-contracts`, `foundation-area-evidence`, `foundation-area-failure`, `foundation-area-identity`, `foundation-area-operations`, `foundation-area-outcome`, `foundation-area-ownership`, `foundation-area-sequencing`, `foundation-area-state`, `foundation-area-surfaces`, `foundation-area-trust`, `foundation-area-vocabulary`) carrying only each area name and its plain one-line orienting question |
 | The loop | the `method-operate` capability, composing the `method-operate` and `method-provisional-foundation` playbooks |
 | The ceiling and the evidence | the blocking law `method-provisional-foundation-ceiling`, and the `ia-method` contract (version 0.2.0) with its two requirements, its check and its cases |
 | Per word | one `<word>-method` capability and playbook for each of the 30 public record words, and `method-vocabulary` over the 14 taxonomy words |
@@ -70,6 +70,7 @@ The lines are declarations. They do not scope delivery today: the resolvers do n
 | `method-handoff-packet` | 3 | `phase is learn`: every playbook leaves the packet in its learn cells. |
 | `method-reconcile-on-change` | 3 | `phase is learn`: every playbook reconciles in its learn cells. |
 | `method-improvement-lifecycle` | 3 | `phase is learn`: improvements are proposed in learn. |
+| `foundation-area-authority` .. `foundation-area-vocabulary` (14 areas) | 2 | `artifact-set is contract` or `artifact-set is decision`: plain one-line orienting question per foundation area (advisory; probing, materiality, completeness rubrics and audits stay outside this public kit). |
 | `method-provisional-foundation-ceiling` | universal (Open) | Its rule covers work that rests on a provisional foundation, which can happen at any phase. It stays universal while whether it is universal or conditioned is Open. |
 
 ## Per-word capabilities

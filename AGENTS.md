@@ -14,7 +14,7 @@ A Git install copies a plugin's whole folder, `tests/` included. `tools/validate
 
 - A plugin's entry skills are model-invocable: `ia`'s are its three lanes (`ENTRY_SKILLS` in `tools/validate.py`); any other plugin has one router named after it. At most four model-invocable skills per plugin; the rest set `disable-model-invocation: true` and are reached by path. Every description says what and when.
 - Agents need `model`, a "Use this agent when…" description and a `tools` allowlist (never a denylist).
-- Target exactly `@inventarch/cli` 3.11.1 and `inventarch/language` 3.2.0 (`sources.lock.json`, decision `public-cli-3-11-0`). Never use the `ia` on PATH; use the core's `scripts/ia.mjs` or `npx -y -p @inventarch/cli@3.11.1 -- ia`. IA refuses `ia init` inside its home `~/.ia`.
+- Target exactly `@inventarch/cli` 3.13.0 and `inventarch/language` 3.2.0 (`sources.lock.json`, decision `public-cli-3-13-0`). Never use the `ia` on PATH; use the core's `scripts/ia.mjs` or `npx -y -p @inventarch/cli@3.13.0 -- ia`. IA refuses `ia init` inside its home `~/.ia`.
 - No machine paths, credentials, tenant corpus, people's names or other organisations' material in any file.
 - Manifests: the Claude manifest carries `displayName`; the Codex manifest is the Claude one without it, plus `skills` and Codex's `interface` block (`public-codex-manifest-interface`). Every plugin ships a `CODEX.md`, and every skill opens with the `**Codex:**` bridge line to it. Every manifest and kit says `Apache-2.0` (`public-apache-license`).
 - Every change that ships adds a release note (`node tools/release.mjs note --plugin <name> --bump <patch|minor|major|none> --title … --summary …`, which writes `releases/pending/<id>.json`; decision `public-release-notes`). Never bump a plugin's version, `sources.lock.json` `pluginVersion` or its CHANGELOG by hand: the release pull request, which only an operator starts (`.github/workflows/release-pr.yml`), folds the notes into them and records `releases/changesets/<plugin>-<version>.json`; merging it tags `<plugin>-v<version>` (`.github/workflows/release.yml`). See [releases/README.md](releases/README.md).
@@ -40,12 +40,13 @@ python tools/consistency.py          # --base <ref> adds version bumps or releas
 node tools/release.mjs check         # every pending release note and changeset is well formed
 npm run lint
 node tools/check-language.mjs        # every bundled kit and .ia/src restored and validated by the pinned CLI
+node tools/check-kit-layering.mjs    # blocking 0.x allowlist layering, runnable offers and prospective runsCode: false inventory
 python -m unittest discover -s tests -v
 node --test "tests/*.test.mjs" "plugins/*/tests/*.test.mjs"
 claude plugin validate --strict plugins/ia && claude plugin validate --strict .
 node tools/smoke-codex.mjs --codex <codex executable> --report <file>   # after a manifest, skill or CODEX.md change
 ```
 
-CI (`.github/workflows/gates.yml`) runs the first eleven on Ubuntu for every pull request into `main`, and on Ubuntu, Windows and macOS for every push to `main` (`public-ci-matrix`), plus the native qualification shards (`tools/run-native-tests.mjs`, with `IA_CORE_TEST_CLI` set). The two host gates stay local. A separate workflow, `.github/workflows/method-gate.yml`, runs the ia plugin's method gate on this repository's own records for pull requests and pushes to `main` (`public-method-gate-ci`): a report only, not a required check, and not one of the eleven.
+CI (`.github/workflows/gates.yml`) runs the first twelve on Ubuntu for every pull request into `main`, and on Ubuntu, Windows and macOS for every push to `main` (`public-ci-matrix`), plus the native qualification shards (`tools/run-native-tests.mjs`, with `IA_CORE_TEST_CLI` set). The two host gates stay local. A separate workflow, `.github/workflows/method-gate.yml`, runs the ia plugin's method gate on this repository's own records for pull requests and pushes to `main` (`public-method-gate-ci`): a report only, not a required check, and not one of the twelve.
 
 Validation and tests never create remotes, push, publish, install, invite or change access. Those are separate, operator-authorized steps. Publishing `@inventarch/public-kits` is one: only an operator dispatches `.github/workflows/publish-public-kits.yml` (decision `public-kits-package`). Starting the release pull request is another: only an operator dispatches `.github/workflows/release-pr.yml`, and only an operator merges what it opens.

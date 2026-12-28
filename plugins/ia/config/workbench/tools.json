@@ -63,7 +63,7 @@
         },
         "text": {
           "type": "string",
-          "description": "The request in plain words; may be empty."
+          "description": "The request in plain words; may be empty. At most 262,144 UTF-16 code units and 4,096 mentions; a longer text, or one with more mentions, refuses IA-RUNTIME-REQUEST-INVALID."
         },
         "coordinate": {
           "type": "object",
@@ -342,7 +342,7 @@
         },
         "text": {
           "type": "string",
-          "description": "The request in plain words; may be empty."
+          "description": "The request in plain words; may be empty. At most 262,144 UTF-16 code units and 4,096 mentions; a longer text, or one with more mentions, refuses IA-RUNTIME-REQUEST-INVALID."
         },
         "coordinate": {
           "type": "object",
@@ -1438,7 +1438,7 @@
   },
   {
     "name": "ia_session",
-    "description": "Start an IA session: returns its id, the workspace, the kits found (bundled or home), the three lanes, the current task pin and a briefing of at most 2,500 characters, and appends a line to the public session log under the IA home. A claim is advisory and never fenced.",
+    "description": "Start an IA session: returns its id, the workspace, the kits found (bundled or home), the three lanes, the current task pin and a briefing of at most 2,500 characters, and appends a line to the public session log under the IA home. To keep the session logs within their storage budget, it removes the oldest logs not written in the last 24 hours. A claim is advisory and never fenced.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1479,7 +1479,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }

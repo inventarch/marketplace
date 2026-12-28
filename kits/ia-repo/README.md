@@ -1,6 +1,6 @@
 # IA Repository Structure Base Kit (`inventarch/ia-repo-kit`)
 
-Public `Apache-2.0` base kit for describing how a Git repository is structured. It declares `repo-system` (`0.1.0`), its uniform steward (`@agent repo-system-steward`) and stewardship mandate (`@mandate repo-system-stewardship`), four canonical schemas (`@repository`, `@layer`, `@package`, `@area`), authoring guidance, a rank-independent dependency-role grammar for `package.kind`, explicit `@spec` citation consent rows, and the offline `check-layers` verifier.
+Public `Apache-2.0` base kit for describing how a Git repository is structured. It declares `repo-system` (`0.1.0`), its uniform steward (`@agent repo-system-steward`) and stewardship mandate (`@mandate repo-system-stewardship`), four canonical schemas (`@repository`, `@layer`, `@package`, `@area`), authoring guidance, a rank-independent dependency-role grammar for `package.kind`, explicit `@spec` citation consent rows, the plain four-phase offline procedure `@capability repo-structure` (`delivery.repo-structure`), and the offline `check-layers` verifier.
 
 ## Minted Vocabulary
 
@@ -13,7 +13,11 @@ See [assets/repo-vocabulary.md](assets/repo-vocabulary.md) for the full dependen
 
 ## Compatibility Rule
 
-No workspace may compose another system that mints `repository`, `layer`, `package`, or `area`. Layer profiles and repository architectures stand on `inventarch/ia-repo-kit` by authoring `@layer`, `@repository`, `@package`, and `@area` records, and restore and validate 100% offline with `@inventarch/cli@3.11.1` and `inventarch/language` (`^3.0.0`, locked at `3.2.0`).
+No workspace may compose another system that mints `repository`, `layer`, `package`, or `area`. Layer profiles and repository architectures stand on `inventarch/ia-repo-kit` by authoring `@layer`, `@repository`, `@package`, and `@area` records, and restore and validate 100% offline with `@inventarch/cli@3.13.0` and `inventarch/language` (`^3.0.0`, locked at `3.2.0`).
+
+## Plain Offline Procedure (`bindings.json`, `delivery.json`)
+
+- `delivery.repo-structure` -> `repo-structure` (declared whole in `delivery.json`): a four-phase (`orient`, `plan`, `act`, `learn`) plain procedure for reading, revising, validating and verifying `@repository`, `@layer`, `@package` and `@area` records offline, attaching both `repo-check-validate` and `check-layers`.
 
 ## Declared Checks (`checks.json`)
 
