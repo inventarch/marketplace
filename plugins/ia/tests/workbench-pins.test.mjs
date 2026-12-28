@@ -73,24 +73,24 @@ test('installed projects must agree on one exact version and one verified langua
   installed(root);
   const select = () => boundary(root, root);
   assert.deepEqual(select(), {root,kind:'installed',version:build.door});
-  for (const pin of ['^3.12.1', 'latest', 'file:./bin', '3.12.1-beta', '4.0.0', '3.0.0', '', null, 3]) {
+  for (const pin of ['^3.13.1', 'latest', 'file:./bin', '3.13.1-beta', '4.0.0', '3.0.0', '3.12.1', '', null, 3]) {
     write(root, 'package.json', {dependencies:{'@inventarch/cli':pin}});
     assert.throws(select);
   }
-  write(root, 'package.json', {dependencies:{'@inventarch/cli':'3.12.1'}, devDependencies:{'@inventarch/mcp-door':'3.13.0'}});
+  write(root, 'package.json', {dependencies:{'@inventarch/cli':'3.13.1'}, devDependencies:{'@inventarch/mcp-door':'3.13.2'}});
   assert.throws(select);
-  installed(root, '3.12.1');
-  assert.deepEqual(select(), {root,kind:'installed',version:'3.12.1'});
+  installed(root, '3.13.1');
+  assert.deepEqual(select(), {root,kind:'installed',version:'3.13.1'});
   write(root, '.ia/distributions.lock.json', {packages:[base, base]});
   assert.throws(select);
-  installed(root, '3.12.1');
+  installed(root, '3.13.1');
   linkSync(join(root, 'package.json'), join(root, 'duplicate'));
   assert.throws(select);
 });
 
 test('changing a pin invalidates the card even when record identities and revision are stable', async t => {
   const root = sandbox(t);
-  installed(root, '3.12.1');
+  installed(root, '3.13.1');
   const reader = createWorkbench(root, () => true, async (selection, tool) => {
     assert.equal(selection.root, root);
     if (tool === 'ia_scope') return {token:'scope',revision:'same'};
@@ -99,7 +99,7 @@ test('changing a pin invalidates the card even when record identities and revisi
   const open = async () => (await reader.call('ia_open_explorer')).structuredContent.activeWorkspace;
   const first = await open();
   assert.equal(first.admitted, true);
-  installed(root, '3.13.0');
+  installed(root, '3.13.2');
   await assert.rejects(reader.call('ia_explorer_work', {workspaceId:first.workspaceId, pinnedRevision:first.revision}), /Stale/);
   assert.notEqual((await open()).workspaceId, first.workspaceId);
 });
@@ -107,7 +107,7 @@ test('changing a pin invalidates the card even when record identities and revisi
 test('the adapter runs the selected published door for the card and native tools and verifies its handshake', t => {
   const home = sandbox(t);
   const root = sandbox(t);
-  installed(root, '3.12.1');
+  installed(root, '3.13.1');
   const stand = join(home, 'stand.cjs');
   write(home, 'stand.cjs', `
     const [, , flag, spec, arg, root] = process.argv;
@@ -142,9 +142,9 @@ test('the adapter runs the selected published door for the card and native tools
   const [,card,native,catalogue] = run('');
   assert.equal(catalogue.tools.find(t=>t.name==='ia_session').annotations.destructiveHint, true);
   assert.equal(card.structuredContent.mode, 'local');
-  assert.deepEqual(native.structuredContent.result, {token:'scope',revision:'same',flag:'-y',spec:'@inventarch/mcp-door@3.12.1',arg:'--root',root});
+  assert.deepEqual(native.structuredContent.result, {token:'scope',revision:'same',flag:'-y',spec:'@inventarch/mcp-door@3.13.1',arg:'--root',root});
   const [,repair,denied] = run(build.door);
   assert.equal(repair.structuredContent.mode, 'repair');
-  assert.match(repair.structuredContent.message, /@inventarch\/mcp-door@3\.12\.1/);
+  assert.match(repair.structuredContent.message, /@inventarch\/mcp-door@3\.13\.1/);
   assert.equal(denied.isError, true);
 });
