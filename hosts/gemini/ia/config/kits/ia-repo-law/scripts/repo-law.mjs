@@ -27,7 +27,7 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.2.2';
 const SELF = fileURLToPath(import.meta.url);
 const WINDOWS = process.platform === 'win32';
 const FOLDER = '.ia/repo-law';
@@ -612,7 +612,7 @@ function lawText(config, root) {
   return out.join('\n');
 }
 function placeBlock(text, block, path) {
-  if (/^ia-generated [0-9a-f]{64} /m.test(text ?? '')) refuse('GENERATED', `${path} is a machine-local packet that ia host or ia project wrote`, 'remove that registration, then run project again; ia position and the IA door still give the packet');
+  if (/^ia-generated [0-9a-f]{64} /m.test(text ?? '')) refuse('GENERATED', `${path} is a machine-local packet that ia host or ia project wrote`, 'remove that registration, then run this again; ia position and the IA door still give the packet');
   const eol = /\r\n/.test(text ?? '') ? '\r\n' : '\n';
   const body = block.replace(/\n/g, eol);
   if (!text) return body + eol;
@@ -812,6 +812,9 @@ function lefthookFile() {
   // No {1}: Lefthook pastes a hook's arguments into a shell command, where a space in the path splits them.
   return ['# Written by repo-law setup. The repository\'s own lefthook file extends it.', ...HOOKS.flatMap(name => [`${name}:`, '  commands:', '    ia-repo-law:', ...(name === 'pre-push' ? ['      use_stdin: true'] : []), `      run: ${managerRun(name)}`])].join('\n') + '\n';
 }
+// A hook that came after this tool's, beside the one this tool moved aside: installing would lose one of them.
+const hookClashes = place => (place.folder ? HOOKS : []).map(name => join(place.folder, name)).filter(path => { const text = readText(path); return text && !text.includes(MARK) && existsSync(`${path}.before-repo-law`); })
+  .map(path => new Refusal('HOOK', `${path} and ${path}.before-repo-law both exist; keep one`));
 function hooks(repo, action) {
   const place = hookPlace(repo);
   const state = name => {
@@ -820,12 +823,13 @@ function hooks(repo, action) {
   };
   const copy = join(repo.common, 'repo-law', 'repo-law.mjs');
   if (action === 'install') {
+    for (const clash of hookClashes(place)) throw clash;
     write(copy, readFileSync(SELF, 'utf8'));
     const config = readText(join(repo.top, CONFIG)) ?? (repo.main && readText(join(repo.main, CONFIG)));
     if (config) write(join(repo.common, 'repo-law', 'config.json'), config);
     if (place.folder) for (const name of HOOKS) {
-      const path = join(place.folder, name), before = `${path}.before-repo-law`;
-      if (state(name) === 'foreign') { if (existsSync(before)) refuse('HOOK', `${path} and ${before} both exist; keep one`); renameSync(path, before); }
+      const path = join(place.folder, name);
+      if (state(name) === 'foreign') renameSync(path, `${path}.before-repo-law`);
       write(path, shim(name));
       if (!WINDOWS) chmodSync(path, 0o755);
     }
@@ -994,7 +998,11 @@ function setup(repo, options) {
   if (!raw.ci?.catalog && existsSync(join(root, 'vendor/ia/catalog.json'))) raw.ci = { ...raw.ci, catalog: 'vendor/ia/catalog.json' };
   raw.tool = { version: VERSION, sha256: sha256(source) };
   const config = parseConfig(JSON.stringify(raw));
+  // What stops: the rules cannot be projected, or a hook would be lost; then nothing is written. What only advises: a
+  // choice this person made, or a line they must add to a file that is theirs; the rest is written all the same.
   const plan = [], conflicts = [];
+  const stop = ({ code, message, next }) => conflicts.push({ code, stops: true, message, next });
+  const advise = (code, message, next = null) => conflicts.push({ code: `REPO-LAW-${code}`, stops: false, message, next });
   const add = (path, after) => { const before = readText(join(root, path)); if (before?.replace(/\r\n/g, '\n') !== after.replace(/\r\n/g, '\n')) plan.push({ path, action: before === null ? 'create' : 'update', after }); };
   add(CONFIG, json(raw));
   add(TOOL, source);
@@ -1006,10 +1014,10 @@ function setup(repo, options) {
   if (!rows.some(row => [`/${config.worktrees.root}/`, `${config.worktrees.root}/`, `/${config.worktrees.root}`, config.worktrees.root].includes(row.trim())))
     ignore = `${ignore.replace(/\s*$/, '')}${ignore.trim() ? eol + eol : ''}# Agent worktrees (repo law): one folder per task, never committed.${eol}/${config.worktrees.root}/${eol}`;
   const files = [];
-  try { files.push(...projection(root, config)); } catch (error) { if (!(error instanceof Refusal)) throw error; conflicts.push({ code: error.code, message: error.message, next: error.next }); }
+  try { files.push(...projection(root, config)); } catch (error) { if (!(error instanceof Refusal)) throw error; stop(error); }
   for (const name of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']) {
     if (!files.some(file => file.path === name) || !ignore.split(/\r?\n/).some(row => [`/${name}`, name].includes(row.trim()))) continue;
-    if (options['keep-agents-ignored']) conflicts.push({ code: 'REPO-LAW-IGNORED', message: `${name} stays ignored, so the rules reach only this machine` });
+    if (options['keep-agents-ignored']) advise('IGNORED', `${name} stays ignored, so the rules reach only this machine`);
     else ignore = ignore.split(/\r?\n/).filter(row => ![`/${name}`, name].includes(row.trim())).join(eol);
   }
   add('.gitignore', ignore);
@@ -1021,15 +1029,17 @@ function setup(repo, options) {
     add(`${FOLDER}/lefthook.yml`, lefthookFile());
     const text = readText(join(root, place.file));
     if (!text.includes(`${FOLDER}/lefthook.yml`)) {
-      if (/^extends:/m.test(text)) conflicts.push({ code: 'REPO-LAW-LEFTHOOK', message: `${place.file} already has an extends list`, next: `add ${FOLDER}/lefthook.yml to it` });
+      if (/^extends:/m.test(text)) advise('LEFTHOOK', `${place.file} already has an extends list`, `add ${FOLDER}/lefthook.yml to it`);
       else add(place.file, `extends:\n  - ${FOLDER}/lefthook.yml\n\n${text}`);
     }
-  } else if (place.manager) conflicts.push({ code: 'REPO-LAW-HOOK-MANAGER', message: `${place.manager} (${place.file}) owns this repository's hooks`, next: `call "${RUN} hook <name>" from its ${HOOKS.join(', ')}` });
-  if (options.apply) {
+  } else if (place.manager) advise('HOOK-MANAGER', `${place.manager} (${place.file}) owns this repository's hooks`, `call "${RUN} hook <name>" from its ${HOOKS.join(', ')}`);
+  hookClashes(place).forEach(stop);
+  const applied = Boolean(options.apply) && !conflicts.some(c => c.stops);
+  if (applied) {
     for (const file of plan) write(join(root, file.path), file.after);
     if (place.manager !== 'husky') hooks(repo, 'install');
   }
-  return { applied: Boolean(options.apply), mode: config.mode, files: plan.map(({ path, action }) => ({ path, action })), hooks: place.manager ?? 'this clone\'s .git/hooks', conflicts };
+  return { applied, mode: config.mode, files: plan.map(({ path, action }) => ({ path, action })), hooks: place.manager ?? 'this clone\'s .git/hooks', conflicts };
 }
 
 // ------------------------------------------------------------------------------------------------------- command
@@ -1072,12 +1082,14 @@ function main(argv) {
   if (command === 'setup') {
     const result = setup(repo, options);
     out(result, () => {
-      print(`${result.applied ? 'Wrote' : 'Would write'} (${result.mode} mode):`);
+      const stopped = result.conflicts.some(c => c.stops);
+      print(`${result.applied ? 'Wrote' : stopped ? 'Would write, once nothing stops it' : 'Would write'} (${result.mode} mode):`);
       for (const file of result.files) print(`  ${file.action} ${file.path}`);
       if (!result.files.length) print('  nothing; every file is in step');
       print(`Hooks: ${result.hooks}`);
-      for (const c of result.conflicts) print(`Yours to settle: ${c.message}${c.next ? `. Next: ${c.next}` : ''}`);
-      if (!result.applied) print('Nothing was written. Add --apply to write it.');
+      for (const c of result.conflicts) print(`${c.stops ? 'Stops set-up' : 'Yours to settle'}: ${c.message}${c.next ? `. Next: ${c.next}` : ''}`);
+      if (stopped) print(`Nothing was written and no hook was installed${options.apply ? '' : ', and --apply would stop here too'}. Settle what stops set-up, then run it again.`);
+      else if (!result.applied) print('Nothing was written. Add --apply to write it.');
     });
     return result.conflicts.length ? 1 : 0;
   }
