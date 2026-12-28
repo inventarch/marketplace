@@ -17,7 +17,7 @@
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
-      "sha256": "4257c42ae2b61cc0804442bbb7faa0f0f9ed17eda036372a261687c39be7dc2f"
+      "sha256": "fe233bce0519ceeff88b74c3d740e40783018bdd98b6674cee434c2a4acf2db1"
     },
     {
       "path": "plugins/ia/.codex-plugin/plugin.json",
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/method-closure.mjs",
-      "sha256": "56ee784603c804a2af4ee5164a75781c768ef91385873da04f8d4c761df0336d"
+      "sha256": "f8c4e8ee2cb9469cfe496235b0409fdc7db67a7f77ae09a7350ec32c87ddcaa8"
     },
     {
       "path": "plugins/ia/scripts/lib/method-json.mjs",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/retained.mjs",
-      "sha256": "8bca10f7c6b9bf890733c048b8dd252502d747b5dd9d2a0e3b1b3932d64e4401"
+      "sha256": "609c0a5d24da094eee8dd9f62d2f5bcfee2961a9faf141f3c050a0f34d4b6ede"
     },
     {
       "path": "plugins/ia/scripts/lib/scratch.mjs",
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "plugins/ia/scripts/office-status.mjs",
-      "sha256": "97b47b3edab58e43ec8883679bc471e4d5250b198d99f67957fdc159d4575e3e"
+      "sha256": "7a3b5ab67b2ebfae99433f79179bc2bd8e7e288d8a294af3001a8356e0efc24b"
     },
     {
       "path": "plugins/ia/scripts/on-write.mjs",

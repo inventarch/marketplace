@@ -270,7 +270,11 @@ export async function createMethodClosure({ kit, cli, workspaceContracts = {}, c
     const graphBytes = Buffer.from(canonical(graph) + '\n');
     if (graphBytes.length > LIMITS.file) fail('Native graph exceeds retained file limit');
     writeFileSync(join(root, 'graph.json'), graphBytes, { flag: 'wx', mode: 0o600 });
-    const pluginManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude-plugin/plugin.json', import.meta.url)), 'utf8'));
+    const pluginRoot = fileURLToPath(new URL('../..', import.meta.url));
+    const manifestRel = ['.claude-plugin/plugin.json', 'plugin.json', '.codex-plugin/plugin.json', 'gemini-extension.json']
+      .find(rel => existsSync(join(pluginRoot, rel)));
+    if (!manifestRel) fail('Plugin host manifest is missing');
+    const pluginManifest = JSON.parse(readFileSync(join(pluginRoot, manifestRel), 'utf8'));
     const roles = executorFileRoles(checks);
     const files = inventory(capture(root)).map(row => ({ ...row, role: roles.get(row.path) ?? (row.path.startsWith('kit/.ia/src/') ? 'source' : row.path.endsWith('.json') && row.path !== 'graph.json' ? 'sidecar' : 'asset') }));
     const body = {

@@ -297,7 +297,7 @@ function antigravityPaths(env, home) {
 
 function hasBundledConnector(pluginRoot) {
   if (!pluginRoot) return false;
-  for (const rel of ['.mcp.json', 'mcp_config.json', 'gemini-extension.json']) {
+  for (const rel of ['.mcp.json', '.codex-mcp.json', 'mcp_config.json', 'gemini-extension.json']) {
     const data = readSafeJson(join(pluginRoot, rel));
     if (listsInventarch(data?.mcpServers)) return true;
   }

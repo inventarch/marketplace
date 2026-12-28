@@ -93,7 +93,8 @@ def qualified_codex_mcp(root=ROOT):
     version = load(root / 'plugins/ia/.codex-plugin/plugin.json')['version']
     bootstrap = "const p=require('node:path'),h=process.env.CODEX_HOME||p.join(require('node:os').homedir(),'.codex');if(!p.isAbsolute(h))throw Error('Absolute Codex home required');import(require('node:url').pathToFileURL(p.join(h,'plugins','cache','inventarch','ia',process.argv[1],'scripts','workbench-server.mjs'))).then(m=>m.start('codex',h))"
     return {'mcpServers': {'ia': {'command': 'node', 'args': ['-e', bootstrap, version],
-                                  'env_vars': ['CODEX_HOME', 'IA_WORKBENCH_DISABLED']}}}
+                                  'env_vars': ['CODEX_HOME', 'IA_WORKBENCH_DISABLED']},
+                           'inventarch': {'type': 'http', 'url': ACCOUNT_MCP_URL}}}
 HOOK_PLUGINS = tuple(QUALIFIED_HOOKS)
 CODEX_HOOKS_OFF = {'hooks': {}}
 # A plugin may run Codex hooks only from a file its Codex manifest names and this table qualifies; none does yet.

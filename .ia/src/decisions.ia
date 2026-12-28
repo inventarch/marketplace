@@ -857,3 +857,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A plugins/ia/scripts/office-status.mjs emits ia.local-connector-status/1 without writing any file, opening any credential file or emitting any secret, token or raw user home path. By default it is offline and reports whether the inventarch MCP connector is configured across the bundled plugin manifest and documented local host configs, with credentialsRead always false. Explicit --check-reachability sends a bounded credential-free HEAD request to https or loopback http URLs only. Harness dock probing for claude, codex and antigravity is strictly opt-in (--probe-harnesses, IA_OFFICE_PROBE_HARNESSES=1 or ~/.ia/config.json), checks only documented config locations, PATH binary presence, current-session environment signals and bounded TTL-checked heartbeats under <IA home>/office-docks/, refuses relative IA_HOME and workspaces inside IA_HOME, and never scans arbitrary user workspaces."
     rationale "Office needs honest local connector and harness container presence signals while upholding public-core-hooks and public-account-pointer guarantees that the plugin never reads credentials, never makes unsolicited network calls and never mutates ~/.ia or scans arbitrary directories."
+
+@decision public-codex-account-connector
+  meaning
+    says "Bundle the InventArch account connector (type http, url https://api.inventarch.dev/mcp, no secret or header) beside the IA door in plugins/ia/.codex-mcp.json, and detect the active carrier host manifest dynamically in retained.mjs and method-closure.mjs across Claude, Antigravity, Codex and Gemini CLI."
+  work
+    title "Bundle the InventArch account connector in Codex and support host-native manifests in retained kit capture"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "Should plugins/ia/.codex-mcp.json carry the hosted InventArch MCP connector beside the IA door, and how should kit retention identify the host manifest across generated host bundles?"
+    options ["A add inventarch (type http, url https://api.inventarch.dev/mcp) to plugins/ia/.codex-mcp.json pinned by tools/validate.py, and dynamically detect the carrier host manifest (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) in retained.mjs and method-closure.mjs", "B keep Codex limited to the IA door alone and require .claude-plugin/plugin.json in every host bundle"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A plugins/ia/.codex-mcp.json declares both server ia (the workbench/door launcher) and server inventarch (type http, url https://api.inventarch.dev/mcp, with no secret, token or custom headers; Codex handles Streamable HTTP OAuth natively). tools/validate.py pins that exact pair and refuses any alteration. plugins/ia/scripts/lib/retained.mjs and method-closure.mjs detect whichever host manifest exists on the active carrier (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) without calling lstatSync on a missing .claude-plugin directory, and fail closed if no regular host manifest exists."
+    rationale "Codex CLI natively loads remote Streamable HTTP MCP servers with OAuth from a plugin's .codex-mcp.json without storing secrets in the catalogue, matching Claude Code, Antigravity and Gemini CLI. Hardcoding .claude-plugin/plugin.json in retained.mjs crashed ia_method on Antigravity (hosts/antigravity/ia keeps plugin.json at plugin root) and Gemini CLI (gemini-extension.json); dynamic regular-file detection fixes both while preserving identical digests on Claude Code."

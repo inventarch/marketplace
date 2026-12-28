@@ -27,7 +27,7 @@ Everything on this page is optional. The plugin and its nine public kits work wi
 The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.dev/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
-- Codex does not get the bundled connector yet: Codex users add the remote server themselves ([docs/hosts.md](../hosts.md#the-ia-door)).
+- Sign in through `/mcp` in Claude Code (or `claude mcp login inventarch`), or through Codex's MCP login flow for the bundled `inventarch` server in `.codex-mcp.json` ([docs/hosts.md](../hosts.md#the-ia-door)).
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>

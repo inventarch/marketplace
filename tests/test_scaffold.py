@@ -429,17 +429,23 @@ class ScaffoldTests(unittest.TestCase):
         expected = qualified_codex_mcp()
         self.assertNotIn('cwd', expected['mcpServers']['ia'])
         self.assertIn('workbench-server.mjs', expected['mcpServers']['ia']['args'][1])
+        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.inventarch.dev/mcp'})
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_codex_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.codex-mcp.json')), canonical(expected))
         def door(value): return value['mcpServers']['ia']
+        def connector(value): return value['mcpServers']['inventarch']
         edits = {
             'claude placeholder': lambda v: door(v).update(args=['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs']),
             'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.11.1']),
             'other script': lambda v: door(v).update(args=['./scripts/resolve.mjs']),
             'plugin cwd': lambda v: door(v).update(cwd='./'),
             'wrong cache': lambda v: door(v)['args'].__setitem__(2, '0.0.0'),
-            'second server': lambda v: v['mcpServers'].update(extra={'command': 'npx', 'args': ['-y', 'x']}),
+            'connector dropped': lambda v: v['mcpServers'].pop('inventarch'),
+            'connector elsewhere': lambda v: connector(v).update(url='https://example.com/mcp'),
+            'connector with a header': lambda v: connector(v).update(headers={'Authorization': 'Bearer x'}),
+            'connector over stdio': lambda v: v['mcpServers'].update(inventarch={'command': 'npx', 'args': ['-y', 'x']}),
+            'third server': lambda v: v['mcpServers'].update(extra={'command': 'npx', 'args': ['-y', 'x']}),
         }
         for name, change in edits.items():
             with self.subTest(edit=name):

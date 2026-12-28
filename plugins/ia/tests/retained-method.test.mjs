@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { detectHostManifest, retainKit, supportFiles } from '../scripts/lib/retained.mjs';
 import { envFor, fakeCli, makeKit, makeRepo, recordSources, run, sandbox } from './helpers/fixtures.mjs';
+
+const PLUGIN_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // The repository binds the kit and, unless `installed: false`, its lock installs it (a bound kit the lock does not install is refused).
 function fixture(t, { installed = true } = {}) {
@@ -193,4 +198,73 @@ test('the closures store honours IA_HOME when IA_CORE_CLOSURES_DIR is unset', t 
   assert.ok(existsSync(join(home, 'method-closures-v1', first.json.closure.retained)));
   const relative = run('resolve.mjs', ['--entry', 'work', '--activity', 'task', '--root', f.repo], { ...env, IA_HOME: 'rel' });
   assert.notEqual(relative.status, 0);
+});
+
+function makeHostCarrier(root, manifestRel, manifestJson) {
+  mkdirSync(join(root, 'config'), { recursive: true });
+  cpSync(join(PLUGIN_ROOT, 'scripts'), join(root, 'scripts'), { recursive: true });
+  cpSync(join(PLUGIN_ROOT, 'config', 'qualified-process-tools.json'), join(root, 'config', 'qualified-process-tools.json'));
+  cpSync(join(PLUGIN_ROOT, 'config', 'trusted-publishers.json'), join(root, 'config', 'trusted-publishers.json'));
+  const target = join(root, ...manifestRel.split('/'));
+  mkdirSync(join(target, '..'), { recursive: true });
+  writeFileSync(target, JSON.stringify(manifestJson, null, 2) + '\n', 'utf8');
+  return root;
+}
+
+test('retainKit succeeds on Antigravity, Gemini CLI, and Codex-only carriers without .claude-plugin/', t => {
+  const f = fixture(t);
+  const savedStore = process.env.IA_CORE_CLOSURES_DIR;
+  process.env.IA_CORE_CLOSURES_DIR = f.env.IA_CORE_CLOSURES_DIR;
+  t.after(() => {
+    if (savedStore === undefined) delete process.env.IA_CORE_CLOSURES_DIR;
+    else process.env.IA_CORE_CLOSURES_DIR = savedStore;
+  });
+
+  const cases = [
+    { name: 'antigravity', manifestRel: 'plugin.json', manifest: { name: 'ia', version: '1.10.2' } },
+    { name: 'codex-only', manifestRel: '.codex-plugin/plugin.json', manifest: { name: 'ia', version: '1.10.2' } },
+    { name: 'gemini', manifestRel: 'gemini-extension.json', manifest: { name: 'ia', version: '1.10.2' } },
+  ];
+
+  for (const { name, manifestRel, manifest } of cases) {
+    const carrier = makeHostCarrier(join(f.dir, `carrier-${name}`), manifestRel, manifest);
+    assert.equal(existsSync(join(carrier, '.claude-plugin')), false, `${name} carrier has no .claude-plugin dir`);
+    assert.equal(detectHostManifest(carrier), manifestRel);
+    const support = supportFiles(carrier);
+    assert.deepEqual(
+      support.map(entry => entry.path),
+      [manifestRel, 'config/qualified-process-tools.json', 'config/trusted-publishers.json'],
+    );
+    const retained = retainKit(f.kit, { carrier });
+    assert.match(retained.retained, /^[a-f0-9]{64}$/);
+    const snapshot = join(f.env.IA_CORE_CLOSURES_DIR, retained.retained);
+    const savedManifest = JSON.parse(readFileSync(join(snapshot, 'manifest.json'), 'utf8'));
+    assert.ok(savedManifest.files.some(entry => entry.path === manifestRel), `${name} manifest retained`);
+    assert.ok(existsSync(join(snapshot, 'payload', ...manifestRel.split('/'))), `${name} manifest written to payload`);
+  }
+
+  // End-to-end child process: resolve.mjs invoked directly from an Antigravity carrier (no .claude-plugin/).
+  const agyCarrier = join(f.dir, 'carrier-antigravity');
+  const ran = spawnSync(
+    process.execPath,
+    [join(agyCarrier, 'scripts', 'resolve.mjs'), '--entry', 'work', '--activity', 'task', '--root', f.repo],
+    { env: { ...process.env, ...f.env }, encoding: 'utf8', shell: false, windowsHide: true },
+  );
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  const packet = JSON.parse(ran.stdout);
+  assert.match(packet.closure.retained, /^[a-f0-9]{64}$/);
+  const agyManifest = JSON.parse(readFileSync(join(f.env.IA_CORE_CLOSURES_DIR, packet.closure.retained, 'manifest.json'), 'utf8'));
+  assert.ok(agyManifest.files.some(entry => entry.path === 'plugin.json'));
+  assert.equal(agyManifest.files.some(entry => entry.path === '.claude-plugin/plugin.json'), false);
+
+  // Carrier with no host manifest at all fails closed with IA-CORE-CLOSURE-INTEGRITY.
+  const bareCarrier = join(f.dir, 'carrier-bare');
+  mkdirSync(join(bareCarrier, 'config'), { recursive: true });
+  cpSync(join(PLUGIN_ROOT, 'scripts'), join(bareCarrier, 'scripts'), { recursive: true });
+  cpSync(join(PLUGIN_ROOT, 'config', 'qualified-process-tools.json'), join(bareCarrier, 'config', 'qualified-process-tools.json'));
+  cpSync(join(PLUGIN_ROOT, 'config', 'trusted-publishers.json'), join(bareCarrier, 'config', 'trusted-publishers.json'));
+  assert.throws(
+    () => retainKit(f.kit, { carrier: bareCarrier }),
+    error => error?.code === 'IA-CORE-CLOSURE-INTEGRITY' && /missing host manifest/.test(error.message),
+  );
 });

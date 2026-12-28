@@ -44,20 +44,63 @@ function inventory(root) { return files(root).map(({ data, ...entry }) => entry)
 // Ordinary retained runners use the core identity, the process helper's
 // qualified Windows supervisor data and the trusted publishers (lib/trust.mjs).
 // Retain these exact dependencies too; do not copy the other kits or silently
-// consult a current installation.
-function supportFiles() {
-  return ['.claude-plugin/plugin.json', 'config/qualified-process-tools.json', 'config/trusted-publishers.json'].map(path => {
-    let current = PLUGIN;
-    for (const [index, part] of path.split('/').entries()) {
-      current = join(current, part);
-      const stat = lstatSync(current);
-      if (stat.isSymbolicLink() || (index === 0 ? !stat.isDirectory() : !stat.isFile())) fail(`core support input is not regular: ${path}`);
-      if (index === 1 && stat.size > 256 * 1024) fail(`core support input is too large: ${path}`);
+// consult a current installation. Host bundles place their manifest at
+// different carrier-relative paths (Claude: .claude-plugin/plugin.json,
+// Antigravity: plugin.json, Codex-only: .codex-plugin/plugin.json,
+// Gemini CLI: gemini-extension.json).
+export const HOST_MANIFEST_CANDIDATES = Object.freeze([
+  '.claude-plugin/plugin.json',
+  'plugin.json',
+  '.codex-plugin/plugin.json',
+  'gemini-extension.json',
+]);
+
+function readRegularSupportFile(carrier, path) {
+  const parts = path.split('/');
+  let current = carrier;
+  for (const [index, part] of parts.entries()) {
+    current = join(current, part);
+    let stat;
+    try { stat = lstatSync(current); } catch (error) {
+      if (error?.code === 'ENOENT') fail(`core support input is missing: ${path}`);
+      throw error;
     }
-    const data = readFileSync(current);
-    if (data.length > 256 * 1024) fail(`core support input is too large: ${path}`);
-    return { path, sha256: sha(data), bytes: data.length, data };
-  });
+    const isLast = index === parts.length - 1;
+    if (stat.isSymbolicLink() || (isLast ? !stat.isFile() : !stat.isDirectory())) {
+      fail(`core support input is not regular: ${path}`);
+    }
+    if (isLast && stat.size > 256 * 1024) fail(`core support input is too large: ${path}`);
+  }
+  const data = readFileSync(current);
+  if (data.length > 256 * 1024) fail(`core support input is too large: ${path}`);
+  return { path, sha256: sha(data), bytes: data.length, data };
+}
+
+export function detectHostManifest(carrier = PLUGIN) {
+  for (const candidate of HOST_MANIFEST_CANDIDATES) {
+    const parts = candidate.split('/');
+    let current = carrier;
+    let present = true;
+    for (const [index, part] of parts.entries()) {
+      current = join(current, part);
+      let stat;
+      try { stat = lstatSync(current); } catch (error) {
+        if (error?.code === 'ENOENT') { present = false; break; }
+        throw error;
+      }
+      const isLast = index === parts.length - 1;
+      if (stat.isSymbolicLink() || (isLast ? !stat.isFile() : !stat.isDirectory())) {
+        fail(`core support input is not regular: ${candidate}`);
+      }
+    }
+    if (present) return candidate;
+  }
+  fail(`core support input is missing host manifest (${HOST_MANIFEST_CANDIDATES.join(', ')})`);
+}
+
+export function supportFiles(carrier = PLUGIN) {
+  const manifestPath = detectHostManifest(carrier);
+  return [manifestPath, 'config/qualified-process-tools.json', 'config/trusted-publishers.json'].map(path => readRegularSupportFile(carrier, path));
 }
 function verify(root, manifest, digest) {
   if (manifest.format !== FORMAT || sha(canonical(manifest)) !== digest) fail('retained method manifest digest mismatch');
@@ -75,13 +118,13 @@ export function retainedKit(digest) {
   const kit = findKit(manifest.kit, join(pluginDir, 'config', 'kits'));
   return { ...kit, pluginDir, retained: digest };
 }
-export function retainKit(kit) {
+export function retainKit(kit, { carrier = PLUGIN } = {}) {
   if (kit.retained) return retainedKit(kit.retained);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(kit.folder)) fail('unsafe kit folder');
   const source = [
     ...files(kit.dir).map(entry => ({ ...entry, path: `config/kits/${kit.folder}/${entry.path}` })),
-    ...files(join(PLUGIN, 'scripts')).map(entry => ({ ...entry, path: `scripts/${entry.path}` })),
-    ...supportFiles(),
+    ...files(join(carrier, 'scripts')).map(entry => ({ ...entry, path: `scripts/${entry.path}` })),
+    ...supportFiles(carrier),
   ];
   if (source.length > 10000 || source.reduce((sum, entry) => sum + entry.bytes, 0) > 128 * 1024 * 1024) fail('retained method resource limit exceeded');
   // Canonical order is the complete relative path, not directory traversal order.
@@ -103,8 +146,8 @@ export function retainKit(kit) {
     // Source changes during capture refuse publication rather than mixing reads.
     const now = [
       ...inventory(kit.dir).map(entry => ({ ...entry, path: `config/kits/${kit.folder}/${entry.path}` })),
-      ...inventory(join(PLUGIN, 'scripts')).map(entry => ({ ...entry, path: `scripts/${entry.path}` })),
-      ...supportFiles().map(({ data, ...entry }) => entry),
+      ...inventory(join(carrier, 'scripts')).map(entry => ({ ...entry, path: `scripts/${entry.path}` })),
+      ...supportFiles(carrier).map(({ data, ...entry }) => entry),
     ].sort(byPath);
     if (canonical(now) !== canonical(manifest.files)) fail('method changed while retaining its bytes');
     try { renameSync(work, target); } catch (error) { if (!existsSync(target)) throw error; }

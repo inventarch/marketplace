@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Fix Antigravity kit retention and add Codex account connector",
+  "summary": "Detect the active host manifest dynamically in retained.mjs and method-closure.mjs so Antigravity and Gemini CLI bundles never fail with ENOENT on .claude-plugin, and ship the inventarch HTTP MCP connector alongside ia in .codex-mcp.json.",
+  "plugins": [
+    "ia"
+  ]
+}
