@@ -27,7 +27,23 @@ import { matches } from '../scripts/on-write.mjs';
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url));
 const KIT = join(PLUGIN, 'config', 'kits', 'ia-method');
 const KIT_ID = 'inventarch/ia-method-kit';
-const VERSION = '0.9.4';
+const VERSION = '0.10.0';
+const FOUNDATION_AREAS = [
+  ['foundation-area-authority', 'Who may act, and what enforces the rules?'],
+  ['foundation-area-composition', 'How is the foundation composed and delivered?'],
+  ['foundation-area-contracts', 'Which contracts does the foundation commit to?'],
+  ['foundation-area-evidence', 'How will anyone know the foundation holds?'],
+  ['foundation-area-failure', 'What happens when things go wrong or change?'],
+  ['foundation-area-identity', 'How are things identified, replaced and versioned?'],
+  ['foundation-area-operations', 'Which limits and operating costs shape the foundation?'],
+  ['foundation-area-outcome', 'Which outcome is the foundation for, and for whom?'],
+  ['foundation-area-ownership', 'Who owns what, and where are the boundaries?'],
+  ['foundation-area-sequencing', 'In what order must the foundation be ratified and built on?'],
+  ['foundation-area-state', 'Where does state live, and who may change it?'],
+  ['foundation-area-surfaces', 'Who and what will observe the foundation?'],
+  ['foundation-area-trust', 'Where are the trust boundaries?'],
+  ['foundation-area-vocabulary', 'Which words does the foundation rest on, and are they sound?'],
+];
 // The sentence every governance-word cell carries about enforcement.
 const ENFORCEMENT_SENTENCE = 'Mechanical checks run as advisory reports (the ceiling and the exit evidence of closed tasks) and block nothing; other enforcement and judgement-based assessment are not part of this public kit.';
 const SYSTEMS = join(KIT, '.ia', 'src', 'systems');
@@ -127,7 +143,7 @@ test('every kit source is an LF IA 1.0 file, the kit text carries no CR and no m
   assert.deepEqual(readdirSync(SYSTEMS), ['ia-method'], 'one system');
 });
 
-test('the descriptor is the public 0.9.4 release of one system, and the distribution ships that system', () => {
+test('the descriptor is the public 0.10.0 release of one system, and the distribution ships that system', () => {
   const descriptor = readDescriptor(KIT);
   assert.equal(descriptor.id, KIT_ID);
   assert.equal(descriptor.version, VERSION);
@@ -165,6 +181,7 @@ test('the governance rules are exactly these, with these severities and activati
     'convention method-handoff-packet': ['advisory', ['phase is learn']],
     'convention method-reconcile-on-change': ['advisory', ['phase is learn']],
     'convention method-improvement-lifecycle': ['advisory', ['phase is learn']],
+    ...Object.fromEntries(FOUNDATION_AREAS.map(([name]) => [`convention ${name}`, ['advisory', ['artifact-set is contract', 'artifact-set is decision']]])),
   };
   const actual = {};
   for (const r of readKit().filter(r => ['principle', 'law', 'convention'].includes(r.word))) {
@@ -358,11 +375,25 @@ test('the recommended bindings and the whole-procedure delivery name kit records
   for (const name of ['method-operate', 'method-provisional-foundation']) assert.deepEqual([...new Set(declaredCells(name).map(c => c.address.split('#')[1].split('/')[0]))], PHASES);
 });
 
-test('the recorded release is 0.9.4 and lists the source records, with the sources digest and the CLI it was packed with (fails until the release is recorded)', () => {
+test('the fourteen public foundation areas carry only area names and plain one-line orienting questions (zero proprietary rubric/audit)', () => {
+  const records = readKit().filter(r => r.word === 'convention' && r.name.startsWith('foundation-area-'));
+  assert.deepEqual(records.map(r => r.name).sort(), FOUNDATION_AREAS.map(([name]) => name).sort());
+  for (const [name, question] of FOUNDATION_AREAS) {
+    const rec = records.find(r => r.name === name);
+    assert.ok(rec, `missing ${name}`);
+    assert.equal(field(rec, 'meaning', 'answers'), `"${question}"`, `${name} orienting question`);
+    assert.equal(field(rec, 'governance', 'severity'), 'advisory', `${name} stays advisory`);
+    assert.equal(field(rec, 'subject', 'subject-word'), 'spec', `${name} subject-word`);
+    const body = rec.body.join('\n');
+    assert.doesNotMatch(body, /foundation-complete|foundation-materiality|foundation-probe|foundation-audit|defer it with an owner|mark it not applicable|Questions:/i, `${name} must carry no proprietary rubric or question bank`);
+  }
+});
+
+test('the recorded release is 0.10.0 and lists the source records, with the sources digest and the CLI it was packed with (fails until the release is recorded)', () => {
   const { kit: id, releases } = readReleases(KIT);
   const latest = releases.at(-1);
   assert.equal(id, KIT_ID);
-  assert.equal(latest.version, VERSION, 'record the 0.9.4 release');
+  assert.equal(latest.version, VERSION, 'record the 0.10.0 release');
   assert.equal(readDescriptor(KIT).version, latest.version);
   assert.deepEqual(releaseRecords(KIT, latest), kitRecordNames(KIT));
   assert.equal(latest.sources, sourcesDigest(KIT), 'the kit sources changed since the recorded release: bump the version in .ia/release.json and record the release');
@@ -377,7 +408,7 @@ test('the recorded release is 0.9.4 and lists the source records, with the sourc
 // ids, other kits and repositories, foundation records other than the public
 // ceiling, governed-run machinery, closed licences and pull request numbers.
 test('the kit carries no private content', () => {
-  const deny = /private-|\bia-method-(?!kit\b|steward\b|distribution\b|coverage\b)|\b(?!ia-method-kit\b)ia-[a-z]+(?:-[a-z]+)*-kit\b|inventarch\/(?!ia-method-kit\b|language\b|cli\b|marketplace\.git\b|tests\/)|inventarch-[a-z]|(?<!provisional-)foundation-[a-z]|opal-|\bledger|Proprietary|UNLICENSED|PR #\d+/i;
+  const deny = /private-|\bia-method-(?!kit\b|steward\b|distribution\b|coverage\b)|\b(?!ia-method-kit\b)ia-[a-z]+(?:-[a-z]+)*-kit\b|inventarch\/(?!ia-method-kit\b|language\b|cli\b|marketplace\.git\b|tests\/)|inventarch-[a-z]|(?<!provisional-)foundation-(?!area-(?:authority|composition|contracts|evidence|failure|identity|operations|outcome|ownership|sequencing|state|surfaces|trust|vocabulary)\b)[a-z]|opal-|\bledger|Proprietary|UNLICENSED|PR #\d+/i;
   for (const file of walk(KIT).filter(f => !relative(KIT, f).startsWith('releases'))) {
     const lines = readFileSync(file, 'utf8').split('\n');
     for (const [i, line] of lines.entries()) assert.doesNotMatch(line, deny, `${relative(KIT, file)}:${i + 1}`);
@@ -472,7 +503,7 @@ test('real CLI: the CLI\'s public vocabulary is the 30 record words and 14 taxon
 test('real CLI: the sources repack to the recorded release (opt-in: IA_CORE_TEST_CLI; fails until the release is recorded)', { skip: SKIP }, async () => {
   const { resolveCli } = await import('../scripts/lib/cli.mjs');
   const cli = resolveCli(KIT, { env: { IA_CLI_PATH: CLI } });
-  assert.equal(kit().latest.version, VERSION, 'record the 0.9.4 release');
+  assert.equal(kit().latest.version, VERSION, 'record the 0.10.0 release');
   const built = packRelease(kit(), kit().latest, cli);
   built.cleanup();
 });

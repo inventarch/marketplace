@@ -11,6 +11,7 @@
     REQ-REPO-03 "Adopting workspaces author @repository, @layer, @package (with each of the seven package.kind values and with package.kind omitted) and @area records plus cite repository|layer|package|area using spec edges under the pinned CLI, and splicing out any of cite * using area, require area using area or cite area using spec from repo-system refuses the corresponding edge with IA-LANG-EDGE-UNCONSENTED."
     REQ-REPO-04 "The offline check-layers verifier (scripts/layer-checker.mjs) validates arbitrary numeric layer.rank topologies with zero hardcoded tier numbers, accepting clean layered packages and areas while refusing upward layer or package dependencies, package.layer mismatches, cycles, overlapping or non-canonical paths, empty area.packages, credentialed repository URLs, and contract/core/host/tool/composition role violations."
     REQ-REPO-05 "Through the core's scripts/check.mjs runner with the pinned CLI, repo-check-validate and check-layers exit 0 on an admitted structurally sound workspace and exit 3 when validation or structural layer rules fail."
+    REQ-REPO-06 "The kit ships a runnable plain four-phase offline procedure (@capability repo-structure composing @playbook repo-structure, declared whole in delivery.json) recommended by bindings.json under delivery.repo-structure so adopting workspaces can continue maintaining and verifying repository structure records offline."
   relationships
     governs @law repo-single-word-owner
     governs @law repo-downward-acyclic-dependencies
@@ -102,8 +103,8 @@
 
 @case repo-req-03-success
   meaning
-    says "Workspaces adopting repo-system admit @repository, @layer, @package (all seven kinds plus unclassified) and @area records alongside @spec citations under CLI 3.11.1."
-    answers "Do all four words, all seven package kinds, unclassified packages and spec citations admit under CLI 3.11.1?"
+    says "Workspaces adopting repo-system admit @repository, @layer, @package (all seven kinds plus unclassified) and @area records alongside @spec citations under CLI 3.13.0."
+    answers "Do all four words, all seven package kinds, unclassified packages and spec citations admit under CLI 3.13.0?"
   scenario
     kind success
     given "An adopting workspace declaring @repository, ranked @layer tiers, eight @package records (seven kinds plus unclassified), @area records and @spec citations."
@@ -115,12 +116,12 @@
 
 @case repo-req-03-failure
   meaning
-    says "Removing any of cite * using area, require area using area or cite area using spec from repo-system causes CLI 3.11.1 to refuse that edge with IA-LANG-EDGE-UNCONSENTED."
-    answers "Is each of area's three explicit consent rows load-bearing under CLI 3.11.1?"
+    says "Removing any of cite * using area, require area using area or cite area using spec from repo-system causes CLI 3.13.0 to refuse that edge with IA-LANG-EDGE-UNCONSENTED."
+    answers "Is each of area's three explicit consent rows load-bearing under CLI 3.13.0?"
   scenario
     kind failure
     given "Three scratch copies of repo-system, each splicing out one of the three area consent rows while keeping an authoring workspace that exercises that edge."
-    request "Pack each modified kit and validate the exercising workspace under CLI 3.11.1."
+    request "Pack each modified kit and validate the exercising workspace under CLI 3.13.0."
     expected "Every one of the three copies is refused with IA-LANG-EDGE-UNCONSENTED."
     evaluator "plugins/ia/tests/kit-repo.test.mjs :: REQ-REPO-03 failure: splicing out any of the three area consent rows refuses with IA-LANG-EDGE-UNCONSENTED"
     code IA-LANG-EDGE-UNCONSENTED
@@ -178,3 +179,29 @@
     evaluator "plugins/ia/tests/kit-repo.test.mjs :: REQ-REPO-05 failure: check.mjs exits 3 when check-layers detects structural or role violations"
   relationships
     implements @contract repo-system#REQ-REPO-05
+
+@case repo-req-06-success
+  meaning
+    says "bindings.json recommends delivery.repo-structure for repo-structure, delivery.json marks repo-structure whole, and resolve.mjs delivers all sixteen cells of repo-structure offline in an adopting workspace."
+    answers "Does the plain offline repo-structure procedure resolve through delivery.repo-structure?"
+  scenario
+    kind success
+    given "An adopting workspace with inventarch/ia-repo-kit installed and delivery.repo-structure bound."
+    request "Resolve delivery.repo-structure through plugins/ia/scripts/resolve.mjs offline."
+    expected "Resolution exits 0 and returns all sixteen cells of @playbook repo-structure with both declared checks attached."
+    evaluator "plugins/ia/tests/kit-repo.test.mjs :: REQ-REPO-06 success: delivery.repo-structure resolves all sixteen cells of repo-structure offline"
+  relationships
+    implements @contract repo-system#REQ-REPO-06
+
+@case repo-req-06-failure
+  meaning
+    says "Pointing bindings.json at an undeclared capability or removing delivery.json's whole declaration fails the kit binding and delivery checks."
+    answers "Are undeclared bindings or missing whole-procedure declarations refused?"
+  scenario
+    kind failure
+    given "A scratch copy of the kit whose bindings.json names an undeclared capability."
+    request "Inspect bindings with kitBindings."
+    expected "kitBindings reports the undeclared capability."
+    evaluator "plugins/ia/tests/kit-repo.test.mjs :: REQ-REPO-06 failure: undeclared binding capabilities are reported"
+  relationships
+    implements @contract repo-system#REQ-REPO-06

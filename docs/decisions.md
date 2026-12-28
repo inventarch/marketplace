@@ -121,7 +121,7 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 
 | Choice | Standing | Record |
 |---|---|---|
-| **Pin @inventarch/cli 3.11.1.** Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.1 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-11-0 | `public-cli-3-11-1` |
+| **Pin @inventarch/cli 3.11.1.** Exactly @inventarch/cli 3.11.1 and @inventarch/mcp-door 3.11.1, in one release. The kits stay locked on inventarch/language 3.2.0 (archive `7b36e4b4`), which the 3.11.1 CLI carries with every published 3.x base (3.0.0 to 3.4.0), and each kit declares inventarch/language ^3.0.0, the minimum `ia floor --verify` proves. | Operator ruling; made; supersedes public-cli-3-11-0; superseded by public-cli-3-13-0 | `public-cli-3-11-1` |
 
 ## Kit archives through the connector (2026-12-13)
 
@@ -146,3 +146,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Ship one operating law for repositories several agent teams share.** `kits/ia-repo-law` (`inventarch/ia-repo-law-kit`) carries nine laws and one tool. Worktrees live in the repository's ignored `.worktrees`, or in the one folder a person names in their IA home; a Git hook registers every worktree in the IA home, whatever host made it; a lane is removed only when its work is on the remote and confirmed and nothing else exists only there; the repository's laws are projected into one committed `AGENTS.md`; the pin in `package.json` is the one IA version. Git hooks and CI enforce it, because every host meets those and no host hook reaches them all. Fenced coordination stays a separate engine the tool can register with. | Proposed for maintainer review | `public-repo-law` |
+
+## Pin IA 3.13.0 and blocking 0.x kit layering CI (2026-12-28)
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Pin @inventarch/cli 3.13.0 and blocking 0.x kit layering CI.** Exactly @inventarch/cli 3.13.0 and @inventarch/mcp-door 3.13.0, in one release. Every bundled public base kit is re-cut on 3.13.0 while staying locked on inventarch/language 3.2.0 (archive `7b36e4b4`, compatible with `^3.2.0` and verified on both 3.2.0 and 3.4.0 consumers); `ia-method` 0.10.0 carries only the fourteen public foundation area names and plain one-line orienting questions; `ia-repo` 0.2.0 ships the runnable plain offline procedure `repo-structure` (`delivery.repo-structure`); `tools/check-kit-layering.mjs` enforces blocking 0.x allowlist layering, runnable offers and prospective `runsCode: false` inventory in CI; and `docs/ia-system-kit-parity.md` gates any future `ia-system-kit` 0.7.0 Apache-2.0 cutover. | Operator ruling; made; supersedes public-cli-3-11-1 | `public-cli-3-13-0` |

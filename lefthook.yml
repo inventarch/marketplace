@@ -29,6 +29,10 @@ pre-commit:
       skip:
         - run: test ! -f node_modules/@inventarch/cli/dist/main.js
       run: node tools/check-language.mjs
+    layering:
+      skip:
+        - run: test ! -f node_modules/@inventarch/cli/dist/main.js
+      run: node tools/check-kit-layering.mjs
 
 pre-push:
   parallel: true
@@ -55,3 +59,7 @@ pre-push:
       skip:
         - run: test ! -f node_modules/@inventarch/cli/dist/main.js
       run: node tools/check-language.mjs
+    layering:
+      skip:
+        - run: test ! -f node_modules/@inventarch/cli/dist/main.js
+      run: node tools/check-kit-layering.mjs

@@ -6,14 +6,14 @@
       "folder": "kits/ia-approval",
       "releases": "kits/ia-approval/releases.json",
       "latest": {
-        "version": "0.1.4",
-        "archive": "6763cbb730def44f24a731132159b0282f3370291880df3c637f1b5a5010903d",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.1.5",
+        "archive": "50edc28e31144b7afff14621bc1965c4f98f37eb4e2ee3286d04b270fe5a3f3f",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-approval/releases/0.1.4.json",
+        "file": "kits/ia-approval/releases/0.1.5.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -21,7 +21,8 @@
         "0.1.1",
         "0.1.2",
         "0.1.3",
-        "0.1.4"
+        "0.1.4",
+        "0.1.5"
       ],
       "offers": []
     },
@@ -30,14 +31,14 @@
       "folder": "kits/ia-authoring",
       "releases": "kits/ia-authoring/releases.json",
       "latest": {
-        "version": "0.1.8",
-        "archive": "641e8bbef3c2f5f208e6546cda67f0becbf98efe4644a679e410d7d63903b1ac",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.1.9",
+        "archive": "98eed0eae3416001ae9db70b2a1c1932991cb5c0e7e359e9a2e2ba64024f0bf7",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-authoring/releases/0.1.8.json",
+        "file": "kits/ia-authoring/releases/0.1.9.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -49,7 +50,8 @@
         "0.1.5",
         "0.1.6",
         "0.1.7",
-        "0.1.8"
+        "0.1.8",
+        "0.1.9"
       ],
       "offers": [
         "delivery.*",
@@ -68,14 +70,14 @@
       "folder": "kits/ia-design-base",
       "releases": "kits/ia-design-base/releases.json",
       "latest": {
-        "version": "0.1.5",
-        "archive": "04b9ad7e34e6f97262f7beb676a97f5cb6d5c668e75216dfc416847a4d095ee5",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.1.6",
+        "archive": "2358faa004e064319040f314b235c012d4a7158264ce37500a27b9510b5118fa",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-design-base/releases/0.1.5.json",
+        "file": "kits/ia-design-base/releases/0.1.6.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -84,7 +86,8 @@
         "0.1.2",
         "0.1.3",
         "0.1.4",
-        "0.1.5"
+        "0.1.5",
+        "0.1.6"
       ],
       "offers": []
     },
@@ -93,14 +96,14 @@
       "folder": "kits/ia-kb",
       "releases": "kits/ia-kb/releases.json",
       "latest": {
-        "version": "0.10.0",
-        "archive": "80f6bcc5c227bf718598209e4a87a090f8e5dd481239f0a310c5e1c8b7ab7088",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.10.1",
+        "archive": "fd36f4d3a84a5b098b4a928ccd8d9a8b91757531fabf83f7368127c0a5adc616",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-kb/releases/0.10.0.json",
+        "file": "kits/ia-kb/releases/0.10.1.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "a07342a43f1b9f39609c3b026c406c2ef6b0e901"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -121,7 +124,8 @@
         "0.9.6",
         "0.9.7",
         "0.9.8",
-        "0.10.0"
+        "0.10.0",
+        "0.10.1"
       ],
       "offers": [
         "knowledge.*",
@@ -141,14 +145,14 @@
       "folder": "kits/ia-method",
       "releases": "kits/ia-method/releases.json",
       "latest": {
-        "version": "0.9.4",
-        "archive": "2252a57969e963777827ebd46e03265bbfa41190dfe783aefc63ab6e2eaf988a",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.10.0",
+        "archive": "839f95634b7fbeb85509e402ca7bfde3186ee88727e59bd525e175aa7a4c5043",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-method/releases/0.9.4.json",
+        "file": "kits/ia-method/releases/0.10.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -167,7 +171,8 @@
         "0.9.1",
         "0.9.2",
         "0.9.3",
-        "0.9.4"
+        "0.9.4",
+        "0.10.0"
       ],
       "offers": [
         "knowledge.vocabulary",
@@ -209,14 +214,14 @@
       "folder": "kits/ia-product-base",
       "releases": "kits/ia-product-base/releases.json",
       "latest": {
-        "version": "0.1.5",
-        "archive": "007f652ce6cb4211e624913ad55b629fa6fb51b223d6e112172014daac074158",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.1.6",
+        "archive": "5e24bd43c626030eb02793c1b0e4dc314a9ce97df4c5d1d75b29e90e2b3195cc",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-product-base/releases/0.1.5.json",
+        "file": "kits/ia-product-base/releases/0.1.6.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
@@ -225,7 +230,8 @@
         "0.1.2",
         "0.1.3",
         "0.1.4",
-        "0.1.5"
+        "0.1.5",
+        "0.1.6"
       ],
       "offers": []
     },
@@ -234,44 +240,48 @@
       "folder": "kits/ia-repo",
       "releases": "kits/ia-repo/releases.json",
       "latest": {
-        "version": "0.1.3",
-        "archive": "c69632758be6237220bad8c85ead27a51d4dc1ada62c17afbcf8eb56cf318edd",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.2.0",
+        "archive": "6758317cf19373d8bec25c244c72ab4628fe8699fccabf121b31774f7e4a7272",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-repo/releases/0.1.3.json",
+        "file": "kits/ia-repo/releases/0.2.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
         "0.1.0",
         "0.1.1",
         "0.1.2",
-        "0.1.3"
+        "0.1.3",
+        "0.2.0"
       ],
-      "offers": []
+      "offers": [
+        "delivery.repo-structure"
+      ]
     },
     {
       "id": "inventarch/ia-repo-law-kit",
       "folder": "kits/ia-repo-law",
       "releases": "kits/ia-repo-law/releases.json",
       "latest": {
-        "version": "0.2.2",
-        "archive": "f763022d9568be79e179c820512200fce4fd115356002336f71d855c071ce7e0",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.2.3",
+        "archive": "81b7063fc6552ecf4320b00ada2fc13a0c603805c72cb5ed90fe885f160e0b1b",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-repo-law/releases/0.2.2.json",
+        "file": "kits/ia-repo-law/releases/0.2.3.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "ce2de56ac6ea5ddebd2c3b0e787d5f3193715366"
+          "commit": "b68c8a2d514311f4b28d2a22b814f923968b0558"
         }
       },
       "versions": [
         "0.1.0",
         "0.2.0",
         "0.2.1",
-        "0.2.2"
+        "0.2.2",
+        "0.2.3"
       ],
       "offers": []
     },
@@ -280,21 +290,22 @@
       "folder": "kits/ia-slack-base",
       "releases": "kits/ia-slack-base/releases.json",
       "latest": {
-        "version": "0.1.3",
-        "archive": "5d4f35764924ab05eb993594e64b7f9d16216ebf992cb8aafddc7e60ec5510df",
-        "cli": "@inventarch/cli 3.11.1",
+        "version": "0.1.4",
+        "archive": "0cd1d54a6c347518730cd1b0e9a4d1a7ec1c491e8b23424f80163ea053b27c1b",
+        "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-slack-base/releases/0.1.3.json",
+        "file": "kits/ia-slack-base/releases/0.1.4.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720"
+          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
         }
       },
       "versions": [
         "0.1.0",
         "0.1.1",
         "0.1.2",
-        "0.1.3"
+        "0.1.3",
+        "0.1.4"
       ],
       "offers": []
     }

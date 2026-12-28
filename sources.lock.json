@@ -5,13 +5,13 @@
   },
   "nativeHeader": "#! ia 1.0",
   "released": {
-    "cli": "3.11.1",
+    "cli": "3.13.0",
     "registry": "https://registry.npmjs.org/@inventarch%2Fcli",
-    "cliNpmIntegrity": "sha512-/vhwH/CtlChKaI6IrK9Y532awWN0f4lwH3Znlne8llzKYq/DrFdkwraRbKJ51Kktq32reyGQjmnYlY065AiX6g==",
-    "sourceCommit": "c511d5f460b8ab5313a05099b76cabeb8750b113",
+    "cliNpmIntegrity": "sha512-kNf0yXu1488alFsc/OWZAu+PjN33fBS3Izll2Q1XmLRvLjNw2ibP2hfCMa+XGelE6xcgdnSIcuA6I820fDwxzA==",
+    "sourceCommit": "61af47271fcab64f456ed390c0229cfef3726c93",
     "languageVersion": "3.2.0",
     "languageArchiveSha256": "7b36e4b4959a7bead1c57906cd346b419f32570dac0ac764af805ad20cd63b16",
-    "verification": "registry integrity from the root package-lock.json (npm install, 2026-12-07); sourceCommit is the inventarch/ia commit 'Merge pull request #383 from inventarch/release/next' (c511d5f4, tag v3.11.1), verified in the package's npm SLSA provenance; the 3.11.1 CLI carries every published 3.x language base (assets/bases.json: 3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on 3.2.0 (archive 7b36e4b4, manifest 03a22656), which it carries unchanged"
+    "verification": "registry integrity from the root package-lock.json (npm install, 2026-12-28); sourceCommit is the inventarch/ia commit 'Merge pull request #409 from inventarch/release/next' (61af4727, tag v3.13.0); the 3.13.0 CLI carries every published 3.x language base (assets/bases.json: 3.0.0 to 3.4.0) and its newest is 3.4.0; the kits stay locked on 3.2.0 (archive 7b36e4b4, manifest 03a22656), compatible with ^3.2.0 and verified against both 3.2.0 and 3.4.0 consumers"
   },
   "sources": [
     {

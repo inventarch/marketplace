@@ -1,0 +1,183 @@
+#! ia 1.0
+
+@convention foundation-area-authority
+  meaning
+    says "Foundation area, authority and enforcement: who may act, and what enforces the rules?"
+    answers "Who may act, and what enforces the rules?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-composition
+  meaning
+    says "Foundation area, composition and distribution: how is the foundation composed and delivered?"
+    answers "How is the foundation composed and delivered?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-contracts
+  meaning
+    says "Foundation area, contracts and interfaces: which contracts does the foundation commit to?"
+    answers "Which contracts does the foundation commit to?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-evidence
+  meaning
+    says "Foundation area, evidence and qualification: how will anyone know the foundation holds?"
+    answers "How will anyone know the foundation holds?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-failure
+  meaning
+    says "Foundation area, failure and recovery: what happens when things go wrong or change?"
+    answers "What happens when things go wrong or change?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-identity
+  meaning
+    says "Foundation area, identity, lineage and versioning: how are things identified, replaced and versioned?"
+    answers "How are things identified, replaced and versioned?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-operations
+  meaning
+    says "Foundation area, operations, limits and cost: which limits and operating costs shape the foundation?"
+    answers "Which limits and operating costs shape the foundation?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-outcome
+  meaning
+    says "Foundation area, purpose and outcome: which outcome is the foundation for, and for whom?"
+    answers "Which outcome is the foundation for, and for whom?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-ownership
+  meaning
+    says "Foundation area, ownership and boundaries: who owns what, and where are the boundaries?"
+    answers "Who owns what, and where are the boundaries?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-sequencing
+  meaning
+    says "Foundation area, delivery and ratification order: in what order must the foundation be ratified and built on?"
+    answers "In what order must the foundation be ratified and built on?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-state
+  meaning
+    says "Foundation area, data and state: where does state live, and who may change it?"
+    answers "Where does state live, and who may change it?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-surfaces
+  meaning
+    says "Foundation area, surfaces and hosts: who and what will observe the foundation?"
+    answers "Who and what will observe the foundation?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-trust
+  meaning
+    says "Foundation area, security and trust boundaries: where are the trust boundaries?"
+    answers "Where are the trust boundaries?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
+
+@convention foundation-area-vocabulary
+  meaning
+    says "Foundation area, words and grammar: which words does the foundation rest on, and are they sound?"
+    answers "Which words does the foundation rest on, and are they sound?"
+  activation
+    activate when artifact-set is contract
+    activate when artifact-set is decision
+  governance
+    severity advisory
+    requires "Orient on this foundation area's question when establishing or reviewing a foundation."
+  subject
+    subject-word spec
