@@ -27,7 +27,7 @@ import { homedir, hostname } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.2.2';
 const SELF = fileURLToPath(import.meta.url);
 const WINDOWS = process.platform === 'win32';
 const FOLDER = '.ia/repo-law';

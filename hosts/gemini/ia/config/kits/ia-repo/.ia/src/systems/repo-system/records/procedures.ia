@@ -1,0 +1,43 @@
+#! ia 1.0
+
+@capability repo-structure
+  meaning
+    says "Describe, revise and verify a Git repository's @repository, @layer, @package and @area records offline using repo-system alone, including continuing or revising structural records after disconnecting any external advisor. It grants no host authority; the workspace's mandates decide what the participant may change."
+    answers "Which plain procedure maintains and verifies repository structure records offline?"
+  composition
+    playbooks [@playbook repo-structure]
+    checks [@check repo-check-validate, @check check-layers]
+  execution
+    effects [read, local-write]
+
+@playbook repo-structure
+  meaning
+    says "A plain four-phase offline procedure for authoring, revising and checking @repository, @layer, @package and @area records against repo-system's laws and the offline check-layers verifier."
+    answers "How does an agent maintain and verify repository structure records offline?"
+  subject
+    subject-word repository
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word repository and inspect admitted @repository, @layer, @package and @area records with ia read; read repo-package-kind-roles and repo-schema-vs-checker-standing before proposing any edit."
+      Inference means "Compare the declared @layer ranks, @package paths, package.kind roles and @area boundaries with the repository tree on disk to locate drift, unclassified packages or unrecorded modules."
+      Decision means "Confirm the workspace composes @system repo-system and no second system minting repository, layer, package or area (law repo-single-word-owner); stop and report when a workspace mandate refuses Synthesis."
+      Learning means "Note any existing @spec citations, open decisions or prior check-layers findings attached to the repository structure before changing records."
+    plan
+      primary Inference
+      Attention means "Restate the structural change to make, naming each @repository, @layer, @package and @area record affected and which invariants (rank order, acyclicity, path uniqueness, credential-free locator and role purity) must hold."
+      Inference means "Order @layer records strictly by downward layer.rank, align every @package's package.layer field with any require @layer edge, keep classified package.kind dependencies role-pure, and assign non-overlapping canonical POSIX package.path roots."
+      Decision means "Prefer editing or extending existing @layer, @package and @area records over inventing duplicate boundaries; bring any cross-layer dependency exception or rank reordering to the workspace owner with a recommendation before authoring."
+      Learning means "State the exact offline checks to run (repo-check-validate and check-layers) and what refusal or failure would stop the change."
+    act
+      primary Decision
+      Attention means "Preview every record change with ia preview before writing; treat any schema or edge-consent refusal as a structural mistake to fix rather than work around."
+      Inference means "Keep repository.url free of embedded credentials, ensure every @area lists at least one @package, and leave package.kind omitted rather than guessing when a package's dependency role is undecided."
+      Decision means "Apply changes only through ia preview followed by ia author with the returned digest (or verified source edits permitted by the workspace mandate), never inventing new words or hardcoded rank profiles inside shared definitions."
+      Learning means "Record any refusal code returned during preview or authoring, resolve its cause within the step and preview again before proceeding to verification."
+    learn
+      primary Learning
+      Attention means "Run both declared offline checks — repo-check-validate (ia validate --json) and check-layers (scripts/layer-checker.mjs) — and report their exact verdicts and any findings verbatim."
+      Inference means "Confirm that schema admission and check-layers agree on zero errors, zero rank inversions, zero cycles, zero overlapping paths and zero dependency-role violations; treat an unrun check as unevaluated, never clear."
+      Decision means "Reconcile any @spec records citing changed @repository, @layer, @package or @area records, and return the resulting admitted revision and next owner action so work continues cleanly offline."
+      Learning means "Propose any discovered gap in the public repository vocabulary or checker rules to repo-system-steward as an improvement rather than altering adopted kit files locally."

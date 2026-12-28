@@ -38,8 +38,8 @@
   "description": "The public base atomic design and pattern-lowering kit (design-base-system): the design-token, level, part, slot, pattern and recipe words with their canonical schemas and authoring guides, atomic composition and semantic-token laws, and the offline check-design-patterns verifier.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "b991cde4c508d36f7566c5ce922728c7b95f5720",
+    "commit": "7f320b757e608148aabc502b6cf705e1e563bf15",
     "recipe": "ustar-v1",
-    "epoch": 1796632780
+    "epoch": 1798479422
   }
 }
