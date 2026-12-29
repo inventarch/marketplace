@@ -1,0 +1,85 @@
+#! ia 1.0
+
+@capability design-base
+  meaning
+    says "Author, revise and verify Atomic Design tokens, levels, parts, slots, patterns and code-lowering recipes offline using design-base-system alone, including continuing or verifying design records after disconnecting any external design service. It grants no host authority; the workspace's mandates decide what the participant may change."
+    answers "Which plain offline procedure maintains and verifies atomic design records?"
+  composition
+    playbooks [@playbook design-base]
+    checks [@check design-check-validate, @check check-design-patterns]
+  execution
+    effects [read, local-write]
+
+@playbook design-base
+  meaning
+    says "A plain four-phase offline procedure for authoring, revising and checking @design-token, @level, @part, @slot, @pattern and @recipe records against design-base-system's laws and the offline check-design-patterns verifier."
+    answers "How does an agent maintain and verify atomic design records offline?"
+  subject
+    subject-word part
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word part and inspect admitted @design-token, @level, @part, @slot, @pattern and @recipe records with ia read; read design-semantic-tokens-only, design-active-patterns-and-recipes-sealed, design-single-claimant-no-order-tiebreak and design-atomic-hierarchy-composition before proposing edits."
+      Inference means "Trace the declared @level rank order (atom < molecule < organism < page-template < page), downward @part composition, @slot ownership, semantic/component @design-token bindings, Figma component-set claims and @recipe modes against existing component sources."
+      Decision means "Confirm the workspace composes @system design-base-system with no competing system minting design-token, level, part, slot, pattern or recipe; stop and report when a workspace mandate refuses Synthesis."
+      Learning means "Review existing @decision justifications, @approval seals, @approval-rule coverage and any prior check-design-patterns findings before changing design records."
+    plan
+      primary Inference
+      Attention means "Restate the atomic design change, naming every affected @design-token, @level, @part, @slot, @pattern and @recipe record and which invariants (stage hierarchy, acyclicity, single-claimant Figma names, semantic-token purity, recipe mode contract and seal standing) must hold."
+      Inference means "Keep primitive tokens out of @part and @recipe class maps, bind every @slot back to its owning @part, match @recipe fields strictly to recipe.mode (use, adapt, compose or define), and leave unsealed patterns or recipes at standing proposed."
+      Decision means "Prefer extending existing semantic tokens, parts and slots over duplicating component definitions; report adapt size, spacing or layout needs as component-library gaps and escalate active seal promotions or ambiguous ties to the workspace owner."
+      Learning means "Name both offline checks to run (design-check-validate and check-design-patterns) and what finding or refusal would stop the change."
+    act
+      primary Decision
+      Attention means "Preview every record change with ia preview before authoring; treat any schema or edge-consent refusal as a structural defect to fix rather than work around."
+      Inference means "Keep pattern.matches structural with committed 64-hex pattern.evidence digests, refuse define recipes over an existing part.code-export, verify recipe.output paths stay outside protected repository prefixes, and paint only with semantic or component token classes."
+      Decision means "Apply changes only through ia preview followed by ia author with the returned digest (or verified edits permitted by the workspace mandate), never inventing shadow words or promoting an unsealed @pattern or @recipe to active."
+      Learning means "Record each preview or authoring refusal code, resolve its root cause within the step and preview again before running verification."
+    learn
+      primary Learning
+      Attention means "Run both declared offline checks — design-check-validate (ia validate --json) and check-design-patterns (scripts/check-design-patterns.mjs) — through scripts/check.mjs and report their verdicts and findings verbatim."
+      Inference means "Confirm zero validation errors, zero hierarchy inversions or cycles, zero primitive/raw token leaks, zero adapt scale overrides and valid seals on every active @pattern and @recipe; treat any unrun check as unevaluated."
+      Decision means "Reconcile any @spec, @plan, @task or @template records citing updated design definitions and hand back the admitted revision and next owner action so work continues cleanly offline."
+      Learning means "Propose any discovered gap in the public design vocabulary or offline checker rules to design-base-system-steward rather than altering adopted kit files locally."
+
+@capability design-template
+  meaning
+    says "Design, author and verify declarative ia.ui.template/1 (profile structured-v1) @template presentation views offline using floor @template and design-base-system's placement, semantic-token, responsiveness and no-raw-code rules. It grants no host authority; the workspace's mandates decide what the participant may change."
+    answers "Which plain offline procedure authors and verifies ia.ui.template/1 structured-v1 @template presentation views?"
+  composition
+    playbooks [@playbook design-template]
+    checks [@check design-check-validate, @check check-design-patterns]
+  execution
+    effects [read, local-write]
+
+@playbook design-template
+  meaning
+    says "A plain four-phase offline procedure for designing, authoring, revising and verifying declarative ia.ui.template/1 structured-v1 @template views with placement discipline, eight closed arrangements, explicit typed axes, semantic Instrument tokens, narrow-viewport responsiveness and strict refusal of raw HTML, CSS or JavaScript."
+    answers "How does an agent design, author and verify an ia.ui.template/1 structured-v1 @template view offline?"
+  subject
+    subject-word template
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word template and inspect existing @template and semantic @design-token records with ia read; read design-ui-template-no-raw-code, design-ui-template-semantic-tokens-only, design-ui-template-authoring-guide, design-ui-template-placement-discipline and design-ui-template-responsive-and-theme-hygiene before proposing a view."
+      Inference means "Identify the user question the view answers, the data records or observations it surfaces, whether an existing @template already fits, and what interaction depth or viewport constraints apply."
+      Decision means "Confirm the workspace composes @system template-system and @system design-base-system; refuse any request to emit raw HTML, CSS, JavaScript, script tags or custom markup embeds instead of a structured-v1 @template, and stop when a workspace mandate refuses Synthesis."
+      Learning means "Check prior decisions, observations and related views so the new or revised @template reuses established semantic Instrument roles and avoids duplicating prose or sibling views."
+    plan
+      primary Inference
+      Attention means "Choose the exact ia.ui.template/1 placement — conversation-inline for compact single-purpose visuals with at most one minimal control group and zero nested scroll traps, inspector-card for focused side-pane entity detail, or folio-page for rich, wide, filterable or multi-section views — and name one of the eight closed Slice 1 arrangements (document, data-table, card-grid, key-value, comparison-matrix, declared-graph, diff-proposal, bounded-choice-input)."
+      Inference means "Map every slot to explicit origin (record-sourced, observation-sourced, derived-sourced, reported-sourced, candidate-sourced), availability (present, unknown, not-applicable, withheld — never inventing fake defaults) and standing (ruled-contest, document-mark, record-status, row-standing, unmarked), keeping every record-sourced field resolved server-side under the caller's live Position."
+      Decision means "Bind all visual styling strictly to semantic Instrument tokens (surface, accent, status, typography, density) with zero hardcoded light or dark colours, ensure card, table and action layouts stack cleanly on narrow viewports without horizontal overflow, and confirm whether extending an existing @template avoids view sprawl."
+      Learning means "State the offline validation checks to run (design-check-validate and check-design-patterns) and the concrete placement, token and availability criteria that would fail review."
+    act
+      primary Decision
+      Attention means "Start from assets/ui-template.example.json and compare the descriptor with assets/ui-template.schema.json. The application host renders ia.ui.template/1. The CLI structured-v1 renderer expects ia.structured-template.v1. Preview every @template record (setting template.profile structured-v1 and template.resource to its ia.ui.template/1 JSON descriptor) and any supporting semantic @design-token edits with ia preview before writing."
+      Inference means "Inspect the descriptor to confirm zero raw HTML, CSS, JavaScript, inline style attributes, arbitrary embeds or hardcoded colour literals, zero nested scroll containers inside conversation-inline, concise labels and intact host-side Position field bindings."
+      Decision means "Apply changes only through ia preview followed by ia author with the returned digest (or verified edits permitted by the workspace mandate), keeping scalar template.lines free of raw markup or script payloads."
+      Learning means "Capture every refusal code returned during preview or authoring, fix the underlying schema, token or placement error within the step and preview again before verification."
+    learn
+      primary Learning
+      Attention means "Run design-check-validate (ia validate --json) and check-design-patterns through scripts/check.mjs and report their record verdicts separately. Neither opens template.resource. Report the no-raw-code and semantic-tokens-only laws as not checked by a tool."
+      Inference means "Open template.resource and fail review if missing or unreadable. Manually audit the resulting structured-v1 @template and JSON descriptor against all five template rules: closed placement and arrangement, explicit origin/availability/standing axes without fabricated defaults, semantic Instrument tokens only, narrow-viewport stacking without clipping, and zero raw HTML/CSS/JS. Report the manual verdict for each law separately."
+      Decision means "Reconcile any @spec, @capability or @part records citing the @template and return the admitted revision, placement choice and any remaining host-renderer verification steps honestly."
+      Learning means "Propose any recurring presentation pattern or substrate gap as an improvement to design-base-system-steward rather than smuggling raw markup or editing adopted kit files."

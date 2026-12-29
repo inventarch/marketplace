@@ -10,7 +10,7 @@
     orient
       primary Attention
       Attention means "Read the plugin's file tree and its manifests; name the hosts it ships for."
-      Inference means "List the files and frontmatter keys the lowering map must give a disposition, check bundle cohesion (host-plugin-bundle-cohesion) and inspect installed plugins and catalogues for name collisions (host-plugin-collision-inventory)."
+      Inference means "List the files and frontmatter keys the lowering map must give a disposition. Assess cohesion by provider, artifact type or role (host-plugin-bundle-cohesion). Compare effective plugin, skill and MCP server names within the proposal and against installed plugins and target catalogues using target namespaces and prefixes. Exclude only the verified entry being updated. Refuse ambiguity or shadowing. If inventory or name resolution is uncertain, defer registration and publication. Scratch comparison grants no clearance (host-plugin-collision-inventory)."
       Decision means "Decide whether the plugin is in slice 1: hooks, MCP or LSP configuration, commands, agents with tools outside the effect table, non-UTF-8 files, CRLF, a byte-order mark and quote, backslash or control characters refuse."
       Learning means "Read earlier lowering maps in the kit before repeating their decisions."
     plan
@@ -18,7 +18,7 @@
       Attention means "Restate what the lowering must keep: every file, every key, every byte of bodies, prompts and assets."
       Inference means "Run ia init <kit> --from <plugin> without --apply; read every unresolved entry; fix the plugin or stop, never drop a construct."
       Decision means "Order the fixes: one cause per unresolved entry, the smallest change to the plugin that clears it."
-      Learning means "Say in the plan which dispositions you expect to be retired or derived, and note any skill dependency on a co-shipped MCP server (host-plugin-mcp-lifecycle-coupling)."
+      Learning means "Say in the plan which dispositions you expect to be retired or derived, and why. Note any skill dependency on a co-shipped MCP server (host-plugin-mcp-lifecycle-coupling)."
     act
       primary Decision
       Attention means "Watch the refusal: an unresolved entry means the plugin holds something the lowering cannot yet carry."
@@ -48,8 +48,8 @@
     plan
       primary Inference
       Attention means "Restate the fidelity bar: content-exact against the original and a fixed point when lowered again."
-      Inference means "Plan the render: ia project <host> --product plugin --out <directory>, then --check --compare; preview edits, keep subdirectories minimal and leave private host runtime stores untouched (host-plugin-non-destructive-config)."
-      Decision means "List every expected difference and the DIFF_RULES entry that names it, confirm no plugin, skill or MCP server name collides (host-plugin-collision-inventory) and keep any co-shipped MCP coupling explicit (host-plugin-mcp-lifecycle-coupling)."
+      Inference means "Plan the render: ia project <host> --product plugin --out <directory>, then --check --compare; preview edits, keep subdirectories minimal, use isolated scratch configuration and leave private host runtime stores untouched (host-plugin-non-destructive-config)."
+      Decision means "List every expected difference and the DIFF_RULES entry that names it. Compare effective plugin, skill and MCP server names within the proposal and against installed plugins and target catalogues using target namespaces and prefixes. Exclude only the verified entry being updated. Refuse ambiguity or shadowing. If inventory or name resolution is uncertain, defer registration and publication. Scratch comparison grants no clearance (host-plugin-collision-inventory). Check that co-shipped MCP dependencies and removal effects remain explicit (host-plugin-mcp-lifecycle-coupling)."
       Learning means "State what would make the round trip fail before it runs."
     act
       primary Decision
@@ -82,7 +82,7 @@
       Attention means "Restate the budget: ten should-trigger and ten should-not prompts per skill, near misses included."
       Inference means "Draft the cases from the description and its neighbours, then have a reviewer freeze them before any scored run."
       Decision means "Capture the records with ia capture and write the config with its session cap."
-      Learning means "State the arms, the model and the mode before any session starts."
+      Learning means "State the arms, the model and the mode before any session starts. Use the logged-in host from an empty temporary directory outside the workspace for trigger evaluation only, without installing into or editing that configuration (host-trigger-sessions)."
     act
       primary Decision
       Attention means "Watch the cap: the runner refuses a plan over the cap before it writes anything, then writes its manifest before the first session."
@@ -106,19 +106,19 @@
     orient
       primary Attention
       Attention means "Read the plugin's manifests and the hosts it names."
-      Inference means "List the components it ships, the listing cost each host will see, its bundle cohesion (host-plugin-bundle-cohesion) and any plugin, skill or MCP server name collisions across installed plugins and catalogues (host-plugin-collision-inventory)."
+      Inference means "List the components it ships, the listing cost each host will see and whether they share a provider, artifact type or role (host-plugin-bundle-cohesion). Compare effective plugin, skill and MCP server names within the proposal and against installed plugins and target catalogues using target namespaces and prefixes. Exclude only the verified entry being updated. Refuse ambiguity or shadowing. If inventory or name resolution is uncertain, defer registration and publication. Scratch comparison grants no clearance (host-plugin-collision-inventory)."
       Decision means "Decide which host features the plugin relies on."
       Learning means "Read earlier qualification observations for these hosts."
     plan
       primary Inference
       Attention means "Restate what qualification must show: it installs, it validates and its listing fits."
-      Inference means "Plan the isolated install in a scratch configuration, never mutating private host runtime configuration stores directly (host-plugin-non-destructive-config), and verify any skill dependency on a co-shipped MCP server fails honestly if disabled (host-plugin-mcp-lifecycle-coupling)."
+      Inference means "Plan the isolated install in a scratch configuration, never the user's logged-in one. Never write private host runtime stores directly (host-plugin-non-destructive-config). Plan a disabled-server check for co-shipped MCP dependencies (host-plugin-mcp-lifecycle-coupling)."
       Decision means "Order the checks: install, claude plugin validate --strict, claude plugin details, then the Codex smoke."
       Learning means "State which result would fail the plugin for each host."
     act
       primary Decision
       Attention means "Watch each command's exit code; a failed install ends the run for that host."
-      Inference means "Install in isolation, run claude plugin validate --strict and claude plugin details, then the Codex smoke."
+      Inference means "Install in isolation, run claude plugin validate --strict and claude plugin details, then the Codex smoke. In scratch, verify that a skill names a disabled co-shipped server, stops operations requiring it and identifies any documented fallback. Record any untested dependency as unqualified."
       Decision means "Report every command, exit code and output verbatim."
       Learning means "Keep failed qualifications on the record."
     learn

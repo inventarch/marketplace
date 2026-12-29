@@ -468,10 +468,21 @@ test('the four host-plugin packaging hygiene conventions are declared, cited by 
     'host-plugin-mcp-lifecycle-coupling': 'blocking',
     'host-plugin-non-destructive-config': 'blocking',
   };
-  const playbooks = records
-    .filter(r => r.word === 'playbook' && ['host-lower', 'host-project', 'host-qualify', 'catalogue-author'].includes(r.name))
-    .map(r => r.body.join('\n'))
-    .join('\n');
+  const citations = {
+    'host-lower': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling'],
+    'host-project': ['collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+    'host-qualify': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+    'catalogue-author': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+  };
+  for (const [playbook, suffixes] of Object.entries(citations)) {
+    const record = records.find(r => r.word === 'playbook' && r.name === playbook);
+    assert.ok(record, playbook);
+    const cells = record.body.filter(line => line.includes(' means ')).join('\n');
+    for (const suffix of suffixes) {
+      const name = 'host-plugin-' + suffix;
+      assert.ok(cells.includes('(' + name + ')'), playbook + ' must cite ' + name);
+    }
+  }
   for (const [name, severity] of Object.entries(expected)) {
     const conv = records.find(r => r.word === 'convention' && r.system === 'ia-authoring-host' && r.name === name);
     assert.ok(conv, `${name} declared in ia-authoring-host`);
@@ -479,7 +490,6 @@ test('the four host-plugin packaging hygiene conventions are declared, cited by 
     assert.equal(field(conv, 'subject', 'subject-word'), 'capability', `${name}: subject-word`);
     assert.ok(unquote(field(conv, 'meaning', 'says'))?.length > 0, `${name}: says`);
     assert.ok(unquote(field(conv, 'governance', 'requires'))?.length > 0, `${name}: requires`);
-    assert.ok(playbooks.includes(name), `${name} cited by host or catalogue playbooks`);
   }
 });
 
@@ -609,6 +619,16 @@ test('real CLI: the capabilities that need no workspace resolve unbound to their
         assert.deepEqual([packet.binding.via, packet.binding.capability, packet.closure.kit], ['unbound', capability, KIT_ID], label);
         assert.deepEqual(packet.instructions.map(c => [c.playbook, c.source]), Array(16).fill([`governance-system/definition/procedure/${capability}`, 'playbook']), `${label}: sixteen cells read by identity`);
         assert.deepEqual(packet.instructions.map(c => c.address.split('#')[1].split('/')[0]), ['orient', 'plan', 'act', 'learn'].flatMap(p => Array(4).fill(p)), `${label}: phase order`);
+        const delivered = packet.instructions.map(c => c.text).join('\n');
+        if (capability === 'host-lower') assert.match(delivered, /retired or derived, and why/);
+        if (capability === 'host-qualify') assert.match(delivered, /never the user's logged-in one/);
+        if (capability === 'host-evaluate') assert.match(delivered, /logged-in host.*host-trigger-sessions/);
+        if (['host-lower', 'host-project', 'host-qualify', 'catalogue-author'].includes(capability)) {
+          assert.match(delivered, /effective plugin, skill and MCP server names/);
+          assert.match(delivered, /verified entry being updated/);
+          assert.match(delivered, /defer registration and publication/);
+          assert.match(delivered, /Scratch comparison grants no clearance/);
+        }
         assert.deepEqual(packet.missing.filter(m => ['instructions', 'delivery', 'record'].includes(m.kind)), [], label);
       }
     }
