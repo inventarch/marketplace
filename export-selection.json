@@ -1473,7 +1473,7 @@
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
-      "sha256": "89ab2a7d748ae0744cb2e6f5ed65ecdc0c8991684a588f14886494314975fed9"
+      "sha256": "12ad0a2200e7c8d01e4a4ab9ca55ad20f4c34fbc5e7f02837747fb0c06de8744"
     },
     {
       "path": "plugins/ia/scripts/method-gate.mjs",
