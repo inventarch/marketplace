@@ -392,7 +392,7 @@ class ScaffoldTests(unittest.TestCase):
         # account connector, inventarch, a remote HTTP server whose OAuth client is the public Claude Code client.
         expected = {'mcpServers': {'ia': {'command': 'node', 'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs'],
                                           'env': {'IA_KITS_DIR': '${CLAUDE_PLUGIN_ROOT}/config/kits'}},
-                                   'inventarch': {'type': 'http', 'url': 'https://api.inventarch.dev/mcp',
+                                   'inventarch': {'type': 'http', 'url': 'https://api.inventarch.com/mcp',
                                                   'oauth': {'clientId': 'claude-code', 'callbackPort': 43822}}}}
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_mcp()), canonical(expected))
@@ -429,7 +429,7 @@ class ScaffoldTests(unittest.TestCase):
         expected = qualified_codex_mcp()
         self.assertNotIn('cwd', expected['mcpServers']['ia'])
         self.assertIn('workbench-server.mjs', expected['mcpServers']['ia']['args'][1])
-        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.inventarch.dev/mcp'})
+        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.inventarch.com/mcp'})
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_codex_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.codex-mcp.json')), canonical(expected))

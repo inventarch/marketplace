@@ -92,7 +92,7 @@ test('zero secrets, tokens, or raw machine paths are ever emitted even when cred
       mcpServers: {
         inventarch: {
           type: 'http',
-          url: 'https://api.inventarch.dev/mcp',
+          url: 'https://api.inventarch.com/mcp',
           headers: { Authorization: `Bearer ${syntheticToken}` },
         },
       },
@@ -100,7 +100,7 @@ test('zero secrets, tokens, or raw machine paths are ever emitted even when cred
   );
   writeFileSync(
     join(env.CODEX_HOME, 'config.toml'),
-    `[mcp_servers.inventarch]\nurl = "https://api.inventarch.dev/mcp"\nbearer_token = "${syntheticApiSecret}"\n`,
+    `[mcp_servers.inventarch]\nurl = "https://api.inventarch.com/mcp"\nbearer_token = "${syntheticApiSecret}"\n`,
   );
 
   // Plant an opt-in dock heartbeat containing extra free-text / secret fields that must never be echoed.
@@ -236,7 +236,7 @@ test('respects IA_HOME boundary, rejects relative IA_HOME safely, and never scan
   mkdirSync(insideHome, { recursive: true });
   writeFileSync(
     join(insideHome, '.mcp.json'),
-    JSON.stringify({ mcpServers: { inventarch: { type: 'http', url: 'https://api.inventarch.dev/mcp' } } }),
+    JSON.stringify({ mcpServers: { inventarch: { type: 'http', url: 'https://api.inventarch.com/mcp' } } }),
   );
 
   const inside = await collectOfficeStatus({ env, home, workspace: insideHome, pluginRoot: null });
@@ -248,10 +248,10 @@ test('respects IA_HOME boundary, rejects relative IA_HOME safely, and never scan
 });
 
 test('sanitizeConnectorUrl enforces https or loopback http and strips query/hash/credentials', () => {
-  assert.equal(sanitizeConnectorUrl('https://api.inventarch.dev/mcp?token=secret#frag'), 'https://api.inventarch.dev/mcp');
+  assert.equal(sanitizeConnectorUrl('https://api.inventarch.com/mcp?token=secret#frag'), 'https://api.inventarch.com/mcp');
   assert.equal(sanitizeConnectorUrl('http://127.0.0.1:43822/mcp/'), 'http://127.0.0.1:43822/mcp');
   assert.throws(() => sanitizeConnectorUrl('http://example.com/mcp'), /loopback/);
-  assert.throws(() => sanitizeConnectorUrl('https://user:pass@api.inventarch.dev/mcp'), /credentials/);
+  assert.throws(() => sanitizeConnectorUrl('https://user:pass@api.inventarch.com/mcp'), /credentials/);
   assert.throws(() => sanitizeConnectorUrl('file:///etc/passwd'), /https/);
 });
 

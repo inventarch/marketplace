@@ -11,7 +11,7 @@
     },
     "inventarch": {
       "type": "http",
-      "url": "https://api.inventarch.dev/mcp",
+      "url": "https://api.inventarch.com/mcp",
       "oauth": {
         "clientId": "claude-code",
         "callbackPort": 43822

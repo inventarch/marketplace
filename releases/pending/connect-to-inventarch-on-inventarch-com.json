@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Connect to InventArch on inventarch.com",
+  "summary": "Use https://api.inventarch.com/mcp for the account connector and setup instructions across supported hosts.",
+  "plugins": [
+    "ia"
+  ]
+}

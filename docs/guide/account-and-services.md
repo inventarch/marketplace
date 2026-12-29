@@ -24,7 +24,7 @@ Everything on this page is optional. The plugin and its nine public kits work wi
 
 ## The InventArch account connector
 
-The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.dev/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
+The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
 - Sign in through `/mcp` in Claude Code (or `claude mcp login inventarch`), or through Codex's MCP login flow for the bundled `inventarch` server in `.codex-mcp.json` ([docs/hosts.md](../hosts.md#the-ia-door)).
