@@ -13,13 +13,18 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const lf = text => String(text).replace(/\r\n/g, '\n');
 const jsonText = value => `${JSON.stringify(value, null, 2)}\n`;
 
+// Antigravity 2.0 resolves legacy IDE names (`view_file`, `replace_file_content`,
+// `multi_replace_file_content`, `write_to_file`) as aliases for its canonical
+// tools (`read_file`, `edit_file`, `write_file`). Emitting both an alias and its
+// canonical name in one agent's `tools:` allowlist triggers a duplicate tool-name
+// conflict when Antigravity constructs the subagent executor.
 const AGY_TOOL_MAP = {
-  Read: ['view_file', 'read_file'],
+  Read: ['read_file'],
   Grep: ['grep_search', 'read_file'],
   Glob: ['find_by_name', 'read_file'],
-  Edit: ['replace_file_content', 'edit_file'],
-  MultiEdit: ['multi_replace_file_content', 'replace_file_content', 'edit_file'],
-  Write: ['write_to_file', 'write_file'],
+  Edit: ['edit_file'],
+  MultiEdit: ['edit_file'],
+  Write: ['write_file'],
   Bash: ['run_command', 'manage_task'],
   PowerShell: ['run_command', 'manage_task'],
   WebSearch: ['search_web'],
@@ -148,7 +153,7 @@ Resolve \`../../\` relative to the loaded \`SKILL.md\` file's containing directo
   - \`ia\`: launches \`scripts/door.mjs\` over stdio with \`IA_KITS_DIR\` pointed at the bundled \`config/kits\`.
   - \`inventarch\`: connects over Streamable HTTP to \`https://api.inventarch.dev/mcp\` using PKCE loopback OAuth Dynamic Client Registration.
 - **Lifecycle hooks (\`hooks.json\`):** \`scripts/agy-hook.mjs\` runs \`SessionStart\`, \`PreInvocation\`, \`PreToolUse\` (fail-closed in \`.ia/governance.json\` workspaces), \`PostToolUse\` (buffered into \`PLUGIN_DATA\`), \`PostInvocation\` (flushing buffered post-tool and \`.ia\` advisory context), and \`Stop\` (guarded by \`continuationActive\`, \`executionNum\`, and a one-continuation-per-turn cap).
-- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`view_file\`/\`grep_search\`/\`find_by_name\` (or \`read_file\` in Antigravity 2.0 / \`agy\`), \`Edit\`/\`MultiEdit\` to \`replace_file_content\`/\`multi_replace_file_content\` (or \`edit_file\`), \`Write\` to \`write_to_file\` (or \`write_file\`), \`Bash\`/\`PowerShell\` to \`run_command\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
+- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`read_file\`/\`grep_search\`/\`find_by_name\` (or \`view_file\` in Antigravity IDE), \`Edit\`/\`MultiEdit\` to \`edit_file\` (or \`replace_file_content\`/\`multi_replace_file_content\` in Antigravity IDE), \`Write\` to \`write_file\` (or \`write_to_file\` in Antigravity IDE), \`Bash\`/\`PowerShell\` to \`run_command\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
 - **Subagents (\`agents/*.md\`):** \`reader\`, \`checker\`, \`worker\` and \`upkeep\` ship with native Antigravity subagent frontmatter (\`subagent: true\`, \`mainAgent: false\`). Never report a check as verified without \`scripts/check.mjs\` output.
 - **CLI hygiene:** scripts resolve \`@inventarch/cli@3.13.0\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.13.0\`).
 `);

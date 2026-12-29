@@ -281,8 +281,11 @@ function writeCache(env, workspace, cache, now) {
   } catch { /* an unwritable cache only means the next call evaluates */ }
 }
 
-const versionOf = path => { try { return JSON.parse(readFileSync(path, 'utf8')).version ?? null; } catch { return null; } };
-const PLUGIN_VERSION = versionOf(join(PLUGIN, '.claude-plugin', 'plugin.json')) ?? versionOf(join(PLUGIN, 'plugin.json')) ?? versionOf(join(PLUGIN, 'gemini-extension.json'));
+const versionOf = path => { try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))).version ?? null; } catch { return null; } };
+const PLUGIN_VERSION = versionOf(join(PLUGIN, '.claude-plugin', 'plugin.json'))
+  ?? versionOf(join(PLUGIN, 'plugin.json'))
+  ?? versionOf(join(PLUGIN, '.codex-plugin', 'plugin.json'))
+  ?? versionOf(join(PLUGIN, 'gemini-extension.json'));
 const KIT_VERSION = versionOf(join(PLUGIN, 'config', 'kits', 'ia-method', '.ia', 'release.json'));
 
 function valid(entry, key, now) {

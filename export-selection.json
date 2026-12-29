@@ -1377,7 +1377,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/method-closure.mjs",
-      "sha256": "e5d1b3b611e56465ee6821680f49623deb38ed138e4920db7cd569aff9e14c39"
+      "sha256": "de591bf24d1448c10a2217df096166e87664835f995ac3a02ca784fd97e87808"
     },
     {
       "path": "plugins/ia/scripts/lib/method-json.mjs",
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/retained.mjs",
-      "sha256": "8bca10f7c6b9bf890733c048b8dd252502d747b5dd9d2a0e3b1b3932d64e4401"
+      "sha256": "71ff58f81c9b8ff2b05670ecb4a727323e67ea37bd48fa8c4d93a935244af9ae"
     },
     {
       "path": "plugins/ia/scripts/lib/scratch.mjs",
@@ -1449,7 +1449,7 @@
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
-      "sha256": "2bd829bb0fdadeff7deddfa53e968e307996a47f18ae915be605aab4561cc4f5"
+      "sha256": "1e2f983362ede5f43acbfd95d8de292162b996a0ed7fed792f4bf80af031adff"
     },
     {
       "path": "plugins/ia/scripts/method-gate.mjs",
