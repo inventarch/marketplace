@@ -2,7 +2,7 @@
   "format": "inventarch-marketplace.release-note.v1",
   "bump": "patch",
   "title": "Add plugin packaging and collision hygiene conventions to ia-authoring",
-  "summary": "Adds four vendor-neutral host-plugin packaging and collision hygiene conventions to inventarch/ia-authoring-kit 0.1.10 (bundle cohesion, pre-authoring collision inventory, explicit MCP lifecycle-coupling disclosure, and non-destructive configuration hygiene) with concise citations in the host and catalogue playbooks.",
+  "summary": "Adds four vendor-neutral host-plugin packaging and collision hygiene conventions to inventarch/ia-authoring-kit 0.1.10 (bundle cohesion, pre-authoring collision inventory, explicit MCP lifecycle-coupling disclosure, and non-destructive configuration hygiene) with isolated dependency checks and sanitized qualification reports in the authoring guidance.",
   "plugins": [
     "ia"
   ]

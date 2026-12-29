@@ -460,6 +460,30 @@ test('REQ-AUTH-04 failure: a release record that drifts from the sources is repo
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Check both the authored cells and the text that actually reaches an unbound caller.
+function checkQualificationGuidance(text) {
+  assert.doesNotMatch(text, /output verbatim/i);
+  assert.match(text, /before loading.*authorization.*isolation/i);
+  assert.match(text, /skip.*unqualified/i);
+  assert.match(text, /local stand-in.*timeout.*error.*invalid answer/i);
+  assert.match(text, /no other registration supplies the server.*before invoking/);
+  assert.match(text, /exit code.*observations/i);
+  assert.match(text, /withhold.*sensitive.*omitted/i);
+  assert.match(text, /raw commands.*transcripts/i);
+  assert.match(text, /preserve any known failure/i);
+  assert.match(text, /test marker.*withhold the report.*fail the reporting check/i);
+}
+
+test('host qualification protects session evidence through delivery', () => {
+  const records = readKit();
+  const cells = name => records.find(r => r.word === 'playbook' && r.name === name)
+    .body.filter(line => line.includes(' means ')).join('\n');
+  checkQualificationGuidance(cells('host-qualify'));
+  assert.match(cells('authoring-deliver'), /host-qualify.*sanitized report only/i);
+  const config = records.find(r => r.name === 'host-plugin-non-destructive-config');
+  assert.match(field(config, 'governance', 'requires'), /isolation.*sanitized/i);
+});
+
 test('the four host-plugin packaging hygiene conventions are declared, cited by playbooks and vendor-neutral', () => {
   const records = readKit();
   const expected = {
@@ -621,10 +645,11 @@ test('real CLI: the capabilities that need no workspace resolve unbound to their
         assert.deepEqual(packet.instructions.map(c => c.address.split('#')[1].split('/')[0]), ['orient', 'plan', 'act', 'learn'].flatMap(p => Array(4).fill(p)), `${label}: phase order`);
         const delivered = packet.instructions.map(c => c.text).join('\n');
         if (capability === 'host-lower') assert.match(delivered, /retired or derived, and why/);
+        if (capability === 'authoring-deliver') assert.match(delivered, /host-qualify.*sanitized report only/i);
         if (capability === 'host-qualify') {
           assert.match(delivered, /never the user's logged-in one/);
           assert.match(delivered, /logged-in host.*--plugin-dir.*without installing/);
-          assert.match(delivered, /no other registration supplies the server/);
+          checkQualificationGuidance(delivered);
           assert.match(delivered, /Require session evidence/);
           assert.match(delivered, /untested cases unqualified/);
         }

@@ -28,6 +28,6 @@
     learn
       primary Learning
       Attention means "Review: have a reviewer who did not author the change read it against its checks; nobody reviews their own work, and a review with no separate reviewer is reported as not run."
-      Inference means "Deliver: report each check's command, exit code and output verbatim, with the CLI version that ran; keep declared, structurally admitted, executed and accepted apart (law authoring-run-before-claim)."
+      Inference means "For host-qualify and any handoff of its results, deliver the sanitized report only. Preserve status, exit code and safe observations, flag omissions and never reproduce raw commands or output. For other checks report the command, exit code and output verbatim with the CLI version that ran. Keep declared, structurally admitted, executed and accepted apart (law authoring-run-before-claim)."
       Decision means "Say what is verified, what is provisional, what is still broken and the next bounded step; a missing tool is unavailable, never passed."
       Learning means "Record what the work taught: a probe answer that differs from the rule sheet goes to the ia-authoring-record steward, a description fix to the skill's owner, a validator finding to the catalogue's owner."

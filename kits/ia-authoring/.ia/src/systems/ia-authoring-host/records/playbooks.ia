@@ -112,19 +112,19 @@
     plan
       primary Inference
       Attention means "Restate what qualification must show: it installs, it validates and its listing fits."
-      Inference means "Plan the isolated install in a scratch configuration, never the user's logged-in one. Never write private host runtime stores directly (host-plugin-non-destructive-config). Plan a separate authorized model session for each co-shipped MCP dependency. Disable the server only in a scratch copy of the plugin (host-plugin-mcp-lifecycle-coupling)."
+      Inference means "Plan the isolated install in a scratch configuration, never the user's logged-in one. Never write private host runtime stores directly (host-plugin-non-destructive-config). Plan a separate authorized model session for each co-shipped MCP dependency and failure case. In a reviewed scratch copy only, disable the server for the missing case. For each other case use a local stand-in that starts and simulates a timeout, an error or an invalid answer. Use synthetic data, no production credentials or external calls from the fixture (host-plugin-mcp-lifecycle-coupling)."
       Decision means "Order the checks: install, claude plugin validate --strict, claude plugin details, then the Codex smoke."
-      Learning means "State which result would fail the plugin for each host."
+      Learning means "State which result would fail the plugin for each host. Before loading any test copy, verify authorization and isolation using host controls. Restrict tools, data and outbound access to the approved test. An empty directory or a login alone proves neither permission nor isolation. If controls are unavailable or uncertain, skip the session and mark the case unqualified."
     act
       primary Decision
       Attention means "Watch each command's exit code; a failed install ends the run for that host."
-      Inference means "Install in isolation, run claude plugin validate --strict and claude plugin details, then the Codex smoke. For an authorized disabled-server check, use the logged-in host from an empty temporary directory outside the workspace. Load the scratch copy for this session only with --plugin-dir or the host equivalent, without installing it or changing active configuration. Confirm the scratch copy is active and no other registration supplies the server before invoking the skill. If isolation or permission is missing, skip the invocation and mark the dependency unqualified."
-      Decision means "Report every command, exit code and output verbatim. Require session evidence that the skill names the disabled server and stops dependent operations. Report the actual evidence from any documented fallback and never credit the failed server. A timeout, error or invalid answer also requires a stop. Mark untested cases unqualified. Reading instructions alone cannot qualify a dependency."
-      Learning means "Keep failed qualifications on the record."
+      Inference means "Install in isolation, run claude plugin validate --strict and claude plugin details, then the Codex smoke. Only after confirming authorization and host-enforced isolation for the reviewed copy, use a dedicated logged-in host session from an empty temporary directory outside the workspace. Load the scratch copy for this session only with --plugin-dir or the host equivalent, without installing it or changing active configuration. Confirm the intended scratch copy and failure mode are active and no other registration supplies the server before invoking the skill. If uncertain, skip invocation and mark the case unqualified."
+      Decision means "Require session evidence that the skill names the affected server and stops dependent operations. Fail the case if it continues or attributes results to the failed server. Summarize the actual evidence from any documented fallback safely and never credit the failed server. A timeout, error or invalid answer also requires a stop. Mark untested cases unqualified. Reading instructions alone cannot qualify a dependency."
+      Learning means "Keep failures in the sanitized report. For every check report only its name, host and version, case, status, actual exit code when available and relevant safe observations. Withhold sensitive or uncertain material and identify omitted categories without copying values. Never include raw commands, arguments, logs or transcripts. If safe evidence is insufficient, leave the case unqualified and preserve any known failure."
     learn
       primary Learning
       Attention means "Compare the component inventory and listing cost with the original plugin."
-      Inference means "Have the independent reviewer read the observations against the plugin."
-      Decision means "Record each observation as evidence for a host-feature row."
+      Inference means "Have the independent reviewer compare the sanitized observations with the plugin. Withhold secrets, private paths and personal data even in error messages, fallback evidence and review handoffs."
+      Decision means "Record each sanitized observation as evidence for a host-feature row. Check all fields for sensitive material before sharing. If a harmless test marker from private fixture output appears, withhold the report and fail the reporting check."
       Learning means "Name what remains unqualified and on which host."
 

@@ -132,10 +132,10 @@
 
 @convention host-plugin-non-destructive-config
   meaning
-    says "Preview edits to plugin manifests and catalogue entries. Keep only the directories needed by declared components. Use documented commands for install and projection tests in isolated scratch configuration, never the user's logged-in configuration. For trigger evaluation under host-trigger-sessions and authorized disabled-server checks, use a temporary session on the logged-in host from an empty directory outside the workspace. Load the test copy for that session only, without installing into or editing the active configuration."
+    says "Preview edits to plugin manifests and catalogue entries. Keep only the directories needed by declared components. Use documented commands for install and projection tests in isolated scratch configuration, never the user's logged-in configuration. Keep trigger evaluation under host-trigger-sessions. For dependency checks, confirm authorization and host-enforced isolation before loading a reviewed scratch copy in a dedicated logged-in session from an empty directory outside the workspace. Skip the check and leave it unqualified if either is uncertain. Load the test copy for that session only, without installing into or editing the active configuration."
     answers "How must manifests, subdirectories and host runtime configuration be handled when packaging a plugin?"
   governance
     severity blocking
-    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Keep authenticated trigger evaluation separate under host-trigger-sessions."
+    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Require authorization and isolation for dependency sessions. Share only sanitized qualification results with exit codes, safe observations and omission notices. Never forward raw commands or output."
   subject
     subject-word capability
