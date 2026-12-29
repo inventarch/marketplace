@@ -237,7 +237,7 @@ test('every record file parses as IA text with the expected words, four systems 
   assert.deepEqual(Object.keys(byFile).sort(), Object.keys(EXPECT).sort(), 'no other record files');
   assert.deepEqual(readdirSync(join(KIT, '.ia', 'src', 'systems')).sort(), SYSTEMS);
   const count = Object.fromEntries(SYSTEMS.map(s => [s, recordTriples().filter(r => r.system === s).length]));
-  assert.deepEqual(count, { 'ia-authoring': 10, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 35, 'ia-authoring-record': 44 });
+  assert.deepEqual(count, { 'ia-authoring': 10, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 39, 'ia-authoring-record': 44 });
   const duplicates = records.map(r => `${r.word}/${r.name}`).filter((k, i, a) => a.indexOf(k) !== i);
   assert.deepEqual(duplicates, [], 'duplicate record names');
   // Every system has its steward, and the parts require nothing of the main system.
@@ -444,20 +444,43 @@ test('REQ-AUTH-03 failure: a listed asset that is missing is reported', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// These two compare the sources with the recorded release, so they pass once 0.1.9 is recorded.
+// These two compare the sources with the recorded release, so they pass once 0.1.10 is recorded.
 test('REQ-AUTH-04 success: the release index names the kit and the recorded release matches the sources', () => {
   assert.deepEqual(releaseProblems(), []);
   const releases = expandReleases(KIT);
   assert.equal(releases.kit, KIT_ID);
-  assert.equal(releases.releases.at(-1).version, '0.1.9');
+  assert.equal(releases.releases.at(-1).version, '0.1.10');
   assert.equal(releases.releases.at(-1).sources, sourcesDigest(KIT));
 });
 
 test('REQ-AUTH-04 failure: a release record that drifts from the sources is reported', () => {
   const dir = scratchCopy(d => writeFileSync(join(d, 'checks.json'), `${readFileSync(join(d, 'checks.json'), 'utf8')}\n`));
   try {
-    assert.deepEqual(releaseProblems(dir), ['release 0.1.9: recorded sources digest differs from the sources']);
+    assert.deepEqual(releaseProblems(dir), ['release 0.1.10: recorded sources digest differs from the sources']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the four host-plugin packaging hygiene conventions are declared, cited by playbooks and vendor-neutral', () => {
+  const records = readKit();
+  const expected = {
+    'host-plugin-bundle-cohesion': 'advisory',
+    'host-plugin-collision-inventory': 'blocking',
+    'host-plugin-mcp-lifecycle-coupling': 'blocking',
+    'host-plugin-non-destructive-config': 'blocking',
+  };
+  const playbooks = records
+    .filter(r => r.word === 'playbook' && ['host-lower', 'host-project', 'host-qualify', 'catalogue-author'].includes(r.name))
+    .map(r => r.body.join('\n'))
+    .join('\n');
+  for (const [name, severity] of Object.entries(expected)) {
+    const conv = records.find(r => r.word === 'convention' && r.system === 'ia-authoring-host' && r.name === name);
+    assert.ok(conv, `${name} declared in ia-authoring-host`);
+    assert.equal(field(conv, 'governance', 'severity'), severity, `${name}: severity`);
+    assert.equal(field(conv, 'subject', 'subject-word'), 'capability', `${name}: subject-word`);
+    assert.ok(unquote(field(conv, 'meaning', 'says'))?.length > 0, `${name}: says`);
+    assert.ok(unquote(field(conv, 'governance', 'requires'))?.length > 0, `${name}: requires`);
+    assert.ok(playbooks.includes(name), `${name} cited by host or catalogue playbooks`);
+  }
 });
 
 // -------------------------------------------- the catalogue's house rules

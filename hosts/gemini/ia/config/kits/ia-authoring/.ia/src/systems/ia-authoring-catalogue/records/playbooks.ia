@@ -9,14 +9,14 @@
   cognition
     orient
       primary Attention
-      Attention means "Read the plugin and the catalogue: the plugin's manifests, skills, agents and any hooks, and the catalogue's tools/validate.py and schemas/plugin-manifest.schema.json."
+      Attention means "Read the plugin and the catalogue: the plugin's manifests, skills, agents and any hooks, and the catalogue's tools/validate.py and schemas/plugin-manifest.schema.json; inspect installed plugins and catalogues for duplicate plugin, skill or MCP server names (host-plugin-collision-inventory) and verify bundle cohesion (host-plugin-bundle-cohesion)."
       Inference means "Read the nine catalogue conventions and check each against the validator's current text: a rule is cited by its symbol or message, never by a line number, and the validator is the truth when the two differ."
       Decision means "Decide whether the change is in scope: a plugin built from IA records goes through host-lower and host-project first; a new word, system, workspace or kit is out of this kit's scope (authoring-scope)."
       Learning means "Read the catalogue's earlier validator runs and review findings for this plugin."
     plan
       primary Inference
       Attention means "Restate the budgets the change must fit: every skill description at most 400 characters with a use-when phrase, at most four model-invocable skills per plugin, hidden skill descriptions at most 160 characters, the whole catalogue's skill listing within 7,500 characters."
-      Inference means "Plan each component against its rule: every skill body opens with the Codex bridge line, every agent declares a tools allowlist, no hook unless the plugin is in QUALIFIED_HOOKS and then exactly the qualified set, and the manifest's author an object with only a name and its license the catalogue's licence."
+      Inference means "Plan each component against its rule: every skill body opens with the Codex bridge line, every agent declares a tools allowlist, no hook unless the plugin is in QUALIFIED_HOOKS and then exactly the qualified set, the manifest's author an object with only a name and its license the catalogue's licence, any co-shipped MCP coupling declared explicitly (host-plugin-mcp-lifecycle-coupling), and manifest or catalogue edits previewed with minimal subdirectories and no direct writes to private host runtime configuration stores (host-plugin-non-destructive-config)."
       Decision means "Name the reviewer now: someone other than the author of any part of the change. Route a change to QUALIFIED_HOOKS or another rule to the catalogue's owner as a decision, never as a side effect of the plugin change."
       Learning means "State which validator message each planned component could trigger, so a refusal is expected rather than discovered."
     act

@@ -99,3 +99,43 @@
     requires "Record per-case verdicts as observations with their counts and intervals, keep the raw stream logs, and read the runner's exit code as this convention defines it."
   subject
     subject-word capability
+
+@convention host-plugin-bundle-cohesion
+  meaning
+    says "Bundle cohesion. Group related skills, agents and capabilities into one plugin when they share a provider, an artifact type or an operational role, rather than mixing unrelated domains into one bundle. A focused plugin keeps its listing cost small, its ownership clear and its lifecycle independent from unrelated workflows. When a proposed addition serves a separate domain or audience, package it in its own plugin instead of widening an existing one."
+    answers "Which skills and capabilities belong together inside a single plugin?"
+  governance
+    severity advisory
+    requires "Group skills and capabilities into one plugin by shared provider, artifact type or role, and separate unrelated domains into distinct plugins."
+  subject
+    subject-word capability
+
+@convention host-plugin-collision-inventory
+  meaning
+    says "Pre-authoring inventory and collision guard. Before creating, splitting or renaming a plugin, inspect the plugins already installed on the target hosts and the entries already published in the target catalogues. Check plugin names, skill names and declared MCP server names for duplicates or ambiguous prefixes before writing manifests or folders, and refuse a name that collides with an existing entry rather than shadowing or overwriting it."
+    answers "What must an author inspect before naming or renaming a plugin and its components?"
+  governance
+    severity blocking
+    requires "Inspect installed plugins and target catalogues before creating or renaming a plugin, and prevent duplicate plugin names, skill names or MCP server names."
+  subject
+    subject-word capability
+
+@convention host-plugin-mcp-lifecycle-coupling
+  meaning
+    says "Explicit MCP lifecycle coupling. When a skill depends on an MCP server shipped by the same plugin, declare that dependency explicitly in the plugin's documentation and skill instructions, and surface what becomes unavailable if the plugin is removed or the server is disabled or stopped. A skill must fail honestly with a clear message naming the missing server rather than silently degrading or pretending the server answered."
+    answers "How must a plugin declare a skill's dependency on a co-shipped MCP server?"
+  governance
+    severity blocking
+    requires "Declare and surface when a skill depends on an MCP server shipped by the same plugin so disabling or removing either fails honestly rather than breaking silently."
+  subject
+    subject-word capability
+
+@convention host-plugin-non-destructive-config
+  meaning
+    says "Non-destructive configuration hygiene. Preview every edit to plugin manifests and catalogue entries before applying it, keep the plugin's directory tree minimal with only the subdirectories its declared components need, and never mutate private host runtime configuration stores directly. Use the host's documented installation or projection commands in an isolated scratch configuration when testing, leaving a user's active host configuration untouched."
+    answers "How must manifests, subdirectories and host runtime configuration be handled when packaging a plugin?"
+  governance
+    severity blocking
+    requires "Preview manifest and catalogue edits before applying, keep plugin subdirectories minimal and never mutate private host runtime configuration stores directly."
+  subject
+    subject-word capability
