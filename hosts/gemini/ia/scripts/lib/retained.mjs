@@ -91,7 +91,13 @@ function readRegular(path, label, limit, tooLarge) {
     }
     if (total > limit) fail(tooLarge);
     const data = buf.subarray(0, total);
-    const named = lstatSync(path, { bigint: true });
+    let named;
+    try {
+      named = lstatSync(path, { bigint: true });
+    } catch (error) {
+      if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') fail(`core support input changed while it was read: ${label}`);
+      throw error;
+    }
     if (BigInt(data.length) !== opened.size || !named.isFile() || named.isSymbolicLink() || named.dev !== opened.dev || named.ino !== opened.ino) {
       fail(`core support input changed while it was read: ${label}`);
     }

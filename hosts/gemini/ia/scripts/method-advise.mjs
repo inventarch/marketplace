@@ -282,14 +282,15 @@ function writeCache(env, workspace, cache, now) {
 }
 
 const versionOf = path => { try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))).version ?? null; } catch { return null; } };
-const PLUGIN_VERSION = versionOf(join(PLUGIN, '.claude-plugin', 'plugin.json'))
-  ?? versionOf(join(PLUGIN, 'plugin.json'))
-  ?? versionOf(join(PLUGIN, '.codex-plugin', 'plugin.json'))
-  ?? versionOf(join(PLUGIN, 'gemini-extension.json'));
+import { readCarrierManifest } from './lib/retained.mjs';
+// Advisory reports still run without a valid identity, but never reuse a cached result.
+const PLUGIN_VERSION = (() => {
+  try { return readCarrierManifest(PLUGIN).parsed.version; } catch { return null; }
+})();
 const KIT_VERSION = versionOf(join(PLUGIN, 'config', 'kits', 'ia-method', '.ia', 'release.json'));
 
 function valid(entry, key, now) {
-  if (!entry || entry.digest !== key.digest || entry.head !== key.head || entry.cli !== key.cli || entry.pluginVersion !== PLUGIN_VERSION || entry.kitVersion !== KIT_VERSION) return false;
+  if (!PLUGIN_VERSION || !entry || entry.digest !== key.digest || entry.head !== key.head || entry.cli !== key.cli || entry.pluginVersion !== PLUGIN_VERSION || entry.kitVersion !== KIT_VERSION) return false;
   if (typeof entry.at !== 'number') return false;
   if (entry.kind === 'clean') return now - entry.at < CLEAN_TTL_MS;
   if (entry.kind === 'not-evaluated') return now - entry.at < NOT_EVALUATED_TTL_MS;

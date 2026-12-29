@@ -80,6 +80,16 @@ test('retained.mjs and method-closure.mjs resolve all four host manifest layouts
   }
 });
 
+test('root manifest precedes Codex and invalid root never falls through', t => {
+  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-order-')));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const root = makeCarrier(scratch, 'mixed', '.codex-plugin/plugin.json');
+  writeFileSync(join(root, 'plugin.json'), JSON.stringify({ name: 'root', version: '2' }));
+  assert.equal(readPluginManifest(root).parsed.name, 'root');
+  writeFileSync(join(root, 'plugin.json'), '{');
+  assertIntegrityError(() => readCarrierManifest(root), /UTF-8 JSON/, 'invalid root');
+});
+
 test('symlinked or non-regular .claude-plugin fails closed instead of falling through to plugin.json', t => {
   const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-host-symlink-')));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
