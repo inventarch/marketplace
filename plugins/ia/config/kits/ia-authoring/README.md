@@ -56,6 +56,12 @@ The scripts import the kit's own scratch-capture helper (`./lib/scratch.mjs`), s
 
 Outside an IA workspace, `resolve.mjs --kit inventarch/ia-authoring-kit --capability <name>` resolves `authoring-deliver`, the four host capabilities and `catalogue-author`; record authoring and the probe need a workspace.
 
+## Host qualification evidence
+
+Use an authorized, isolated session for each dependency case. Disable the server in a reviewed scratch copy for the missing case. For timeout, error and invalid replies use a local stand-in with synthetic data. If the host cannot confirm isolation or another registration supplies the server, skip invocation and mark that case unqualified.
+
+Share only sanitized observations, including in delivery summaries. For example, put a harmless private marker in a fixture error. A report may say "Timeout case failed. Exit 1. The skill continued. Fixture text withheld." If it repeats the marker, withhold the report and fail the reporting check. Keep a known failure visible even if other evidence must be withheld.
+
 ## Checks
 
 | Check | Command |
