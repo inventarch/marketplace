@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 import {
   APPROVED_PUBLIC_BASES,
   checkKitLayering,
+  LEGACY_CHECK_COMMAND_EXEMPTIONS,
   LEGACY_EVALUATOR_EXEMPTIONS,
   main,
   resolvePinnedCli,
   scanCodeAssets,
+  scanSymlinkAssets,
 } from '../tools/check-kit-layering.mjs';
 import { adopt, findKit } from '../plugins/ia/scripts/lib/kit.mjs';
 
@@ -377,6 +379,158 @@ test('declared release assets under tests/ or build/, extensionless shebang scri
       report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_UNEXEMPTED_CHECK' && f.message.includes('inline-eval')),
       `expected RUNS_CODE_UNEXEMPTED_CHECK for inline-eval, got ${JSON.stringify(report.findings)}`,
     );
+  }
+});
+
+test('shebang-less .mts, .cts, and .rb declared assets are BLOCKED', { skip: SKIP_CLI }, t => {
+  for (const relPath of ['scripts/run.mts', 'scripts/run.cts', 'scripts/run.rb']) {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-ext-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    writeFileSync(join(copy, relPath), 'export const x = 1;\n');
+    const relJsonPath = join(copy, '.ia', 'release.json');
+    const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+    relJson.assets.push({ path: relPath, role: 'asset' });
+    writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused', `${relPath} must be refused`);
+    assert.ok(
+      report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'RUNS_CODE_UNEXEMPTED' && f.message.includes(relPath)),
+      `expected RUNS_CODE_UNEXEMPTED for ${relPath}, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+});
+
+test('exempted checks.json commands pin exact argv arrays and reject mutations or extra args', { skip: SKIP_CLI }, t => {
+  assert.deepEqual(LEGACY_CHECK_COMMAND_EXEMPTIONS['inventarch/ia-authoring-kit']['catalogue-validate'], ['python', 'tools/validate.py']);
+
+  for (const mutatedArgv of [
+    ['${NODE}', '-e', 'console.log(1)'],
+    ['python', 'tools/validate.py', '--extra'],
+    ['python', '-c', 'print(1)'],
+  ]) {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-argv-pin-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-authoring');
+    cpSync(join(ROOT, 'kits', 'ia-authoring'), copy, { recursive: true });
+    const checksPath = join(copy, 'checks.json');
+    const checks = JSON.parse(readFileSync(checksPath, 'utf8'));
+    checks.checks['catalogue-validate'].argv = mutatedArgv;
+    writeFileSync(checksPath, JSON.stringify(checks, null, 2) + '\n');
+
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused', `mutated catalogue-validate argv ${JSON.stringify(mutatedArgv)} must be refused`);
+    assert.ok(
+      report.findings.some(
+        f => f.kit === 'inventarch/ia-authoring-kit' && f.code === 'RUNS_CODE_UNEXEMPTED_CHECK' && f.message.includes('catalogue-validate'),
+      ),
+      `expected RUNS_CODE_UNEXEMPTED_CHECK for catalogue-validate, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+});
+
+test('symlinked declared assets (in-kit, out-of-kit, and directory links) are explicitly BLOCKED', { skip: SKIP_CLI }, t => {
+  // 1. Deterministic file-symlink check via injected lstatSync (covers unprivileged Windows too) for both in-kit and out-of-kit targets.
+  {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-sym-injected-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    mkdirSync(join(copy, 'tests'), { recursive: true });
+    writeFileSync(join(copy, 'tests', 'run.mjs'), 'console.log("via symlink");\n');
+    const relJsonPath = join(copy, '.ia', 'release.json');
+    const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+    relJson.assets.push({ path: 'tests/run.mjs', role: 'asset' });
+    writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+    const targetPath = realpathSync.native(join(copy, 'tests', 'run.mjs'));
+    const fakeLstat = p => {
+      const stat = lstatSync(p);
+      if (realpathSync.native(p) === targetPath) {
+        return { isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false };
+      }
+      return stat;
+    };
+
+    assert.deepEqual(scanSymlinkAssets(copy, relJson, { lstatSync: fakeLstat }), ['tests/run.mjs']);
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0', fsOps: { lstatSync: fakeLstat } });
+    assert.equal(report.status, 'refused');
+    assert.ok(
+      report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'DECLARED_ASSET_SYMLINK' && f.message.includes('tests/run.mjs')),
+      `expected DECLARED_ASSET_SYMLINK for tests/run.mjs, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+
+  // 2. Real OS directory symlink / Windows junction pointing outside the kit (runs without elevation on Windows AND POSIX).
+  {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-sym-dir-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const outside = join(scratch, 'outside');
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'payload.txt'), 'console.log("outside");\n');
+
+    const copy = join(scratch, 'ia-repo');
+    cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+    mkdirSync(join(copy, 'tests'), { recursive: true });
+    symlinkSync(outside, join(copy, 'tests', 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+    const relJsonPath = join(copy, '.ia', 'release.json');
+    const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+    relJson.assets.push({ path: 'tests/linked/payload.txt', role: 'asset' });
+    writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+    assert.deepEqual(scanSymlinkAssets(copy), ['tests/linked/payload.txt']);
+    const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+    assert.equal(report.status, 'refused');
+    assert.ok(
+      report.findings.some(
+        f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'DECLARED_ASSET_SYMLINK' && f.message.includes('tests/linked/payload.txt'),
+      ),
+      `expected DECLARED_ASSET_SYMLINK for tests/linked/payload.txt, got ${JSON.stringify(report.findings)}`,
+    );
+  }
+
+  // 3. Real OS file symlinks (both in-kit and out-of-kit targets) when file symlinks are permitted on this host (always runs on Linux/macOS CI).
+  {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-layer-sym-file-')));
+    t.after(() => rmSync(scratch, { recursive: true, force: true }));
+    const outsideFile = join(scratch, 'outside-code.txt');
+    writeFileSync(outsideFile, 'console.log("outside");\n');
+
+    for (const [label, makeTarget] of [
+      ['in-kit', copy => {
+        const inside = join(copy, 'assets', 'plain.txt');
+        mkdirSync(join(copy, 'assets'), { recursive: true });
+        writeFileSync(inside, 'console.log("inside");\n');
+        return inside;
+      }],
+      ['out-of-kit', () => outsideFile],
+    ]) {
+      const caseDir = join(scratch, label);
+      mkdirSync(caseDir, { recursive: true });
+      const copy = join(caseDir, 'ia-repo');
+      cpSync(join(ROOT, 'kits', 'ia-repo'), copy, { recursive: true });
+      const targetFile = makeTarget(copy);
+      mkdirSync(join(copy, 'tests'), { recursive: true });
+      try {
+        symlinkSync(targetFile, join(copy, 'tests', 'run.mjs'), 'file');
+      } catch (error) {
+        if (error?.code === 'EPERM' || error?.code === 'EACCES') break;
+        throw error;
+      }
+      const relJsonPath = join(copy, '.ia', 'release.json');
+      const relJson = JSON.parse(readFileSync(relJsonPath, 'utf8'));
+      relJson.assets.push({ path: 'tests/run.mjs', role: 'asset' });
+      writeFileSync(relJsonPath, JSON.stringify(relJson, null, 2) + '\n');
+
+      const report = checkKitLayering({ targets: [copy], cliEntry: CLI, cliVersion: '3.13.0' });
+      assert.equal(report.status, 'refused', `${label} file symlink must be refused`);
+      assert.ok(
+        report.findings.some(f => f.kit === 'inventarch/ia-repo-kit' && f.code === 'DECLARED_ASSET_SYMLINK' && f.message.includes('tests/run.mjs')),
+        `expected DECLARED_ASSET_SYMLINK for ${label} tests/run.mjs, got ${JSON.stringify(report.findings)}`,
+      );
+    }
   }
 });
 
