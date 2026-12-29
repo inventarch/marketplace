@@ -6,6 +6,8 @@
   describes "One operating law for every agent team that works in a repository, whatever its host. Nine laws cover worktree lanes, the register, commits, pull requests, teardown, one IA version, one projected instruction file, checks in CI and honest standing. The kit's repo-law tool sets a repository up, starts and closes lanes, projects the laws into AGENTS.md, compares versions, and writes the Git hooks and the CI workflow. Git hooks and CI are the only enforcement every host meets, so the laws rest on those. This system mints no words and grants no authority."
   steward @agent ia-repo-law-steward
   requires
+    - template-system
+    - agent-composition-system
     - agent-system
     - compliance-system
     - governance-system
@@ -17,7 +19,7 @@
     says "Owns the repository operating law and its tool, and reviews every change to them."
     answers "Who owns the repository operating law?"
   governance
-    applies [law, convention, contract, check, case, agent, mandate, distribution]
+    applies [law, convention, contract, check, case, agent, mandate, distribution, template, capability, playbook]
 
 @mandate ia-repo-law-stewardship
   meaning

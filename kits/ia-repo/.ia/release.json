@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "inventarch/ia-repo-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "distribution": "workspace-system/definition/distribution/ia-repo-distribution",
   "engine": "^0.1.1",
   "language": [
@@ -16,6 +16,7 @@
         "agent-system",
         "compliance-system",
         "governance-system",
+        "template-system",
         "work-system",
         "workspace-system"
       ]

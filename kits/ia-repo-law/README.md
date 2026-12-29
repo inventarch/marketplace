@@ -79,3 +79,7 @@ When `git worktree add` fails, `start` stops and prints Git's error, even if Git
 ## License
 
 Apache-2.0.
+
+## Review result
+
+Use `delivery.git-review` for the whole offline procedure. Inspect the shared Git operating rules and prepare a read-only readiness report. The native `@template git-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

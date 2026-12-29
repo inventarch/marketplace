@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template source-result
+  meaning
+    says "A draft source result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a source handoff contain?"
+  template
+    filename "results/source-{{name}}.md"
+    parameters [name, question, locator, revision, evidence, unavailable]
+    lines ["# SOURCE review: {{name}}", "", "## Question", "{{question}}", "", "## Locator", "{{locator}}", "", "## Revision", "{{revision}}", "", "## Evidence", "{{evidence}}", "", "## Unavailable", "{{unavailable}}", ""]

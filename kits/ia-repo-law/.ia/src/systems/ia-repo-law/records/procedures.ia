@@ -1,0 +1,43 @@
+#! ia 1.0
+
+@capability git-review
+  meaning
+    says "Inspect the shared Git operating rules and prepare a read-only readiness report."
+    answers "What does delivery.git-review provide offline?"
+  composition
+    playbooks [@playbook git-review]
+    checks [@check repo-law-check]
+  execution
+    effects [read]
+
+@playbook git-review
+  meaning
+    says "Inspect the shared Git operating rules and prepare a read-only readiness report."
+    answers "How should an agent perform git-review?"
+  subject
+    subject-word law
+  cognition
+    orient
+      primary Attention
+      Attention means "Read branch, current lane and local repository settings. Use only authorized local state."
+      Inference means "Distinguish protected branches, detached worktrees and lanes with unmerged work."
+      Decision means "Stop when the repository is ambiguous. Never change hooks or start a lane during review."
+      Learning means "Record the existing hook manager and whether controls observe or enforce."
+    plan
+      primary Inference
+      Attention means "List protected targets, worktree exceptions and pending changes."
+      Inference means "Compare declared branch policy with local hooks and separately required CI checks."
+      Decision means "Flag hook conflicts and unknown remote status without fetching or overwriting anything."
+      Learning means "Plan repo-law-check and record any missing prerequisites."
+    act
+      primary Decision
+      Attention means "Inspect the existing lane register and repository policy."
+      Inference means "Identify holds, unconfirmed work and gaps between local and CI checks."
+      Decision means "Return proposed remedies only. Never run setup, start, finish, sweep, commit or push."
+      Learning means "Preserve the current worktree and name the owner responsible for each hold."
+    learn
+      primary Learning
+      Attention means "Run the declared offline checks where authorized: repo-law-check. Report unavailable checks as unevaluated."
+      Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
+      Decision means "Use @template git-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Learning means "Return the input revision, evidence, outstanding questions and next responsible role."

@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template git-result
+  meaning
+    says "A draft git result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a git handoff contain?"
+  template
+    filename "results/git-{{name}}.md"
+    parameters [name, branch, worktree, hooks, holds, checks]
+    lines ["# GIT review: {{name}}", "", "## Branch", "{{branch}}", "", "## Worktree", "{{worktree}}", "", "## Hooks", "{{hooks}}", "", "## Holds", "{{holds}}", "", "## Checks", "{{checks}}", ""]
