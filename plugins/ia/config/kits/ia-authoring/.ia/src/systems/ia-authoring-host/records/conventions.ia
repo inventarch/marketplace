@@ -112,30 +112,30 @@
 
 @convention host-plugin-collision-inventory
   meaning
-    says "Pre-authoring inventory and collision guard. Before creating, splitting or renaming a plugin, inspect the plugins already installed on the target hosts and the entries already published in the target catalogues. Check plugin names, skill names and declared MCP server names for duplicates or ambiguous prefixes before writing manifests or folders, and refuse a name that collides with an existing entry rather than shadowing or overwriting it."
+    says "Before creating, splitting, renaming or updating a plugin, compare the proposed components with one another, installed plugins on each target host and target catalogue entries. Compare plugin, skill and MCP server names as each target resolves them, including namespaces and prefixes. Exclude only the verified registration being replaced in place. A matching label alone never proves identity. Distinct qualified names can coexist. Refuse shadowing or ambiguity, including an ambiguous prefix. If inventory or resolution is unknown, report the gap and defer registration and publication. An isolated comparison may proceed without registering anything. It does not clear the names for use."
     answers "What must an author inspect before naming or renaming a plugin and its components?"
   governance
     severity blocking
-    requires "Inspect installed plugins and target catalogues before creating or renaming a plugin, and prevent duplicate plugin names, skill names or MCP server names."
+    requires "Check installed and catalogue inventories before writing manifests or changing registrations. Exclude only the verified entry being updated. Refuse conflicting effective plugin, skill or MCP server names. Defer registration and publication on unknowns. Allow isolated comparisons without clearance."
   subject
     subject-word capability
 
 @convention host-plugin-mcp-lifecycle-coupling
   meaning
-    says "Explicit MCP lifecycle coupling. When a skill depends on an MCP server shipped by the same plugin, declare that dependency explicitly in the plugin's documentation and skill instructions, and surface what becomes unavailable if the plugin is removed or the server is disabled or stopped. A skill must fail honestly with a clear message naming the missing server rather than silently degrading or pretending the server answered."
+    says "Name each co-shipped MCP server in plugin documentation and dependent skill instructions. Identify affected operations and what becomes unavailable after plugin removal. If a required server is disabled, stopped or missing, name it and stop the dependent operation. Identify any documented alternative explicitly and report its actual evidence. Never attribute a fallback result to the server."
     answers "How must a plugin declare a skill's dependency on a co-shipped MCP server?"
   governance
     severity blocking
-    requires "Declare and surface when a skill depends on an MCP server shipped by the same plugin so disabling or removing either fails honestly rather than breaking silently."
+    requires "Document co-shipped MCP dependencies and removal effects. Name an unavailable server, stop operations requiring it and disclose any documented alternative used."
   subject
     subject-word capability
 
 @convention host-plugin-non-destructive-config
   meaning
-    says "Non-destructive configuration hygiene. Preview every edit to plugin manifests and catalogue entries before applying it, keep the plugin's directory tree minimal with only the subdirectories its declared components need, and never mutate private host runtime configuration stores directly. Use the host's documented installation or projection commands in an isolated scratch configuration when testing, leaving a user's active host configuration untouched."
+    says "Preview edits to plugin manifests and catalogue entries. Keep only the directories needed by declared components. Use documented commands for install and projection tests in isolated scratch configuration, never the user's logged-in configuration. Trigger evaluation under host-trigger-sessions uses the logged-in host from an empty temporary directory without installing into or editing that configuration."
     answers "How must manifests, subdirectories and host runtime configuration be handled when packaging a plugin?"
   governance
     severity blocking
-    requires "Preview manifest and catalogue edits before applying, keep plugin subdirectories minimal and never mutate private host runtime configuration stores directly."
+    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Keep authenticated trigger evaluation separate under host-trigger-sessions."
   subject
     subject-word capability

@@ -1,6 +1,6 @@
 {
   "name": "@inventarch/public-kits",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "The public InventArch method kits as one package: each kit's IA archive and manifest, with its folder, for an IA engine to expand (contract C7b).",
   "license": "Apache-2.0",
   "repository": {
@@ -27,10 +27,10 @@
       },
       {
         "id": "inventarch/ia-authoring-kit",
-        "version": "0.1.9",
-        "archive": "98eed0eae3416001ae9db70b2a1c1932991cb5c0e7e359e9a2e2ba64024f0bf7",
-        "manifest": "598f0fff8fca4f5b97a84189b998568c77f7b8a35869cbfb382315952a25af74",
-        "sources": "6df702e7233de202273b36373579a8bae87e7a41befff44000fc171e20bfb569",
+        "version": "0.1.10",
+        "archive": "47a8eddfd8abad94c06b1059938cc762ea96914df1771711c961aaa1e29aed74",
+        "manifest": "7f7d8e87051182137fcb39c61a5b7be9e13736a2f879c744ea36cf078ddca540",
+        "sources": "e485189cc4569317081ad440630fe0f7b1456668cb2ff8e723ff200339d98429",
         "folder": "ia-authoring"
       },
       {

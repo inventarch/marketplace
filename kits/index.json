@@ -32,13 +32,13 @@
       "releases": "kits/ia-authoring/releases.json",
       "latest": {
         "version": "0.1.10",
-        "archive": "100373994a0f276cfec5f051a55165d6c430e7e3cdd4414ed3c38cdc0bb41588",
+        "archive": "47a8eddfd8abad94c06b1059938cc762ea96914df1771711c961aaa1e29aed74",
         "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
         "file": "kits/ia-authoring/releases/0.1.10.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "7d7a70b0cb37e3fbec692b2bbd9d5405ab56a559"
+          "commit": "9ffd49484465395025aa2079349c865241a6ce65"
         }
       },
       "versions": [

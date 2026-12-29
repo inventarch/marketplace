@@ -135,15 +135,15 @@
     },
     {
       "version": "0.1.10",
-      "archive": "100373994a0f276cfec5f051a55165d6c430e7e3cdd4414ed3c38cdc0bb41588",
-      "manifest": "f9a6d87120c25e897a72a61615c38fe7356d01431a1a33ca78a633ad461fe6de",
-      "sources": "0db4356e801d6aed35e38a0f2d15a016bb95e8cae1ecb087c79dc3c1645456d6",
+      "archive": "47a8eddfd8abad94c06b1059938cc762ea96914df1771711c961aaa1e29aed74",
+      "manifest": "7f7d8e87051182137fcb39c61a5b7be9e13736a2f879c744ea36cf078ddca540",
+      "sources": "e485189cc4569317081ad440630fe0f7b1456668cb2ff8e723ff200339d98429",
       "language": "inventarch/language ^3.0.0",
       "cli": "@inventarch/cli 3.13.0",
       "file": "releases/0.1.10.json",
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
-        "commit": "7d7a70b0cb37e3fbec692b2bbd9d5405ab56a559"
+        "commit": "9ffd49484465395025aa2079349c865241a6ce65"
       }
     }
   ]
