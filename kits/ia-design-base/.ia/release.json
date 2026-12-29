@@ -29,6 +29,14 @@
       "role": "documentation"
     },
     {
+      "path": "assets/ui-template.example.json",
+      "role": "asset"
+    },
+    {
+      "path": "assets/ui-template.schema.json",
+      "role": "asset"
+    },
+    {
       "path": "bindings.json",
       "role": "asset"
     },

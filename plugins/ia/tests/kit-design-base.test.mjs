@@ -1374,6 +1374,14 @@ test('REQ-DESIGN-BASE-06 success: delivery.design-base and delivery.design-templ
     resource "views/status-summary.json"
 `,
   );
+  mkdirSync(join(ws, 'views'), { recursive: true });
+  const example = join(KIT, 'assets', 'ui-template.example.json');
+  cpSync(example, join(ws, 'views', 'status-summary.json'));
+  const view = JSON.parse(readFileSync(example, 'utf8'));
+  const schema = JSON.parse(readFileSync(join(KIT, 'assets', 'ui-template.schema.json'), 'utf8'));
+  assert.equal(view.schema, schema.properties.schema.const);
+  assert.equal(schema.properties.body.oneOf.length, 8);
+  assert.ok(schema.properties.body.oneOf.some(body => body.properties.arrangement.const === view.body.arrangement));
   const val = spawnSync(process.execPath, [CLI, 'validate', '--root', ws, '--json'], { env, encoding: 'utf8', windowsHide: true });
   assert.equal(val.status, 0, val.stdout + val.stderr);
   assert.equal(JSON.parse(val.stdout).counts.errors, 0);
