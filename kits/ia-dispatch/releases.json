@@ -1,6 +1,20 @@
 {
   "format": 2,
   "kit": "inventarch/ia-dispatch-kit",
-  "latest": null,
-  "releases": []
+  "latest": "0.5.0",
+  "releases": [
+    {
+      "version": "0.5.0",
+      "archive": "922de62fccf5d5d73a7ec7aa89678c46a117df1423dbf23295c0d19f3b40deaf",
+      "manifest": "9f1a948a54f03f7b45135c94152f4952165cc5f91f51fe3b57c7bd973219c151",
+      "sources": "81d6de881910db1dbb06b0dfe7488ea9418b67054b8265fe0ffae726d94f289d",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.13.0",
+      "file": "releases/0.5.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "575371560fb14540f71d0dca2348f3cd18bc569f"
+      }
+    }
+  ]
 }

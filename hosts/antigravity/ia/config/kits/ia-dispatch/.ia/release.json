@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "id": "inventarch/ia-dispatch-kit",
+  "version": "0.5.0",
+  "distribution": "workspace-system/definition/distribution/ia-dispatch-distribution",
+  "engine": "^0.1.1",
+  "language": [
+    "1.0"
+  ],
+  "dependencies": [
+    {
+      "id": "inventarch/language",
+      "range": "^3.0.0",
+      "systems": [
+        "agent-composition-system",
+        "agent-system",
+        "compliance-system",
+        "governance-system",
+        "learning-system",
+        "session-system",
+        "work-system",
+        "workspace-system"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "path": "assets/dispatch-guide.md",
+      "role": "documentation"
+    },
+    {
+      "path": "assets/envelope-template.json",
+      "role": "asset"
+    },
+    {
+      "path": "assets/plan-template.json",
+      "role": "asset"
+    },
+    {
+      "path": "bindings.json",
+      "role": "asset"
+    },
+    {
+      "path": "delivery.json",
+      "role": "asset"
+    }
+  ],
+  "license": "Apache-2.0",
+  "description": "The public base checkpoint, fan-out and pipeline dispatch kit (ia-dispatch, runsCode: false): pure-.ia laws, principles, conventions, role profiles, contract and three whole four-phase offline procedures (work.dispatch, work.dispatch-run, work.dispatch-verify) for acyclic milestone planning, structured output gates, explicit budget ceilings, bounded context slicing, ephemeral workspace landing and independent verification without bundled host adapters.",
+  "source": {
+    "repository": "https://github.com/inventarch/marketplace.git",
+    "commit": "575371560fb14540f71d0dca2348f3cd18bc569f",
+    "recipe": "ustar-v1",
+    "epoch": 1798566286
+  }
+}

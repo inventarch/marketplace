@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Bundle ia-dispatch 0.5.0 pure-.ia public base kit",
+  "summary": "Bundle inventarch/ia-dispatch-kit 0.5.0 (Apache-2.0, runsCode: false) into the ia plugin and `@inventarch/public-kits` 1.10.0, offering work.dispatch, work.dispatch-run and work.dispatch-verify (all whole and unbound-capable) with zero executable scripts, zero minted schemas and verified 3.2.0/3.4.0 language compatibility.",
+  "plugins": [
+    "ia"
+  ]
+}

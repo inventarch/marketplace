@@ -180,7 +180,7 @@ test('REQ-DISPATCH-01 success: pure-.ia kit admits offline with steward hygiene,
 
   const dist = records.find(r => r.word === 'distribution' && r.name === `${SYSTEM}-distribution`);
   assert.ok(dist, 'missing @distribution ia-dispatch-distribution');
-  assert.equal(sectionField(dist, 'distribution', 'roots'), `[@system ${SYSTEM}]`, 'distribution lists only @system ia-dispatch');
+  assert.equal(sectionField(dist, 'distribution', 'records'), `[@system ${SYSTEM}]`, 'distribution lists only @system ia-dispatch');
 
   // Restore and validate a scratch copy of the kit itself.
   const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-dispatch-req01-ok-')));
@@ -263,7 +263,7 @@ test('REQ-DISPATCH-02 success: assets, format 2 release metadata and strict runs
   assert.equal(report.kits.length, 1);
   assert.equal(report.kits[0].id, KIT_ID);
   assert.equal(report.kits[0].runsCode, false);
-  assert.equal(report.kits[0].offers, 3);
+  assert.deepEqual(report.kits[0].offers, ['work.dispatch', 'work.dispatch-run', 'work.dispatch-verify']);
 });
 
 test('REQ-DISPATCH-02 failure: drifted assets, tampered sources and unexempted scripts are refused', { skip: SKIP_CLI }, t => {

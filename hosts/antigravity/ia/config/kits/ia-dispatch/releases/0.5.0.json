@@ -1,0 +1,225 @@
+{
+  "format": 2,
+  "kit": "inventarch/ia-dispatch-kit",
+  "version": "0.5.0",
+  "archive": "922de62fccf5d5d73a7ec7aa89678c46a117df1423dbf23295c0d19f3b40deaf",
+  "records": [
+    {
+      "system": "ia-dispatch",
+      "word": "agent-profile",
+      "name": "dispatch-coordinator-profile"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent-profile",
+      "name": "dispatch-planner-profile"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent-profile",
+      "name": "dispatch-verifier-profile"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent",
+      "name": "dispatch-coordinator"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent",
+      "name": "dispatch-planner"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent",
+      "name": "dispatch-verifier"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "agent",
+      "name": "ia-dispatch-steward"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "capability",
+      "name": "dispatch-execute"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "capability",
+      "name": "dispatch-plan"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "capability",
+      "name": "dispatch-verify"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-01-failure"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-01-success"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-02-failure"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-02-success"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-03-failure"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-03-success"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-04-failure"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-04-success"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-05-failure"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "case",
+      "name": "dispatch-req-05-success"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "check",
+      "name": "ia-dispatch-coverage"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "contract",
+      "name": "ia-dispatch"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "convention",
+      "name": "dispatch-envelope-and-checkpoint-anatomy"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "convention",
+      "name": "dispatch-failure-and-reconciliation-taxonomy"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "convention",
+      "name": "dispatch-fanout-vs-pipeline-selection"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "distribution",
+      "name": "ia-dispatch-distribution"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "law",
+      "name": "dispatch-acyclic-and-distinct-roles"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "law",
+      "name": "dispatch-explicit-budgets-and-scope"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "law",
+      "name": "dispatch-land-before-ephemeral-exit"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "law",
+      "name": "dispatch-reconcile-before-retry-and-stale-rejection"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "law",
+      "name": "dispatch-structured-output-and-evidence-gate"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "mandate",
+      "name": "dispatch-coordinator-mandate"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "mandate",
+      "name": "dispatch-planner-mandate"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "mandate",
+      "name": "dispatch-verifier-mandate"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "mandate",
+      "name": "ia-dispatch-stewardship"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "playbook",
+      "name": "dispatch-execute"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "playbook",
+      "name": "dispatch-plan"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "playbook",
+      "name": "dispatch-verify"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "principle",
+      "name": "dispatch-bounded-context-slicing"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "principle",
+      "name": "dispatch-honest-capability-boundaries"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "system",
+      "name": "ia-dispatch"
+    },
+    {
+      "system": "ia-dispatch",
+      "word": "voice",
+      "name": "dispatch-voice"
+    }
+  ],
+  "offers": {
+    "keys": [
+      "work.dispatch",
+      "work.dispatch-run",
+      "work.dispatch-verify"
+    ]
+  }
+}
