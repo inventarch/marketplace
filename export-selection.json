@@ -1437,7 +1437,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",
-      "sha256": "b910a7dff82e4c9f8590203fbfdd799278830eee3429f870d51af4233899e1de"
+      "sha256": "70cfef8569435d68fc94177eec632ff6f8b704db424bbdacfa23b0f702ce6fbf"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench.mjs",
