@@ -29,7 +29,14 @@ When upgrading from `api.inventarch.dev`, remove any manually configured copy of
 The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
-- In Codex run `codex mcp login inventarch`. To turn off the account server, set `enabled = false` under `[mcp_servers.inventarch]` in `~/.codex/config.toml` and restart Codex. Confirm with `codex mcp list`.
+- In Codex run `codex mcp login inventarch`. To disable the bundled server, add or update the following table in `~/.codex/config.toml`. Include the URL even when disabled. Restart Codex and confirm that `codex mcp list` shows `inventarch` as disabled. Remove this override to use the bundled settings again.
+
+  ```toml
+  [mcp_servers.inventarch]
+  url = "https://api.inventarch.com/mcp"
+  enabled = false
+  ```
+
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>
