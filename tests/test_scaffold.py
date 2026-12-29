@@ -392,7 +392,7 @@ class ScaffoldTests(unittest.TestCase):
         # account connector, inventarch, a remote HTTP server whose OAuth client is the public Claude Code client.
         expected = {'mcpServers': {'ia': {'command': 'node', 'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs'],
                                           'env': {'IA_KITS_DIR': '${CLAUDE_PLUGIN_ROOT}/config/kits'}},
-                                   'inventarch': {'type': 'http', 'url': 'https://api.inventarch.dev/mcp',
+                                   'inventarch': {'type': 'http', 'url': 'https://api.inventarch.com/mcp',
                                                   'oauth': {'clientId': 'claude-code', 'callbackPort': 43822}}}}
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_mcp()), canonical(expected))

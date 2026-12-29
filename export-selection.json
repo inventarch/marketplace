@@ -25,7 +25,7 @@
     },
     {
       "path": "plugins/ia/.mcp.json",
-      "sha256": "973ef0879b994a4d28d87e979743a167ed5abb44fcfe36465cc81a50a40b91ec"
+      "sha256": "b76187687db68d6b52f19e4899b2c34f78d532d2a79763bd026bc688736a287f"
     },
     {
       "path": "plugins/ia/CHANGELOG.md",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/account.mjs",
-      "sha256": "f79f7269fbe8d6c428ff326bcd912a10fb86e9d5b1a010d4c7f18b4ce6750444"
+      "sha256": "e7a06c48e6c250e319c116a453a7e024175f04b149037d86dce95de818832bf5"
     },
     {
       "path": "plugins/ia/scripts/lib/binding.mjs",
@@ -1493,7 +1493,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "454bf3a24dfda00a39aef0bea78fe464626726deb0e9d4facfc41990fdcc5e00"
+      "sha256": "5637c00d6defb6d65c8eab819e087e5b19dc14a3c9faa46aeba596faf5edcbfe"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

@@ -66,7 +66,7 @@ QUALIFIED_HOOKS = {
 # PINNED, held to sources.lock.json by tools/consistency.py) never through a shell (on Windows, where npx is a .cmd shim, it runs npm's npx-cli.js with node); and
 # told where the bundled kits are. Claude Code names its tools mcp__plugin_ia_ia__<tool>. No other plugin and no other
 # file may declare an MCP server.
-ACCOUNT_MCP_URL = 'https://api.inventarch.dev/mcp'
+ACCOUNT_MCP_URL = 'https://api.inventarch.com/mcp'
 
 
 def qualified_mcp():
