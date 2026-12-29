@@ -621,10 +621,21 @@ test('real CLI: the capabilities that need no workspace resolve unbound to their
         assert.deepEqual(packet.instructions.map(c => c.address.split('#')[1].split('/')[0]), ['orient', 'plan', 'act', 'learn'].flatMap(p => Array(4).fill(p)), `${label}: phase order`);
         const delivered = packet.instructions.map(c => c.text).join('\n');
         if (capability === 'host-lower') assert.match(delivered, /retired or derived, and why/);
-        if (capability === 'host-qualify') assert.match(delivered, /never the user's logged-in one/);
+        if (capability === 'host-qualify') {
+          assert.match(delivered, /never the user's logged-in one/);
+          assert.match(delivered, /logged-in host.*--plugin-dir.*without installing/);
+          assert.match(delivered, /no other registration supplies the server/);
+          assert.match(delivered, /Require session evidence/);
+          assert.match(delivered, /untested cases unqualified/);
+        }
+        if (['host-qualify', 'catalogue-author'].includes(capability)) {
+          assert.match(delivered, /time(?:out|s out).*error.*invalid answer/i);
+          assert.match(delivered, /actual evidence.*fallback.*never credit the failed server/);
+        }
         if (capability === 'host-evaluate') assert.match(delivered, /logged-in host.*host-trigger-sessions/);
         if (['host-lower', 'host-project', 'host-qualify', 'catalogue-author'].includes(capability)) {
           assert.match(delivered, /effective plugin, skill and MCP server names/);
+          assert.match(delivered, /hosts and catalogues checked.*could not be read/);
           assert.match(delivered, /verified entry being updated/);
           assert.match(delivered, /defer registration and publication/);
           assert.match(delivered, /Scratch comparison grants no clearance/);
