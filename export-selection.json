@@ -33,11 +33,11 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "341bf87e6c323400a980e63ff16153211b6350157d96ef414f01460787f5dc10"
+      "sha256": "d588bddb5f804b17a51e510d19ba2e29b60a5d697051aca44c7bb073b427e31e"
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "117cd57a35e69280143dfa2cf8e2f68d0ccfc789b98a9b8e63e82088fec2c001"
+      "sha256": "8e9ecaecb1e4927a1fe6d25315452da1ffc7d57d42eeae3a0d0f6d05b4527fea"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/method-closure.mjs",
-      "sha256": "58ce2d4c860244c4192fab04de45621ece7bd405751cb82de12c2373fd1ecba7"
+      "sha256": "de591bf24d1448c10a2217df096166e87664835f995ac3a02ca784fd97e87808"
     },
     {
       "path": "plugins/ia/scripts/lib/method-json.mjs",
@@ -1453,7 +1453,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/retained.mjs",
-      "sha256": "609c0a5d24da094eee8dd9f62d2f5bcfee2961a9faf141f3c050a0f34d4b6ede"
+      "sha256": "1e8a91b787a78ddb87698e7988acb9aa7ef08b294283eb04fcf831d79c0be4bd"
     },
     {
       "path": "plugins/ia/scripts/lib/scratch.mjs",
@@ -1477,7 +1477,7 @@
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
-      "sha256": "2bd829bb0fdadeff7deddfa53e968e307996a47f18ae915be605aab4561cc4f5"
+      "sha256": "89ab2a7d748ae0744cb2e6f5ed65ecdc0c8991684a588f14886494314975fed9"
     },
     {
       "path": "plugins/ia/scripts/method-gate.mjs",
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "plugins/ia/scripts/office-status.mjs",
-      "sha256": "7a3b5ab67b2ebfae99433f79179bc2bd8e7e288d8a294af3001a8356e0efc24b"
+      "sha256": "ee65222c002a3c23be8c6918f69e1b0ccf0652723ae2225ed186b26428b3c457"
     },
     {
       "path": "plugins/ia/scripts/on-write.mjs",
@@ -1525,7 +1525,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "d53f84ce2be89c5ff3d60188f38155c328d9442183d76f87a8d705a4ffbfe1b0"
+      "sha256": "5ec900f9f0b40a29cc123db1c95eafa4838fa6e3b6875c0b7840ebfc02c1132a"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

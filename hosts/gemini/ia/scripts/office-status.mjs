@@ -9,8 +9,8 @@
 //
 // Invariants:
 // - Strictly read-only: never writes, creates, or mutates ~/.ia or any file.
-// - Never opens host credential files (.credentials.json, auth.json, .env) and
-//   never prints tokens, secrets, headers, or raw user home paths.
+// - Reads host configuration, which can contain credentials. Never requests
+//   dedicated token stores. Emit presence signals only, never config values.
 // - Offline by default: performs no network call unless --check-reachability is
 //   passed, and then sends a credential-free HEAD probe with a bounded timeout.
 // - Harness dock probing (claude, codex, antigravity) is strictly opt-in via
@@ -145,10 +145,11 @@ function sameFolder(a, b) {
 
 function isInsideDir(parent, candidate) {
   const rel = relative(resolve(parent), resolve(candidate));
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  return rel === '' || (!/^\.\.(?:[\\/]|$)/.test(rel) && !isAbsolute(rel));
 }
 
 function isInventarchServer(name, server) {
+  if (server?.enabled === false || server?.disabled === true) return false;
   if (String(name).toLowerCase() === 'inventarch') return true;
   for (const field of ['url', 'httpUrl']) {
     if (typeof server?.[field] === 'string' && normalizeUrl(server[field]) === normalizeUrl(MCP_URL)) {
@@ -304,6 +305,41 @@ function hasBundledConnector(pluginRoot) {
   return false;
 }
 
+// Inspect simple server tables only. Do not infer absence from unsupported TOML.
+function codexConnector(text) {
+  if (text.includes('\"\"\"') || text.includes("'''")) return null;
+  let name = null;
+  let server = {};
+  let uncertain = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('[')) {
+      if (name && isInventarchServer(name, server)) return true;
+      const match = /^\[\s*mcp_servers\s*\.\s*(?:"([^"]+)"|'([^']+)'|([\w-]+))\s*\]\s*(?:#.*)?$/.exec(line);
+      name = match ? match[1] ?? match[2] ?? match[3] : null;
+      server = {};
+      if (!name && /^\[\s*mcp_servers\b/.test(line) && !line.includes('.env]')) uncertain = true;
+    } else if (name && /^(enabled|url)\s*=/.test(line)) {
+      const enabled = /^enabled\s*=\s*(true|false)\s*(?:#.*)?$/.exec(line);
+      const url = /^url\s*=\s*(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$/.exec(line);
+      if (enabled) server.enabled = enabled[1] === 'true';
+      else if (url) server.url = url[1] ?? url[2];
+      else return null;
+    } else if (/^mcp_servers\s*[.=]/.test(line)) uncertain = true;
+  }
+  if (name && isInventarchServer(name, server)) return true;
+  return uncertain ? null : false;
+}
+
+function outsideHome(workspace, home) {
+  if (!workspace || !home || !dirExistsNonLink(workspace) || isInsideDir(home, workspace)) return false;
+  try {
+    return !isInsideDir(realpathSync(home), realpathSync(workspace));
+  } catch (error) {
+    return error.code === 'ENOENT' && !existsSync(home);
+  }
+}
+
 export async function probeConnector({
   env = process.env,
   home = homedir(),
@@ -319,6 +355,17 @@ export async function probeConnector({
   const sources = [];
   let bundled = false;
   let userConfigured = false;
+  let incomplete = false;
+  function config(path, read = readSafeJson) {
+    try { lstatSync(path); } catch (error) {
+      if (error.code !== 'ENOENT') incomplete = true;
+      return null;
+    }
+    const value = read(path);
+    if (value === null) incomplete = true;
+    return value;
+  }
+  if (!outsideHome(workspace, iaHomePath ?? resolveIaHomeInfo(env, home).path)) workspace = null;
 
   if (hasBundledConnector(pluginRoot)) {
     bundled = true;
@@ -330,7 +377,7 @@ export async function probeConnector({
   }
 
   const claude = claudePaths(env, home);
-  const claudeConfig = readSafeJson(claude.jsonFile);
+  const claudeConfig = config(claude.jsonFile);
   if (listsInventarch(claudeConfig?.mcpServers)) {
     userConfigured = true;
     sources.push('claude-user-config');
@@ -347,35 +394,35 @@ export async function probeConnector({
 
   if (workspace) {
     const resolvedWorkspace = resolve(workspace);
-    const insideHome = iaHomePath ? isInsideDir(iaHomePath, resolvedWorkspace) : false;
-    if (!insideHome && dirExistsNonLink(resolvedWorkspace)) {
-      const workspaceMcp = readSafeJson(join(resolvedWorkspace, '.mcp.json'));
-      if (listsInventarch(workspaceMcp?.mcpServers)) {
-        userConfigured = true;
-        sources.push('workspace-mcp-json');
-      }
+    const workspaceMcp = config(join(resolvedWorkspace, '.mcp.json'));
+    if (listsInventarch(workspaceMcp?.mcpServers)) {
+      userConfigured = true;
+      sources.push('workspace-mcp-json');
     }
   }
 
   const codex = codexPaths(env, home);
-  const codexToml = readSafeText(codex.configToml);
-  if (codexToml && /^\s*\[mcp_servers\.(?:"inventarch"|inventarch)\]\s*$/m.test(codexToml)) {
+  const codexToml = config(codex.configToml, readSafeText);
+  const detected = codexToml === null ? false : codexConnector(codexToml);
+  if (detected === null) incomplete = true;
+  if (detected) {
     userConfigured = true;
     sources.push('codex-config-toml');
   }
 
   const agy = antigravityPaths(env, home);
   for (const cfgPath of agy.mcpConfigs) {
-    if (listsInventarch(readSafeJson(cfgPath)?.mcpServers)) {
+    if (listsInventarch(config(cfgPath)?.mcpServers)) {
       userConfigured = true;
       sources.push('antigravity-mcp-config');
       break;
     }
   }
 
+  if (!userConfigured && incomplete) userConfigured = null;
   const configured = bundled || userConfigured;
   let reachable = null;
-  let status = configured ? 'configured' : 'unconfigured';
+  let status = configured === null ? 'unknown' : configured ? 'configured' : 'unconfigured';
 
   if (checkReachability && configured) {
     if (typeof fetchImpl !== 'function') {
@@ -389,7 +436,7 @@ export async function probeConnector({
           signal: AbortSignal.timeout(timeoutMs),
         });
         const code = Number(response?.status ?? 0);
-        reachable = code >= 100 && code < 500;
+        reachable = (code >= 200 && code < 300) || code === 401 || code === 403 || code === 405;
         status = reachable ? 'reachable' : 'unreachable';
       } catch {
         reachable = false;
@@ -407,7 +454,7 @@ export async function probeConnector({
     sources: [...new Set(sources)].sort(),
     reachable,
     status,
-    credentialsRead: false,
+    credentialsEmitted: false,
   };
 }
 

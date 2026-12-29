@@ -20,7 +20,7 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-Everything on this page is optional. The plugin and its nine public kits work with no account and no network beyond the first download of the IA door. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
+Everything on this page is optional. The nine public kits require no account. Even when signed out, Codex contacts `https://api.inventarch.com/mcp` when a thread starts and sends the client name and version to initialize the bundled connector. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
 
 ## The InventArch account connector
 
@@ -29,7 +29,7 @@ When upgrading from `api.inventarch.dev`, remove any manually configured copy of
 The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
-- Sign in through `/mcp` in Claude Code (or `claude mcp login inventarch`), or through Codex's MCP login flow for the bundled `inventarch` server in `.codex-mcp.json` ([docs/hosts.md](../hosts.md#the-ia-door)).
+- In Codex run `codex mcp login inventarch`. To turn off the account server, set `enabled = false` under `[mcp_servers.inventarch]` in `~/.codex/config.toml` and restart Codex. Confirm with `codex mcp list`.
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>

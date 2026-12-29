@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Resolve non-Claude host manifests and Antigravity agent tool allowlists",
+  "summary": "Retained method and closure capture now resolve host manifests across .claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json, and gemini-extension.json with symlink and size checks, and Antigravity subagent tool allowlists omit colliding legacy aliases so reader, worker, checker, and upkeep launch cleanly.",
+  "plugins": [
+    "ia"
+  ]
+}

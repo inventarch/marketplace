@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeF
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { detectHostManifest, retainKit, supportFiles } from '../scripts/lib/retained.mjs';
+import { readCarrierManifest, retainKit } from '../scripts/lib/retained.mjs';
 import { envFor, fakeCli, makeKit, makeRepo, recordSources, run, sandbox } from './helpers/fixtures.mjs';
 
 const PLUGIN_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -229,13 +229,8 @@ test('retainKit succeeds on Antigravity, Gemini CLI, and Codex-only carriers wit
   for (const { name, manifestRel, manifest } of cases) {
     const carrier = makeHostCarrier(join(f.dir, `carrier-${name}`), manifestRel, manifest);
     assert.equal(existsSync(join(carrier, '.claude-plugin')), false, `${name} carrier has no .claude-plugin dir`);
-    assert.equal(detectHostManifest(carrier), manifestRel);
-    const support = supportFiles(carrier);
-    assert.deepEqual(
-      support.map(entry => entry.path),
-      [manifestRel, 'config/qualified-process-tools.json', 'config/trusted-publishers.json'],
-    );
-    const retained = retainKit(f.kit, { carrier });
+    assert.equal(readCarrierManifest(carrier).path, manifestRel);
+    const retained = retainKit(f.kit, { pluginDir: carrier });
     assert.match(retained.retained, /^[a-f0-9]{64}$/);
     const snapshot = join(f.env.IA_CORE_CLOSURES_DIR, retained.retained);
     const savedManifest = JSON.parse(readFileSync(join(snapshot, 'manifest.json'), 'utf8'));
@@ -264,7 +259,7 @@ test('retainKit succeeds on Antigravity, Gemini CLI, and Codex-only carriers wit
   cpSync(join(PLUGIN_ROOT, 'config', 'qualified-process-tools.json'), join(bareCarrier, 'config', 'qualified-process-tools.json'));
   cpSync(join(PLUGIN_ROOT, 'config', 'trusted-publishers.json'), join(bareCarrier, 'config', 'trusted-publishers.json'));
   assert.throws(
-    () => retainKit(f.kit, { carrier: bareCarrier }),
-    error => error?.code === 'IA-CORE-CLOSURE-INTEGRITY' && /missing host manifest/.test(error.message),
+    () => retainKit(f.kit, { pluginDir: bareCarrier }),
+    error => error?.code === 'IA-CORE-CLOSURE-INTEGRITY' && /core support input is missing/.test(error.message),
   );
 });

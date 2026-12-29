@@ -10,6 +10,7 @@ import { TextDecoder } from 'node:util';
 import { inspectMethodGraph } from './closure-native.mjs';
 import { attestRuntime } from './closure-runtime.mjs';
 import { sourcesDigest } from './kit.mjs';
+import { readCarrierManifest } from './retained.mjs';
 import { runIa } from './cli.mjs';
 import { canonicalMethod as canonical, safeMethodPath } from './method-json.mjs';
 import { executorFileRoles, executorProfile, qualifyNodeExecutor, validateExecutor, validateExecutorNative } from './closure-executors.mjs';
@@ -215,7 +216,12 @@ function qualifyChecks(kitRoot, graph, contracts, payloadRoot) {
   return checks;
 }
 
-export async function createMethodClosure({ kit, cli, workspaceContracts = {}, capabilityContracts = {}, executionContracts = {}, storeRoot, validateBeforePublish }) {
+const PLUGIN_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+export function readPluginManifest(pluginRoot = PLUGIN_ROOT, options = {}) {
+  return readCarrierManifest(pluginRoot, options);
+}
+
+export async function createMethodClosure({ kit, cli, workspaceContracts = {}, capabilityContracts = {}, executionContracts = {}, storeRoot, validateBeforePublish, pluginRoot = PLUGIN_ROOT }) {
   const runtime = await attestRuntime(cli);
   const source = capture(kit.dir, { normalize: true, excludeRuntime: true, excludeHistory: true });
   const destination = store(storeRoot);
@@ -270,11 +276,7 @@ export async function createMethodClosure({ kit, cli, workspaceContracts = {}, c
     const graphBytes = Buffer.from(canonical(graph) + '\n');
     if (graphBytes.length > LIMITS.file) fail('Native graph exceeds retained file limit');
     writeFileSync(join(root, 'graph.json'), graphBytes, { flag: 'wx', mode: 0o600 });
-    const pluginRoot = fileURLToPath(new URL('../..', import.meta.url));
-    const manifestRel = ['.claude-plugin/plugin.json', 'plugin.json', '.codex-plugin/plugin.json', 'gemini-extension.json']
-      .find(rel => existsSync(join(pluginRoot, rel)));
-    if (!manifestRel) fail('Plugin host manifest is missing');
-    const pluginManifest = JSON.parse(readFileSync(join(pluginRoot, manifestRel), 'utf8'));
+    const { parsed: pluginManifest } = readPluginManifest(pluginRoot);
     const roles = executorFileRoles(checks);
     const files = inventory(capture(root)).map(row => ({ ...row, role: roles.get(row.path) ?? (row.path.startsWith('kit/.ia/src/') ? 'source' : row.path.endsWith('.json') && row.path !== 'graph.json' ? 'sidecar' : 'asset') }));
     const body = {

@@ -4,7 +4,7 @@
   "repository": "https://github.com/inventarch/marketplace",
   "accountRequired": false,
   "cliVersion": "3.13.0",
-  "publicKitsPackage": "@inventarch/public-kits@1.9.0",
+  "publicKitsPackage": "@inventarch/public-kits@1.10.0",
   "spineStages": [
     "lobby",
     "design",
@@ -32,7 +32,7 @@
         "approval-check-validate",
         "check-seal"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-approval-kit --apply",
       "accountRequired": false
     },
@@ -69,14 +69,14 @@
         "host-trigger-eval",
         "host-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-authoring-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-design-base-kit",
       "folder": "ia-design-base",
-      "version": "0.1.6",
+      "version": "0.2.0",
       "title": "IA Design Base Kit",
       "summary": "Atomic design and pattern-lowering vocabulary (design-base-system: design-token, level, part, slot, pattern, recipe) with offline check-design-patterns verification.",
       "license": "Apache-2.0",
@@ -87,13 +87,16 @@
         "pattern-recipe-lowering",
         "check-design-patterns"
       ],
-      "offers": [],
+      "offers": [
+        "delivery.design-base",
+        "delivery.design-template"
+      ],
       "checks": [
         "check-design-patterns",
         "design-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
-      "pluginCommand": "node scripts/kit.mjs add inventarch/ia-design-base-kit --apply",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-design-base-kit --install --apply",
       "accountRequired": false
     },
     {
@@ -129,7 +132,7 @@
         "kb-check-task-locators",
         "kb-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-kb-kit --install --apply",
       "accountRequired": false
     },
@@ -182,7 +185,7 @@
         "work.workspace"
       ],
       "checks": [],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-method-kit --install --apply",
       "accountRequired": false
     },
@@ -205,7 +208,7 @@
         "check-prds",
         "product-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-product-base-kit --apply",
       "accountRequired": false
     },
@@ -229,7 +232,7 @@
         "check-layers",
         "repo-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-repo-kit --install --apply",
       "accountRequired": false
     },
@@ -251,7 +254,7 @@
       "checks": [
         "repo-law-check"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-repo-law-kit --apply",
       "accountRequired": false
     },
@@ -273,7 +276,7 @@
         "check-slack-channels",
         "slack-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.9.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-slack-base-kit --apply",
       "accountRequired": false
     }

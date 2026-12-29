@@ -1,10 +1,10 @@
 // Tests for plugins/ia/scripts/office-status.mjs (schema
 // ia.local-connector-status/1, decision public-local-connector-status):
-// strictly read-only, zero credential reads, zero secret or home-path leakage,
+// strictly read-only, no credential output, zero secret or home-path leakage,
 // offline by default, opt-in reachability and harness dock probes.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
@@ -48,7 +48,7 @@ test('default mode is read-only, offline, keeps harness probing opt-in, and neve
   assert.deepEqual(status.connector.sources, ['bundled-plugin-mcp']);
   assert.equal(status.connector.reachable, null);
   assert.equal(status.connector.status, 'configured');
-  assert.equal(status.connector.credentialsRead, false);
+  assert.equal(status.connector.credentialsEmitted, false);
 
   assert.equal(status.harnesses.probed, false);
   assert.equal(status.harnesses.optInSource, 'default-opt-in-required');
@@ -125,7 +125,7 @@ test('zero secrets, tokens, or raw machine paths are ever emitted even when cred
   const parsed = JSON.parse(raw);
 
   assert.equal(parsed.schemaVersion, STATUS_SCHEMA_VERSION);
-  assert.equal(parsed.connector.credentialsRead, false);
+  assert.equal(parsed.connector.credentialsEmitted, false);
   assert.equal(parsed.connector.userConfigured, true);
   assert.ok(parsed.connector.sources.includes('claude-user-config'));
   assert.ok(parsed.connector.sources.includes('codex-config-toml'));
@@ -243,8 +243,33 @@ test('respects IA_HOME boundary, rejects relative IA_HOME safely, and never scan
   assert.equal(inside.connector.configured, false, 'workspace inside IA_HOME is ignored');
   assert.equal(inside.connector.status, 'unconfigured');
 
+  const alias = join(dir, 'alias');
+  symlinkSync(env.IA_HOME, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  const linked = await collectOfficeStatus({ env, home, workspace: join(alias, 'nested-workspace'), pluginRoot: null });
+  assert.equal(linked.connector.configured, false);
+
   const relativeHome = await collectOfficeStatus({ env: { ...env, IA_HOME: 'relative/ia' }, home, pluginRoot: null });
   assert.deepEqual(relativeHome.iaHome, { configured: false, exists: false, source: 'invalid-relative' });
+});
+
+test('status distinguishes enabled servers, unreadable sources and missing deployments', async t => {
+  const { home, env } = isolated(sandbox(t, 'ia-config-'));
+  const inspect = async () => (await collectOfficeStatus({ home, env, pluginRoot: null })).connector;
+  for (const [toml, expected] of [
+    ['[mcp_servers.inventarch] # mine', true],
+    ['[mcp_servers.alias]\nurl = "https://api.inventarch.com/mcp" # alias', true],
+    ['[mcp_servers.inventarch]\nenabled = false # off\nurl = "https://example.org"', false],
+  ]) {
+    writeFileSync(join(env.CODEX_HOME, 'config.toml'), toml);
+    assert.equal((await inspect()).userConfigured, expected);
+  }
+  writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), ' '.repeat(300000) + '{}');
+  assert.equal((await inspect()).userConfigured, null);
+  assert.equal((await inspect()).status, 'unknown');
+  for (const status of [302, 404]) {
+    const result = await collectOfficeStatus({ home, env, checkReachability: true, fetchImpl: async () => ({ status }) });
+    assert.equal(result.connector.reachable, false);
+  }
 });
 
 test('sanitizeConnectorUrl enforces https or loopback http and strips query/hash/credentials', () => {

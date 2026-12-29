@@ -78,12 +78,19 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
     assert.doesNotMatch(text, /^maxTurns:/m);
   }
   const workerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/worker.md'), 'utf8');
-  for (const tool of ['view_file', 'read_file', 'write_to_file', 'write_file', 'replace_file_content', 'edit_file', 'run_command']) {
+  for (const tool of ['read_file', 'grep_search', 'find_by_name', 'edit_file', 'write_file', 'run_command', 'manage_task']) {
     assert.match(workerText, new RegExp(`\\b${tool}\\b`));
   }
   const readerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/reader.md'), 'utf8');
-  for (const tool of ['view_file', 'grep_search', 'find_by_name', 'read_file']) {
+  for (const tool of ['read_file', 'grep_search', 'find_by_name']) {
     assert.match(readerText, new RegExp(`\\b${tool}\\b`));
+  }
+  // Ensure legacy IDE tool aliases do not collide with canonical Antigravity 2.0 tool names.
+  for (const agentFile of readdirSync(join(ROOT, 'hosts/antigravity/ia/agents'))) {
+    const frontmatter = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents', agentFile), 'utf8').split('\n---\n')[0];
+    for (const alias of ['view_file', 'replace_file_content', 'multi_replace_file_content', 'write_to_file']) {
+      assert.doesNotMatch(frontmatter, new RegExp(`\\b${alias}\\b`), `${agentFile} must not mix alias ${alias} with canonical tool names`);
+    }
   }
 });
 
