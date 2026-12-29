@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template source-result
+@template kb-source-result
   meaning
     says "A draft source result for local review. Rendering does not authorize a write or delivery."
     answers "What should a source handoff contain?"
