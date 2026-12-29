@@ -136,6 +136,6 @@
     answers "How must manifests, subdirectories and host runtime configuration be handled when packaging a plugin?"
   governance
     severity blocking
-    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Require authorization and isolation for dependency sessions. Share only sanitized qualification results with exit codes, safe observations and omission notices. Never forward raw commands or output."
+    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Require authorization and isolation for dependency sessions. Share only sanitized qualification results with available exit codes, safe observations and omission notices. Never forward raw commands or output from qualification sessions."
   subject
     subject-word capability

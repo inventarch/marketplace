@@ -125,6 +125,6 @@
       primary Learning
       Attention means "Compare the component inventory and listing cost with the original plugin."
       Inference means "Have the independent reviewer compare the sanitized observations with the plugin. Withhold secrets, private paths and personal data even in error messages, fallback evidence and review handoffs."
-      Decision means "Record each sanitized observation as evidence for a host-feature row. Check all fields for sensitive material before sharing. If a harmless test marker from private fixture output appears, withhold the report and fail the reporting check."
+      Decision means "Record each sanitized observation as evidence for a host-feature row. Check all fields for sensitive material before sharing. A test marker confined to private notes or fixture output does not fail the reporting check. If the draft report contains the marker, withhold that draft and fail the reporting check. In that case, send a separately screened summary with the reporting failure and each case's status, including known failures. Use safe case labels and flag omitted details."
       Learning means "Name what remains unqualified and on which host."
 
