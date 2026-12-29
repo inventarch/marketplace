@@ -1,4 +1,4 @@
-# ia-agent implementation Â· catalogue v3
+# ia-agent implementation guide for catalogue v3
 
 The preset adds public methods to an existing IA workspace. Run it locally through the plugin. The workspace owner keeps private identities, tools, grants and data. The preset is a distribution choice with no kit dependencies of its own. It creates no new IA word or agent identity.
 
@@ -70,6 +70,10 @@ The short names are lookup names over the original immutable releases. The publi
 A future rename of archive identities requires a separate release migration. Inventory ID, folder, workspace, distribution, indexes, source references, vendor bytes, locks, bindings, pins, handler and checker identities. Build a signed-off translation by source and target digest. Check availability and compare behaviour on clean, pinned and private installations. Preserve published history. Do not run two identities for one system. Stage the entire selection, validate and switch atomically, or retain the old selection when atomic replacement is unavailable. On interruption recover and verify the last known snapshot. This command does not perform that migration.
 
 ## Verification
+
+Successful resolution means the procedure is available. Inspect the resolver's `missing` list before acting. If it reports `constrained-checks`, the host cannot enforce the checker allowlist. From the plugin directory use only `node scripts/check.mjs <check-name>` for a listed check in the authorized workspace. Record the actual result and the enforcement gap. If enforced isolation is a prerequisite, stop until a suitable host is available. A required check in a preset preview establishes availability only.
+
+Native validation can admit a workspace with warnings. Review the findings and counts separately. A pending law or a compliance check without matching revision evidence remains unverified.
 
 Run `node --test plugins/ia/tests/agent-preset.test.mjs` for the composition fixtures. Run `node --test tests/agent-specs.test.mjs` to compare the public documentation with the kit manifests. Separately exercise release, host-generation and native validation gates before shipping. Successful fixtures grant no access to a consumer workspace.
 
