@@ -357,7 +357,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/release.json",
-      "sha256": "5a82e2fc6e09b6584d4178878d857979e46033c953d726c522d0fc87ed1b2a58"
+      "sha256": "50130849acad08cfce55c1779cf828817415cf87d0a5f2deb54324fd4d2ada9a"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/authoring-guides.ia",
@@ -381,7 +381,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/procedures.ia",
-      "sha256": "9a2990fad3b87c960059e25869d95c7881198db5d221406f03f3f5fbe0a8ee53"
+      "sha256": "db8ed3106456d75dd9a6152784dc04946ca3d88c4226d1f8bb1a14c1ae8374e8"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/schemas/design-token.schema.ia",
@@ -417,11 +417,19 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/README.md",
-      "sha256": "57174f1a6b9bf7d5b1464056e68347aa9a9f26bee6e00570da3c4d3cb763c84e"
+      "sha256": "e1283784c64c4b53ddfc2d8724aca17c84ec435f556eb5a2fbafbecb767f5d4b"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/assets/design-vocabulary.md",
       "sha256": "dce4f9192a8bfb80d78c157267995f9b57910decd394a8dc1cc4cf9bbc9ef0ae"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.example.json",
+      "sha256": "5219234fa9f7068a2568d2fc9e61d99848a7664390c2bc7751c0e024f9fc2d09"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.schema.json",
+      "sha256": "61337b0e045f0d7e6c74a857c060eb12c60147c180900f638e5babff26cfd282"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/bindings.json",
@@ -465,11 +473,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/releases/0.2.0.json",
-      "sha256": "5852823ba51d0cfc205d54a03ce112e9e47e54983e897c3f1c1f5d2313723526"
+      "sha256": "a5cf8060d41534ad4cd08575a9de7ae99b9753873c89dad109ae21c4f5ecef7d"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/releases.json",
-      "sha256": "87415d66af53605ca4a874f385267a6ca310c703c1c8cb805cd9be595735b1de"
+      "sha256": "2a1b2f3c6accf6b42e6f96c5dc8048b93d7b24ab007f6e2abc197b5b39ac6478"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/scripts/check-design-patterns.mjs",

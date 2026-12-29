@@ -73,13 +73,13 @@
       Learning means "State the offline validation checks to run (design-check-validate and check-design-patterns) and the concrete placement, token and availability criteria that would fail review."
     act
       primary Decision
-      Attention means "Preview every @template record (setting template.profile structured-v1 and template.resource to its ia.ui.template/1 JSON descriptor) and any supporting semantic @design-token edits with ia preview before writing."
+      Attention means "Start from assets/ui-template.example.json and compare the descriptor with assets/ui-template.schema.json. The application host renders ia.ui.template/1. The CLI structured-v1 renderer expects ia.structured-template.v1. Preview every @template record (setting template.profile structured-v1 and template.resource to its ia.ui.template/1 JSON descriptor) and any supporting semantic @design-token edits with ia preview before writing."
       Inference means "Inspect the descriptor to confirm zero raw HTML, CSS, JavaScript, inline style attributes, arbitrary embeds or hardcoded colour literals, zero nested scroll containers inside conversation-inline, concise labels and intact host-side Position field bindings."
       Decision means "Apply changes only through ia preview followed by ia author with the returned digest (or verified edits permitted by the workspace mandate), keeping scalar template.lines free of raw markup or script payloads."
       Learning means "Capture every refusal code returned during preview or authoring, fix the underlying schema, token or placement error within the step and preview again before verification."
     learn
       primary Learning
-      Attention means "Run design-check-validate (ia validate --json) and check-design-patterns through scripts/check.mjs and report their verdicts verbatim; never claim a view is verified while any required check remains unrun."
-      Inference means "Audit the resulting structured-v1 @template and JSON descriptor against all five template rules: closed placement and arrangement, explicit origin/availability/standing axes without fabricated defaults, semantic Instrument tokens only, narrow-viewport stacking without clipping, and zero raw HTML/CSS/JS."
+      Attention means "Run design-check-validate (ia validate --json) and check-design-patterns through scripts/check.mjs and report their record verdicts separately. Neither opens template.resource. Report the no-raw-code and semantic-tokens-only laws as not checked by a tool."
+      Inference means "Open template.resource and fail review if missing or unreadable. Manually audit the resulting structured-v1 @template and JSON descriptor against all five template rules: closed placement and arrangement, explicit origin/availability/standing axes without fabricated defaults, semantic Instrument tokens only, narrow-viewport stacking without clipping, and zero raw HTML/CSS/JS. Report the manual verdict for each law separately."
       Decision means "Reconcile any @spec, @capability or @part records citing the @template and return the admitted revision, placement choice and any remaining host-renderer verification steps honestly."
       Learning means "Propose any recurring presentation pattern or substrate gap as an improvement to design-base-system-steward rather than smuggling raw markup or editing adopted kit files."

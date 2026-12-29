@@ -71,13 +71,13 @@
       "releases": "kits/ia-design-base/releases.json",
       "latest": {
         "version": "0.2.0",
-        "archive": "9fc65cc0e0a3127940308e7e7218045b93be2a4f9a3d10ac9e2f8aa29e718f25",
+        "archive": "6c8a18bf4d861e351634abaf2aeea1ef6e1d361607dd43c5e029f2d5a72339cb",
         "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
         "file": "kits/ia-design-base/releases/0.2.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "a98607a7be95a15bf5618cdbd376cd8324cf2718"
+          "commit": "28821f3acdb9b00b90de73e43db9d68da30a70cb"
         }
       },
       "versions": [
