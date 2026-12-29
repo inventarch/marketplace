@@ -94,193 +94,7 @@
       "maxItems": 256,
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9._-]{1,128}$"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 160
-          },
-          "origin": {
-            "type": "string",
-            "enum": [
-              "record-sourced",
-              "observation-sourced",
-              "derived-sourced",
-              "reported-sourced",
-              "candidate-sourced"
-            ]
-          },
-          "availability": {
-            "type": "string",
-            "enum": [
-              "present",
-              "unknown",
-              "not-applicable",
-              "withheld"
-            ]
-          },
-          "standing": {
-            "type": "string",
-            "enum": [
-              "ruled-contest",
-              "document-mark",
-              "record-status",
-              "row-standing",
-              "unmarked"
-            ]
-          },
-          "fieldPath": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "value": {
-            "type": [
-              "string",
-              "number",
-              "boolean",
-              "null"
-            ]
-          },
-          "provenanceRef": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 512
-          },
-          "edit": {
-            "type": "string",
-            "enum": [
-              "number",
-              "text-list"
-            ]
-          },
-          "itemView": {
-            "type": "object",
-            "properties": {
-              "word": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{0,62}$"
-              },
-              "source": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9._-]{1,128}$"
-              }
-            },
-            "required": [
-              "word",
-              "source"
-            ],
-            "additionalProperties": false
-          },
-          "items": {
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 256
-            }
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "origin",
-          "availability",
-          "standing"
-        ],
-        "additionalProperties": false,
-        "allOf": [
-          {
-            "if": {
-              "anyOf": [
-                {
-                  "required": [
-                    "edit"
-                  ]
-                },
-                {
-                  "required": [
-                    "itemView"
-                  ]
-                },
-                {
-                  "required": [
-                    "items"
-                  ]
-                }
-              ]
-            },
-            "then": {
-              "required": [
-                "origin"
-              ],
-              "properties": {
-                "origin": {
-                  "const": "record-sourced"
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "required": [
-                "items"
-              ]
-            },
-            "then": {
-              "required": [
-                "availability"
-              ],
-              "properties": {
-                "availability": {
-                  "const": "present"
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "required": [
-                "availability"
-              ],
-              "properties": {
-                "availability": {
-                  "const": "withheld"
-                }
-              }
-            },
-            "then": {
-              "not": {
-                "required": [
-                  "value"
-                ]
-              }
-            }
-          },
-          {
-            "if": {
-              "required": [
-                "origin"
-              ],
-              "properties": {
-                "origin": {
-                  "const": "record-sourced"
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "fieldPath"
-              ]
-            }
-          }
-        ]
+        "$ref": "#/$defs/slot"
       }
     },
     "body": {
@@ -397,107 +211,7 @@
                       "pattern": "^[A-Za-z0-9._-]{1,128}$"
                     },
                     "additionalProperties": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9._-]{1,128}$"
-                        },
-                        "label": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 160
-                        },
-                        "origin": {
-                          "type": "string",
-                          "enum": [
-                            "record-sourced",
-                            "observation-sourced",
-                            "derived-sourced",
-                            "reported-sourced",
-                            "candidate-sourced"
-                          ]
-                        },
-                        "availability": {
-                          "type": "string",
-                          "enum": [
-                            "present",
-                            "unknown",
-                            "not-applicable",
-                            "withheld"
-                          ]
-                        },
-                        "standing": {
-                          "type": "string",
-                          "enum": [
-                            "ruled-contest",
-                            "document-mark",
-                            "record-status",
-                            "row-standing",
-                            "unmarked"
-                          ]
-                        },
-                        "fieldPath": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
-                        },
-                        "value": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean",
-                            "null"
-                          ]
-                        },
-                        "provenanceRef": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 512
-                        },
-                        "edit": {
-                          "type": "string",
-                          "enum": [
-                            "number",
-                            "text-list"
-                          ]
-                        },
-                        "itemView": {
-                          "type": "object",
-                          "properties": {
-                            "word": {
-                              "type": "string",
-                              "pattern": "^[a-z][a-z0-9-]{0,62}$"
-                            },
-                            "source": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9._-]{1,128}$"
-                            }
-                          },
-                          "required": [
-                            "word",
-                            "source"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "items": {
-                          "maxItems": 200,
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          }
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "label",
-                        "origin",
-                        "availability",
-                        "standing"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/slot"
                     }
                   }
                 },
@@ -653,107 +367,7 @@
                       "pattern": "^[A-Za-z0-9._-]{1,128}$"
                     },
                     "additionalProperties": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9._-]{1,128}$"
-                        },
-                        "label": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 160
-                        },
-                        "origin": {
-                          "type": "string",
-                          "enum": [
-                            "record-sourced",
-                            "observation-sourced",
-                            "derived-sourced",
-                            "reported-sourced",
-                            "candidate-sourced"
-                          ]
-                        },
-                        "availability": {
-                          "type": "string",
-                          "enum": [
-                            "present",
-                            "unknown",
-                            "not-applicable",
-                            "withheld"
-                          ]
-                        },
-                        "standing": {
-                          "type": "string",
-                          "enum": [
-                            "ruled-contest",
-                            "document-mark",
-                            "record-status",
-                            "row-standing",
-                            "unmarked"
-                          ]
-                        },
-                        "fieldPath": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
-                        },
-                        "value": {
-                          "type": [
-                            "string",
-                            "number",
-                            "boolean",
-                            "null"
-                          ]
-                        },
-                        "provenanceRef": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 512
-                        },
-                        "edit": {
-                          "type": "string",
-                          "enum": [
-                            "number",
-                            "text-list"
-                          ]
-                        },
-                        "itemView": {
-                          "type": "object",
-                          "properties": {
-                            "word": {
-                              "type": "string",
-                              "pattern": "^[a-z][a-z0-9-]{0,62}$"
-                            },
-                            "source": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9._-]{1,128}$"
-                            }
-                          },
-                          "required": [
-                            "word",
-                            "source"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "items": {
-                          "maxItems": 200,
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          }
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "label",
-                        "origin",
-                        "availability",
-                        "standing"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/slot"
                     }
                   }
                 },
@@ -995,5 +609,114 @@
     "slots",
     "body"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "record-sourced",
+            "observation-sourced",
+            "derived-sourced",
+            "reported-sourced",
+            "candidate-sourced"
+          ]
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "present",
+            "unknown",
+            "not-applicable",
+            "withheld"
+          ]
+        },
+        "standing": {
+          "type": "string",
+          "enum": [
+            "ruled-contest",
+            "document-mark",
+            "record-status",
+            "row-standing",
+            "unmarked"
+          ]
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "provenanceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "origin",
+        "availability",
+        "standing"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "availability"
+            ],
+            "properties": {
+              "availability": {
+                "const": "withheld"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "const": "record-sourced"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fieldPath"
+            ]
+          }
+        }
+      ]
+    }
+  }
 }
