@@ -161,7 +161,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/release.json",
-      "sha256": "d7ee992f781413996fb7e2630ea623b9afa25c3dddcc09198b1b300a07ee55e3"
+      "sha256": "9a9ff219c5f95b422d7b8dce1b5570b6016ace9186a6de3333e00b8a39f8269d"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring/records/capabilities.ia",
@@ -197,7 +197,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring-catalogue/records/playbooks.ia",
-      "sha256": "6cd85641ba5d58c70ad7fad0b9041dd66269580c7a772288df023499d30e8a84"
+      "sha256": "876859bc8501998ee0f88f91250aff94f110a447d8c6417d57e9f22287ff522b"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring-catalogue/system.ia",
@@ -213,11 +213,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring-host/records/conventions.ia",
-      "sha256": "07ff9d6f71ed799f405d885573ebd0f5f4578403462c054dddbce7c279c02533"
+      "sha256": "4b0a908de592d07d28e5d0f7293bfd556e187c41c0ff1048917d7adab8f023d6"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring-host/records/playbooks.ia",
-      "sha256": "0f5c0714a2d2b42e375dede6652bf5e857cf35d83b205e4d31faaac7def51135"
+      "sha256": "e4861bbf6e918ab64c5cbddde39c160e007dd0d780e8c8a3f7f01ee02d1be475"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/.ia/src/systems/ia-authoring-host/records/roles.ia",
@@ -301,7 +301,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/releases/0.1.10.json",
-      "sha256": "a6085593c85e44b88eb4507f4bb3c2cefa9d94ecaef3e4e5235c7f8d686eaf7c"
+      "sha256": "18e33465a8e4ddef360503540b6f75d0b4dd54940c6871b37b7437176a086954"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/releases/0.1.2.json",
@@ -337,7 +337,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/releases.json",
-      "sha256": "828aee2a3a1135dbdc0d33a4c3241106796ace426d18a30f94d9977db478c8ce"
+      "sha256": "00cf4e106e237405dd8c597a14d0fcb4bedf560c1baadb5c03bbae3b70b24e89"
     },
     {
       "path": "plugins/ia/config/kits/ia-authoring/scripts/eval-triggers.mjs",
