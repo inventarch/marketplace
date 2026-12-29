@@ -1325,7 +1325,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/account.mjs",
-      "sha256": "e7a06c48e6c250e319c116a453a7e024175f04b149037d86dce95de818832bf5"
+      "sha256": "ea4510f831ec35a8e7d4c281c0c41b831830cda9179f7e3c22d97f3c261b048e"
     },
     {
       "path": "plugins/ia/scripts/lib/binding.mjs",
@@ -1517,7 +1517,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "d53f84ce2be89c5ff3d60188f38155c328d9442183d76f87a8d705a4ffbfe1b0"
+      "sha256": "ebf47fee9fc8d681e6b16c3728d2a451b4da02a30320aaf579a9448ead4df55d"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

@@ -28,7 +28,7 @@ When upgrading from `api.inventarch.dev`, remove any manually configured copy of
 
 The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
-- Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
+- Sign in through `/mcp` in Claude Code, or `claude mcp login plugin:ia:inventarch`.
 - Codex does not get the bundled connector yet: Codex users add the remote server themselves ([docs/hosts.md](../hosts.md#the-ia-door)).
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 

@@ -28,7 +28,7 @@ test('the offer is made at startup only, points at the bundled connector sign-in
   const dir = sandbox(t, 'ia-core-account-');
   const env = isolated(dir);
   const offer = accountOffer({ env, source: 'startup', cwd: dir });
-  assert.match(offer, /run \/mcp and choose inventarch \(or claude mcp login inventarch\)/);
+  assert.match(offer, /run \/mcp and choose inventarch \(or claude mcp login plugin:ia:inventarch\)/);
   assert.doesNotMatch(offer, /claude mcp add/, 'the user adds no server: the core ships the connector');
   assert.doesNotMatch(offer, /\n/, 'one line');
   assert.match(offer, /"accountOffer": false/);
