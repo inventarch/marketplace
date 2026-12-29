@@ -4,7 +4,7 @@ description: "Use this agent when a packet-driven task needs a bounded change ma
 inheritMcp: true
 subagent: true
 mainAgent: false
-tools: [read_file, grep_search, find_by_name, edit_file, write_file, run_command, manage_task]
+tools: [read_file, edit_file, write_file, run_command, manage_task, call_mcp_tool]
 ---
 
 # Worker
