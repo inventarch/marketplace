@@ -70,14 +70,14 @@
       "folder": "kits/ia-design-base",
       "releases": "kits/ia-design-base/releases.json",
       "latest": {
-        "version": "0.1.6",
-        "archive": "2358faa004e064319040f314b235c012d4a7158264ce37500a27b9510b5118fa",
+        "version": "0.2.0",
+        "archive": "bbd8a71a70af1d1c7dbb383a4aa54cb871e33fe83207ccd5cabeb0ca64bb2dc4",
         "cli": "@inventarch/cli 3.13.0",
         "language": "inventarch/language ^3.0.0",
-        "file": "kits/ia-design-base/releases/0.1.6.json",
+        "file": "kits/ia-design-base/releases/0.2.0.json",
         "source": {
           "repository": "https://github.com/inventarch/marketplace.git",
-          "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
+          "commit": "e96c6f6b815203100c046e67684c0795bb5a9ab9"
         }
       },
       "versions": [
@@ -87,9 +87,13 @@
         "0.1.3",
         "0.1.4",
         "0.1.5",
-        "0.1.6"
+        "0.1.6",
+        "0.2.0"
       ],
-      "offers": []
+      "offers": [
+        "delivery.design-base",
+        "delivery.design-template"
+      ]
     },
     {
       "id": "inventarch/ia-kb-kit",

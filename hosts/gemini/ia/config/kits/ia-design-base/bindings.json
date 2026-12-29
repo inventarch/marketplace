@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "recommend": {
+    "delivery.design-base": {
+      "capability": "design-base"
+    },
+    "delivery.design-template": {
+      "capability": "design-template"
+    }
+  }
+}
