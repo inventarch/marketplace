@@ -1360,6 +1360,23 @@ test('REQ-DESIGN-BASE-06 success: delivery.design-base and delivery.design-templ
   adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
   const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
   writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system design-base-system]'));
+  writeFileSync(
+    join(ws, '.ia', 'src', 'views.ia'),
+    `#! ia 1.0
+
+@template status-summary-view
+  meaning
+    says "Compact conversation-inline status summary conforming to ia.ui.template/1."
+    answers "How is a concise workspace status summary rendered inline?"
+  template
+    filename "views/status-summary.json"
+    profile structured-v1
+    resource "views/status-summary.json"
+`,
+  );
+  const val = spawnSync(process.execPath, [CLI, 'validate', '--root', ws, '--json'], { env, encoding: 'utf8', windowsHide: true });
+  assert.equal(val.status, 0, val.stdout + val.stderr);
+  assert.equal(JSON.parse(val.stdout).counts.errors, 0);
   const bound = spawnSync(process.execPath, [join(PLUGIN, 'scripts', 'bind.mjs'), 'recommend', KIT_ID, ws, '--apply'], { cwd: ws, env, encoding: 'utf8', windowsHide: true });
   assert.equal(bound.status, 0, bound.stdout + bound.stderr);
 

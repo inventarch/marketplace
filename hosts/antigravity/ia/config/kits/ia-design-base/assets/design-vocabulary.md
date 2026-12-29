@@ -1,6 +1,6 @@
 # Design Base Vocabulary Reference (`design-base-system` `0.1.0`)
 
-`inventarch/ia-design-base-kit` defines the public structural vocabulary for Atomic Design systems and deterministic pattern-to-code lowering, keeping proprietary design rubrics and live Figma tooling outside the public base.
+`inventarch/ia-design-base-kit` defines the public structural vocabulary for Atomic Design systems, deterministic pattern-to-code lowering, and declarative `ia.ui.template/1` (`profile structured-v1`) `@template` presentation guidance, keeping proprietary design rubrics and live Figma tooling outside the public base.
 
 ## Atomic Hierarchy (`@design-token`, `@level`, `@part`, `@slot`)
 
@@ -32,6 +32,22 @@
 | `adapt` | `recipe.props`, `recipe.overrides`, `recipe.gap` | `template`, `classes` | Target `@part` must declare `part.code-export`; overrides hold semantic/component token classes only (no size, spacing, or layout classes). |
 | `compose` | `recipe.template`, `recipe.props`, `recipe.classes` | `overrides`, `gap` | Composes layout from semantic/component token classes. |
 | `define` | `recipe.template`, `recipe.props`, `recipe.classes`, `recipe.output` | `overrides`, `gap` | Refused (`RECIPE_DEFINE_OVER_EXPORT`) when target `@part` already has `part.code-export`. |
+
+## Declarative Presentation Views (`ia.ui.template/1` on floor `@template`)
+
+Workspaces and kits declare visual surfaces strictly as floor `@template` records with `template.profile structured-v1` and `template.resource` pointing to a JSON descriptor validated against `ia.ui.template/1`. Raw agent-authored HTML, CSS, JavaScript, script elements, arbitrary embeds, or ad-hoc markup tag injection are forbidden (`@law design-ui-template-no-raw-code`).
+
+- **Placements (3):**
+  - `conversation-inline` — compact, single-purpose visuals inside a conversation thread, capped at one concise control group and free of nested vertical scroll containers (`@convention design-ui-template-placement-discipline`).
+  - `inspector-card` — focused side-pane entity inspection, provenance breakdown, or `diff-proposal` review beside active work.
+  - `folio-page` — rich, multi-section, comparative, filterable, or long-form surfaces (`document`, wide `data-table`, `comparison-matrix`, `declared-graph`).
+- **Closed Slice 1 Arrangements (8):** `document`, `data-table`, `card-grid`, `key-value`, `comparison-matrix`, `declared-graph`, `diff-proposal`, `bounded-choice-input`.
+- **Typed Axes:**
+  - `origin`: `record-sourced`, `observation-sourced`, `derived-sourced`, `reported-sourced`, `candidate-sourced`.
+  - `availability`: `present`, `unknown`, `not-applicable`, `withheld` (never synthesize fake placeholder defaults when a value is unavailable or withheld).
+  - `standing`: `ruled-contest`, `document-mark`, `record-status`, `row-standing`, `unmarked`.
+- **Host Resolution:** the host resolves every `record-sourced` field server-side at the pinned revision under the caller's live `Position`.
+- **Semantic Instrument Tokens and Responsiveness:** bind styling exclusively to declarative Instrument roles (`surface`, `accent`, `status`, `typography`, `density`) so light, dark and high-contrast host themes adapt automatically (`@law design-ui-template-semantic-tokens-only`), and structure grids, matrices and control rows to stack cleanly on narrow viewports without horizontal overflow (`@convention design-ui-template-responsive-and-theme-hygiene`).
 
 ## Offline Checker (`check-design-patterns`)
 
