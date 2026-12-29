@@ -357,7 +357,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/release.json",
-      "sha256": "5201cdf3cb9a6dc09ed41c14728f40665d27f20667f18b096a116c389fefa4db"
+      "sha256": "479a26b67521847e9a54e3bb18ec32e0d18254324bf200b50fd1caa32187a244"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/authoring-guides.ia",
@@ -365,19 +365,23 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/compliance.ia",
-      "sha256": "8afb7a85f9e495a1f3c425f2ea6212f243f4105c330868e7cf1e9e1b9f6e54c4"
+      "sha256": "4b5ed3f03c37b08ffb6d653b72cf42b49a8f758bbebb45a5a6fb0cb469725b50"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/conventions.ia",
-      "sha256": "b8c29672ee8cddbeed09fda161d88de79fc31083a7e7ed5f290cb24bec4bd380"
+      "sha256": "2ed46fcfec9879e738f04b9b5eff1821e0366846d68b0fcc99f6752420e4695c"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/distribution.ia",
-      "sha256": "3fab0ca5a10733c64ef0e5f23de0a87a50da083c04345e4700d75cbefed5dda3"
+      "sha256": "c085982420d562d37e45375d93308269e5ff665385779527f37dd537802b3b44"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/laws.ia",
-      "sha256": "4ab822366ed9072ce2187ecd771f945a79d9161363ba0a99dae727aca27cadaf"
+      "sha256": "596179443ad82054cfa0442fbc03e7e8699a6c571730a725a739f19b95f9f89e"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/procedures.ia",
+      "sha256": "db8ed3106456d75dd9a6152784dc04946ca3d88c4226d1f8bb1a14c1ae8374e8"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/schemas/design-token.schema.ia",
@@ -405,23 +409,39 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/system.ia",
-      "sha256": "22428c434dfbd0ed6e3e2c53476b60b457f38eeee678b5fcc5eebc58340e3f9a"
+      "sha256": "41482c5068ef22f5a3f6c82c85ce50f0964d05258bb6e567dbfadd98c82737b4"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/workspace.ia",
-      "sha256": "1a0e71adbef5ee067e2d9c40017949c5799f5133b55cc129495d27a5bdc1a4f6"
+      "sha256": "cab738d2f3dc69820de82a151d872780d7bb1471a11bf5f36818d61ccb4c34d5"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/README.md",
-      "sha256": "07d6c049f9db6aa4d6d3b0fef07762d5f06dccc2d593ca833526617d74c5e221"
+      "sha256": "e1283784c64c4b53ddfc2d8724aca17c84ec435f556eb5a2fbafbecb767f5d4b"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/assets/design-vocabulary.md",
-      "sha256": "3a3c8e5bbb276d479b2c9d22bd73a1fba6d278c9cbf67794ec671c1d21f89278"
+      "sha256": "dce4f9192a8bfb80d78c157267995f9b57910decd394a8dc1cc4cf9bbc9ef0ae"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.example.json",
+      "sha256": "5219234fa9f7068a2568d2fc9e61d99848a7664390c2bc7751c0e024f9fc2d09"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.schema.json",
+      "sha256": "b638e76a99e581a0718460ebfdca296c921c29933275b6c94d4c95dbc42a045e"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/bindings.json",
+      "sha256": "454ba7364f57da7f988f42102f55e43efd396591dfa660645bf7945509d006e5"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/checks.json",
       "sha256": "858f34169d0df2f2f6402348132a1c290f584df3118eb4f0b02280e1eb0b8af6"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/delivery.json",
+      "sha256": "b2b5ae335fbd33c3a0aa1ccf75b820a6bff604ce17bc7db569bbe6e9d4383c17"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/releases/0.1.0.json",
@@ -452,8 +472,12 @@
       "sha256": "8879d3bd27548bec25b24b0fe69671185df45928abacc50b25fa33075be73337"
     },
     {
+      "path": "plugins/ia/config/kits/ia-design-base/releases/0.2.0.json",
+      "sha256": "99a0bf11b921072fcdf24d6700d75161c166abbf11067c3c3ee63453caaf977f"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-design-base/releases.json",
-      "sha256": "de36710d162c1759a729f264278aad7d69603d0919e2b17ea0e14d07bdf0317e"
+      "sha256": "a5e4349302ab9806c7eec9a4f3e9a07e8a25256d414a99d6aa744b1cddebd15f"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/scripts/check-design-patterns.mjs",
@@ -1181,7 +1205,7 @@
     },
     {
       "path": "plugins/ia/config/public-kits.json",
-      "sha256": "3e99a0f2a3c195f5a3363b412d2793fce804ddc97d0023ac9529c7c20a8e5922"
+      "sha256": "4021e675cb0a7263262b8e3a1bc50ba8c9f13b49693a18fa8c9e5fa57057a926"
     },
     {
       "path": "plugins/ia/config/qualified-executors.json",

@@ -3,12 +3,15 @@
 @system design-base-system
   provider "local"
   version "0.1.0"
-  describes "The public base atomic design and pattern-lowering system (inventarch/ia-design-base-kit). It mints six words without colliding with floor @template: design-token, one primitive, semantic or component token; level, one ranked atomic design stage (atom, molecule, organism, page-template, page); part, one UI component part at an atomic level with optional composition, slots, semantic tokens, Figma component-set names and code export; slot, one named composition slot on a part; pattern, one structural arrangement of design nodes yielding a part or level with frame-reading evidence; and recipe, one lowering of a part to code by use, adapt, compose or define using semantic or component tokens only. It carries authoring guides, atomic hierarchy and semantic-token laws, and the offline check-design-patterns verifier. It holds no proprietary design playbooks and grants no host authority."
+  describes "The public base atomic design, pattern-lowering and structured UI template system (inventarch/ia-design-base-kit). It mints six words without colliding with floor @template: design-token, one primitive, semantic or component token; level, one ranked atomic design stage (atom, molecule, organism, page-template, page); part, one UI component part at an atomic level with optional composition, slots, semantic tokens, Figma component-set names and code export; slot, one named composition slot on a part; pattern, one structural arrangement of design nodes yielding a part or level with frame-reading evidence; and recipe, one lowering of a part to code by use, adapt, compose or define using semantic or component tokens only. It carries authoring guides, atomic hierarchy, semantic-token and ia.ui.template/1 structured-v1 @template laws and placement conventions (refusing raw agent-authored HTML, CSS or JavaScript), two plain four-phase offline procedures (design-base and design-template), and the offline check-design-patterns verifier. It holds no proprietary design playbooks and grants no host authority."
   steward @agent design-base-system-steward
   requires
+    - agent-composition-system
     - agent-system
+    - authoring-system
     - compliance-system
     - governance-system
+    - template-system
     - work-system
     - workspace-system
   discriminators
@@ -72,10 +75,10 @@
 
 @agent design-base-system-steward
   meaning
-    says "Accountable owner of design-base-system vocabulary, canonical schemas, authoring guidance, relationship consent, atomic composition rules and offline design-pattern check."
+    says "Accountable owner of design-base-system vocabulary, canonical schemas, authoring guidance, relationship consent, atomic composition and structured UI template rules, plain offline procedures and offline design-pattern check."
     answers "Who owns the design-token, level, part, slot, pattern and recipe words?"
   governance
-    applies [design-token, level, part, slot, pattern, recipe, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [design-token, level, part, slot, pattern, recipe, capability, playbook, convention, law, contract, check, case, agent, mandate, distribution]
 
 @mandate design-base-system-stewardship
   meaning
