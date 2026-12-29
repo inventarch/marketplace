@@ -68,10 +68,10 @@ export const LEGACY_CHECK_COMMAND_EXEMPTIONS = Object.freeze({
 });
 
 // Explicit legacy vocabulary/law bases awaiting their Wave 2-4 plain procedures (strict dec-004).
-// ia-repo is NOT exempt: it ships its runnable plain procedure (`delivery.repo-structure` -> `repo-structure`).
+// ia-repo (`delivery.repo-structure` -> `repo-structure`) and ia-design-base (`delivery.design-base` -> `design-base`,
+// `delivery.design-template` -> `design-template`) are NOT exempt.
 export const LEGACY_EMPTY_OFFERS_EXEMPT = Object.freeze([
   'inventarch/ia-approval-kit',
-  'inventarch/ia-design-base-kit',
   'inventarch/ia-product-base-kit',
   'inventarch/ia-repo-law-kit',
   'inventarch/ia-slack-base-kit',
