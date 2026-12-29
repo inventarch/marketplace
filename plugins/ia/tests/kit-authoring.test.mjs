@@ -475,7 +475,9 @@ function checkQualificationGuidance(text) {
   assert.match(text, /withhold.*sensitive.*omitted/i);
   assert.match(text, /raw commands.*transcripts/i);
   assert.match(text, /preserve any known failure/i);
-  assert.match(text, /test marker.*withhold the report.*fail the reporting check/i);
+  assert.match(text, /test marker confined to private.*does not fail the reporting check/i);
+  assert.match(text, /if the draft report contains the marker.*withhold that draft.*fail the reporting check/i);
+  assert.match(text, /separately screened summary.*reporting failure.*each case's status.*known failures/i);
 }
 
 test('host qualification protects session evidence through delivery', () => {
@@ -485,7 +487,9 @@ test('host qualification protects session evidence through delivery', () => {
   checkQualificationGuidance(cells('host-qualify'));
   assert.match(cells('authoring-deliver'), /host-qualify.*sanitized report only/i);
   const config = records.find(r => r.name === 'host-plugin-non-destructive-config');
-  assert.match(field(config, 'governance', 'requires'), /isolation.*sanitized/i);
+  const rule = field(config, 'governance', 'requires');
+  assert.match(rule, /isolation.*sanitized/i);
+  assert.match(rule, /never forward raw commands or output from qualification sessions/i);
 });
 
 test('the four host-plugin packaging hygiene conventions are declared, cited by playbooks and vendor-neutral', () => {
