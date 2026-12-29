@@ -14,6 +14,10 @@
       "into": "plugins/ia/config/kits/ia-design-base"
     },
     {
+      "kit": "ia-dispatch",
+      "into": "plugins/ia/config/kits/ia-dispatch"
+    },
+    {
       "kit": "ia-kb",
       "into": "plugins/ia/config/kits/ia-kb"
     },

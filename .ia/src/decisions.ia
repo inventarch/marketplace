@@ -843,3 +843,19 @@
     rationale "Coordinating marketplace, kits, apps and kb on @inventarch/cli 3.13.0 unlocks ia kit check and keeps packed archives reproducible while preserving 3.2.0 and 3.4.0 consumer compatibility. Enforcing 0.x layering against an explicit 11-kit public-base allowlist closes kit-check.ts's license-only and 0.x non-blocking gaps immediately in CI ahead of CLI 3.14.0."
   relationships
     supersedes @decision public-cli-3-11-1
+
+@decision public-kit-ia-dispatch
+  meaning
+    says "Ship kits/ia-dispatch 0.5.0 (inventarch/ia-dispatch-kit) as a pure-.ia, Apache-2.0, runsCode: false public base kit bundled into plugins/ia/config/kits/ia-dispatch and @inventarch/public-kits, providing acyclic evidence-gated checkpoint dispatch planning, attempt envelope coordination and read-only independent verification (work.dispatch, work.dispatch-run and work.dispatch-verify, all delivered whole and unbound-capable) without minting schemas or shipping executable scripts."
+  work
+    title "Ship ia-dispatch as a pure-.ia public base kit"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How does the public catalogue provide reusable milestone and checkpoint dispatch methodology without shipping runtime scripts or private workflow engines?"
+    decider "Operator"
+    choice "Ship kits/ia-dispatch 0.5.0 (inventarch/ia-dispatch-kit, system ia-dispatch, steward ia-dispatch-steward, mandate ia-dispatch-stewardship) as a pure-.ia Apache-2.0 public base kit bundled into plugins/ia/config/kits/ia-dispatch and @inventarch/public-kits. It depends only on inventarch/language ^3.0.0 (locked at 3.2.0 and verified on 3.2.0 and 3.4.0 consumers), mints zero schemas, ships zero scripts or hook sidecars (runsCode: false), and offers exact non-wildcard keys work.dispatch (dispatch-plan), work.dispatch-run (dispatch-execute) and work.dispatch-verify (dispatch-verify), all marked whole in delivery.json and listed in bindings.json unbound so they resolve both in bound workspaces and outside a workspace."
+    rationale "Keeping checkpoint DAG planning, immutable attempt envelopes, budget ceilings, bounded context slicing, ephemeral workspace landing, reconcile-before-retry and read-only verification in one pure-.ia public base kit gives both standalone adopters and downstream work kits a single portable dispatch contract without leaking host-specific workflow engines, runtime scripts or cross-base dependencies."
