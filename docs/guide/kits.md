@@ -1,5 +1,8 @@
 # Kits
 
+[Compose a private agent with ia-agent](agent/ia-agent.md) · Preset commands, route precedence and implementation specifications for all nine kits.
+
+
 > [!TIP]
 > **In short**
 >

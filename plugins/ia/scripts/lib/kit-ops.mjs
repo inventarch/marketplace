@@ -2,6 +2,7 @@
 // add, bind, upgrade, repin, rebind and check. Each returns one JSON-ready
 // value; each write validates first and happens only with apply, so every
 // verb previews by default.
+import { byId } from './catalogue.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,6 +41,7 @@ export function listOp() {
     kits: listKits().map(k => {
       const { recommend, unbound } = kitBindings(k);
       return {
+        ...(byId(k.id) ? { name: byId(k.id).name } : {}),
         folder: k.folder, id: k.id, origin: k.origin, version: k.version ?? null,
         latest: k.latest ? { version: k.latest.version, archive: k.latest.archive, cli: k.latest.cli } : null,
         versions: k.releases.map(r => r.version), checks: Object.keys(kitChecks(k).checks).sort(),

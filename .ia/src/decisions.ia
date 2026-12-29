@@ -843,3 +843,19 @@
     rationale "Coordinating marketplace, kits, apps and kb on @inventarch/cli 3.13.0 unlocks ia kit check and keeps packed archives reproducible while preserving 3.2.0 and 3.4.0 consumer compatibility. Enforcing 0.x layering against an explicit 11-kit public-base allowlist closes kit-check.ts's license-only and 0.x non-blocking gaps immediately in CI ahead of CLI 3.14.0."
   relationships
     supersedes @decision public-cli-3-11-1
+
+@decision public-agent-catalogue
+  meaning
+    says "Adopt ia-agent as a distribution preset over nine independently versioned public kits. Use single-term catalogue names and retain published identifiers until a verified release migration."
+  work
+    title "Compose private agents from the public catalogue"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can private agents adopt public methods without losing existing workspace choices?"
+    decider "Operator"
+    choice "Select ia-method, ia-kb and ia-authoring by default. Offer ia-approval, ia-repo, ia-git, ia-product, ia-design and ia-slack separately. Preview effective providers before authorized application."
+    rationale "The composition keeps private grants and data with their owner while preserving existing kit releases, checks, system identities and task pins."
