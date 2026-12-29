@@ -7,6 +7,8 @@ export const digest = value => createHash('sha256').update(value).digest('hex');
 export const workWords = ['plan', 'milestone', 'task', 'decision'];
 export const isWork = row => workWords.includes(row.word);
 const maxBytes = 64 * 1024;
+// The oldest supported native door protocol; independent of the default bundled release.
+const minimumDoorVersion = '3.11.1';
 
 // Never follow a workspace link or open a device. Bound the read even if the file grows.
 export function readSmall(root, name) {
@@ -80,9 +82,9 @@ function projectVersion(project, bundled, source) {
     throw new SelectionError('Use one matching exact version for the IA CLI and MCP door.');
   }
   const [major, minor, patch] = version.split('.').map(Number);
-  const [family, min, floor] = bundled.split('.').map(Number);
+  const [family, min, floor] = minimumDoorVersion.split('.').map(Number);
   if (major !== family || minor < min || (minor === min && patch < floor)) {
-    throw new SelectionError(`Select a supported IA release from ${bundled} up to the next major version.`);
+    throw new SelectionError(`Select a supported IA release from ${minimumDoorVersion} up to the next major version.`);
   }
   return version;
 }
