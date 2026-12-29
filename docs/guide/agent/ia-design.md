@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-design-base/README.md)
 
-Published identity `inventarch/ia-design-base-kit` at `0.1.6`. Distribution `workspace-system/definition/distribution/ia-design-base-distribution`.
+Published identity `inventarch/ia-design-base-kit` at `0.3.0`. Distribution `workspace-system/definition/distribution/ia-design-base-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -20,9 +20,18 @@ Use the [design vocabulary](../../../kits/ia-design-base/assets/design-vocabular
 2. Match the pattern to a known yield and resolve its named slots, evidence and recipe. Validate required content against the proposed instance separately from record validation.
 3. Resolve use, adapt, compose or define against the target. Check props, variants, overrides and output safety. A recipe cannot define over an existing export. Check applicable seals before treating active patterns or recipes as accepted. Emit no code during preset selection.
 
+## Result contract
+
+Use [`@template design-result`](../../../kits/ia-design-base/.ia/src/systems/design-base-system/records/result.ia) for a draft at `results/design-{{name}}.md`. Supply the scalar fields `name, component, tokens, slots, recipe, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-design-base/.ia/src/systems/design-base-system/records/procedures.ia) for the exact phase sequence.
+
 ## Route selection
 
-This release contributes no recommended method binding. Selection reports its checks and effects.
+| Key | Capability | Profile |
+|---|---|---|
+| `delivery.design-base` | `design-base` | Workspace default |
+| `delivery.design-template` | `design-template` | Workspace default |
 
 ## Check interface
 

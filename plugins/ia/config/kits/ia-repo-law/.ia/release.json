@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "inventarch/ia-repo-law-kit",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "distribution": "workspace-system/definition/distribution/ia-repo-law-distribution",
   "engine": "^0.1.1",
   "language": [
@@ -12,9 +12,11 @@
       "id": "inventarch/language",
       "range": "^3.0.0",
       "systems": [
+        "agent-composition-system",
         "agent-system",
         "compliance-system",
         "governance-system",
+        "template-system",
         "work-system",
         "workspace-system"
       ]
@@ -22,7 +24,15 @@
   ],
   "assets": [
     {
+      "path": "bindings.json",
+      "role": "asset"
+    },
+    {
       "path": "checks.json",
+      "role": "asset"
+    },
+    {
+      "path": "delivery.json",
       "role": "asset"
     },
     {
@@ -39,11 +49,11 @@
     }
   ],
   "license": "Apache-2.0",
-  "description": "One operating law for every agent team in a repository: worktree lanes, a register in the IA home, commit and pull request hygiene, a teardown that loses nothing, one IA version, one projected AGENTS.md, and the Git hooks and CI workflow that enforce them.",
+  "description": "One operating law for every agent team in a repository: worktree lanes, a register in the IA home, commit and pull request hygiene, a teardown that loses nothing, one IA version, one projected AGENTS.md, and the Git hooks and CI workflow that enforce them. Inspect the shared Git operating rules and prepare a read-only readiness report.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "b68c8a2d514311f4b28d2a22b814f923968b0558",
+    "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b",
     "recipe": "ustar-v1",
-    "epoch": 1798487826
+    "epoch": 1798576724
   }
 }

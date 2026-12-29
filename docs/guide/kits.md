@@ -40,7 +40,7 @@ Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../
 | [`ia-product-base`](../../kits/ia-product-base/README.md) (`inventarch/ia-product-base-kit`) | Public base vocabulary | `product-base-system` (`@prd`) with its relationships and ratification rules, and the offline `check-prds` verifier |
 | [`ia-repo-law`](../../kits/ia-repo-law/README.md) (`inventarch/ia-repo-law-kit`) | Operating law | Nine laws for repositories several agent teams share, and the tool that sets them up: worktree lanes and teardown, Git hooks, the projected `AGENTS.md`, version checks and the CI workflow |
 
-The three lane defaults and `ia-repo` (`delivery.repo-structure`) offer binding keys. The other four base vocabulary kits offer none yet; they carry vocabulary and checks. `ia-repo-law` offers none and mints no words. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
+All nine kits offer a procedure and a native result template. The [preset guide](agent/ia-agent.md) lists the single-term names and links to the complete key tables. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
 
 ## Anatomy of a kit
 
@@ -82,8 +82,8 @@ Which public kits carry which sidecars today:
 | ia-kb | yes | yes | yes | | |
 | ia-authoring | yes | yes | yes | | |
 | ia-repo | yes | yes | yes | | |
-| ia-approval, ia-slack-base, ia-design-base, ia-product-base | yes | | | | |
-| ia-repo-law | yes | | | | yes |
+| ia-approval, ia-slack-base, ia-design-base, ia-product-base | yes | yes | yes | | |
+| ia-repo-law | yes | yes | yes | | yes |
 
 Every public kit depends only on the language base, `inventarch/language ^3.0.0`.
 

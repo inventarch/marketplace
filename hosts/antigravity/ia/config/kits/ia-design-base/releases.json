@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-design-base-kit",
-  "latest": "0.2.0",
+  "latest": "0.3.0",
   "releases": [
     {
       "version": "0.1.0",
@@ -105,6 +105,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "e96c6f6b815203100c046e67684c0795bb5a9ab9"
+      }
+    },
+    {
+      "version": "0.3.0",
+      "archive": "20188a20acbb0440827edf67b05a060ef0bbba192ee19464a7c555d584ee4f21",
+      "manifest": "6b59b9493ef33ae1b33f776f71275299b7b871f0be27221c25124d9193826bad",
+      "sources": "a25e6f384a09a4f6b60d0fb8de2fbfda786c5d4fea7c48729890c5070923987d",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.13.0",
+      "file": "releases/0.3.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b"
       }
     }
   ]

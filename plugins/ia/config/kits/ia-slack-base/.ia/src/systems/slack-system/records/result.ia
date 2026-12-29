@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template intake-result
+  meaning
+    says "A draft intake result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a intake handoff contain?"
+  template
+    filename "results/intake-{{name}}.md"
+    parameters [name, source, audience, request, owner, draft, missing]
+    lines ["# INTAKE review: {{name}}", "", "## Source", "{{source}}", "", "## Audience", "{{audience}}", "", "## Request", "{{request}}", "", "## Owner", "{{owner}}", "", "## Draft", "{{draft}}", "", "## Missing", "{{missing}}", ""]

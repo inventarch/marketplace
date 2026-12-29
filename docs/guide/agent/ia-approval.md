@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-approval/README.md)
 
-Published identity `inventarch/ia-approval-kit` at `0.1.5`. Distribution `workspace-system/definition/distribution/ia-approval-distribution`.
+Published identity `inventarch/ia-approval-kit` at `0.2.0`. Distribution `workspace-system/definition/distribution/ia-approval-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -20,9 +20,17 @@ Use the [approval vocabulary](../../../kits/ia-approval/assets/approval-vocabula
 2. Verify the canonical seal statement against the enrolled public key, the current record digest, covered dependencies, answered rules and corpus revision. Count distinct eligible accounts.
 3. Apply root safeguards for roster changes. Preserve the last approver and signal a required human merge for protected changes. Return an unsatisfied result on stale evidence, insufficient quorum or tampering. A successful verification never merges a change.
 
+## Result contract
+
+Use [`@template approval-result`](../../../kits/ia-approval/.ia/src/systems/approval-system/records/result.ia) for a draft at `results/approval-{{name}}.md`. Supply the scalar fields `name, subject, revision, rules, signers, quorum, missing, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-approval/.ia/src/systems/approval-system/records/procedures.ia) for the exact phase sequence.
+
 ## Route selection
 
-This release contributes no recommended method binding. Selection reports its checks and effects.
+| Key | Capability | Profile |
+|---|---|---|
+| `delivery.approval-seal` | `approval-seal` | Workspace default |
 
 ## Check interface
 

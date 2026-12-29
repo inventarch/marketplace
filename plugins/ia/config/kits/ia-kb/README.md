@@ -127,3 +127,7 @@ ia pack --descriptor .ia/release.json --force --root <copy> --json
 `plugins/ia/tests/kit-kb.test.mjs` runs the structural checks, the locator checker, the decision checker and the core's runner without a CLI (the decision checker reads a stand-in's records) and, with `IA_CORE_TEST_CLI=<path to @inventarch/cli dist/main.js>`, the restore and validate above, the unknown-evaluator refusal, `kb-check-validate` and `kb-check-decisions` through the runner, the refusal of a bound kit the lock does not install and the delivery of every recommended binding (adopted, at the workspace seat and a `@spec` seat), and a repack that must equal the recorded release. `plugins/ia/tests/kit-kb-ingestion.test.mjs` adopts the kit into a fresh workspace with the repository's pinned CLI and checks a task's own locator manifest through the runner. The recorded release's `sources` digest covers `.ia/`, the assets, `checks.json` and `delivery.json`, so any edit needs a repack, and a recorded release is never rewritten once published, so changed records need a new version in `.ia/release.json`.
 
 `source.commit` records the source baseline used for this version. The archive and sources digests pin the candidate bytes; they do not assert that the candidate is published.
+
+## Review result
+
+The native `@template kb-source-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

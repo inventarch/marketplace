@@ -27,3 +27,7 @@ No workspace may compose another system that mints `repository`, `layer`, `packa
 ## License
 
 Apache-2.0.
+
+## Review result
+
+The native `@template structure-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

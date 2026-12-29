@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-repo-kit",
-  "latest": "0.2.0",
+  "latest": "0.3.0",
   "releases": [
     {
       "version": "0.1.0",
@@ -66,6 +66,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "7f320b757e608148aabc502b6cf705e1e563bf15"
+      }
+    },
+    {
+      "version": "0.3.0",
+      "archive": "8da0545362857b7c40e5d4baef0ebee3405213e289dd991dbaf1543e62647466",
+      "manifest": "008b73d0fe87fb55072ad564637d30ad4ab08c0e40c209188591b937e375f405",
+      "sources": "0ad3722952066e0be498ec899b2b4675595d4bd2d464600abb1555cce2ac8ea3",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.13.0",
+      "file": "releases/0.3.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b"
       }
     }
   ]

@@ -48,8 +48,8 @@
   "description": "The public base approval kit (approval-system): the approver, approval-rule, docket and approval words with their schemas and authoring guides, intake piece recognition and seal rules, and the offline Ed25519 + RFC 8785 JCS check-seal verifier. Identify the required signers and verification gaps for a revision without signing or approving it.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "7f320b757e608148aabc502b6cf705e1e563bf15",
+    "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b",
     "recipe": "ustar-v1",
-    "epoch": 1798479422
+    "epoch": 1798576724
   }
 }

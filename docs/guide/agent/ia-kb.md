@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-kb/README.md)
 
-Published identity `inventarch/ia-kb-kit` at `0.10.1`. Distribution `workspace-system/definition/distribution/ia-kb-distribution`.
+Published identity `inventarch/ia-kb-kit` at `0.11.0`. Distribution `workspace-system/definition/distribution/ia-kb-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -21,6 +21,12 @@ Use a single substantive native identity per body. The work.source value is a lo
 3. For maintenance, enumerate broken task locators and decisions without bodies before proposing repairs. Rerun the applicable checks after authorized repairs. Do not copy private documents into the public kit.
 
 See [document binding](../../../kits/ia-kb/assets/kb-document-binding.md), [placement](../../../kits/ia-kb/assets/kb-placement.md) and [lifecycle](../../../kits/ia-kb/assets/kb-lifecycle.md).
+
+## Result contract
+
+Use [`@template kb-source-result`](../../../kits/ia-kb/.ia/src/systems/ia-kb/records/result.ia) for a draft at `results/source-{{name}}.md`. Supply the scalar fields `name, question, locator, revision, evidence, unavailable`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+This kit owns knowledge.place. With explicit owner confirmation, keep one canonical PRD in the product workspace and one KB discovery link. Otherwise retain the KB body. Stop on ambiguous ownership.
 
 ## Route selection
 

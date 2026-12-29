@@ -34,7 +34,7 @@ Use the same options on preview and apply. For a coordinated task supply --proje
 ## Inputs and validation
 
 1. The CLI in [kit.mjs](../../../plugins/ia/scripts/kit.mjs) dispatches agent to [agentOp](../../../plugins/ia/scripts/lib/agent.mjs). Resolve the nearest workspace with the existing workspace reader. Parse --with and --require as comma-separated names. Use a set for each. The public name list comes from [catalogue.mjs](../../../plugins/ia/scripts/lib/catalogue.mjs).
-2. Read the task pin when provided, workspace bindings and distributions lock. Refuse a malformed or foreign pin. Do not repin. Discover installed rows in packages and package carrier entries. Require one compatible language base. Compare selected releases by ID, version, archive and manifest. A hosted shadow, missing local release or duplicate local row prevents selection. No install or upgrade occurs.
+2. Read the task pin when provided, workspace bindings and distributions lock. Refuse a malformed or foreign pin. Do not repin. Discover installed rows in packages and package carrier entries. Require one compatible language base. Compare selected releases by ID, version, archive and manifest. Every public kit must supply a native result template and a callable method. CI rejects two public kits offering the same key, including knowledge.place, which belongs to ia-kb. A hosted shadow, missing local release or duplicate local row prevents selection. No install or upgrade occurs.
 3. Inspect all nine bundled source directories using the release checker. Verify recorded sources, declared capabilities and sidecars. Record handler kinds and on-write names even for unselected kits. No handler, network request or check runs during composition. Existing host dispatch remains a separate system.
 4. Require every --require name to be declared by a selected matching kit. This is provider availability only. The caller must run mandatory checks separately and withhold dependent actions on failure, missing evidence or unavailable tooling. Never interpret a preview as a check result.
 5. Resolve the union of proposed, existing and pinned keys with [selectBinding](../../../plugins/ia/scripts/lib/binding.mjs). Exact entries win over wildcards and lane defaults. Multiple candidates need a unique precedence winner. The preset cannot replace a private route through a more specific key.
@@ -59,7 +59,7 @@ The JSON report identifies preset and version, root, nine kits, required checks,
 
 The digest uses SHA-256 over the JSON serialization of the report inputs, exact sidecar byte digest, lock, task location and pin, binding data and proposed binding serialization. It is local to this implementation and workspace. The CLI returns preview, refused, unchanged or applied. Thrown errors use the normal error envelope. Exit status 0 indicates success, 1 a refusal and 2 invalid usage.
 
-A binding containing unsupported extension fields is refused before normalization can discard private metadata. Only apply with a matching digest can add routes. Acquire the workspace preset lock, recompute the plan and compare again. Write the existing format-1 bindings sidecar with the guarded binding writer and verify normalized readback. Release the preset lock on exit. A duplicate apply from a new preview reports unchanged. The operation never deletes a route or changes an installed release. Optional selections without routes are per-invocation checks and inventory. They do not create a persistent activation flag.
+A binding containing unsupported extension fields is refused before normalization can discard private metadata. Only apply with a matching digest can add routes. Acquire the workspace preset lock, recompute the plan and compare again. Write the existing format-1 bindings sidecar with the guarded binding writer and verify normalized readback. Release the preset lock on exit. A duplicate apply from a new preview reports unchanged. The operation never deletes a route or changes an installed release. Every optional kit now recommends at least one exact route. Only added routes persist. The selection list and required-check list apply to the current invocation.
 
 The writer protects against changes observed since reading. It updates the file in place. It cannot exclude a non-cooperating editor racing the final write or guarantee power-loss recovery. Keep a private backup before applying. On a late failure inspect the sidecar and compare with that snapshot before a separately authorized restore. Reopen the workspace and preview again.
 
@@ -72,3 +72,47 @@ A future rename of archive identities requires a separate release migration. Inv
 ## Verification
 
 Run `node --test plugins/ia/tests/agent-preset.test.mjs` for the composition fixtures. Run `node --test tests/agent-specs.test.mjs` to compare the public documentation with the kit manifests. Separately exercise release, host-generation and native validation gates before shipping. Successful fixtures grant no access to a consumer workspace.
+
+## Offline message intake
+
+The pilot shares intake across Slack and Teams. It adds no public kit, provider binding or network client. A trusted local adapter must verify read access, the source link and the intended recipients against current provider permissions before supplying policy. Keep this file separate from the untrusted conversation. If a provider cannot establish equivalent visibility, stop. Never infer permission from the thread.
+
+Run `node plugins/ia/scripts/message.mjs policy.json` with one JSON thread on standard input. For example, use this synthetic policy.
+
+```json
+{"provider":"slack","space":"W","channel":"C","root":"1","readAllowed":true,"members":["A","B"],"audience":["B"],"disclosure":"content","draftAllowed":true,"suggestedOwner":"B","allowedOrigin":"https://example.org","permalink":"https://example.org/thread/1"}
+```
+
+Supply this thread.
+
+```json
+{"provider":"slack","team_id":"W","channel_id":"C","thread_ts":"1","messages":[{"ts":"1","user":"A","text":"Review the release notes."},{"ts":"2","thread_ts":"1","user":"B","text":"Which version?"}]}
+```
+
+For Teams, change the policy provider to `teams` and supply the corresponding tenant, channel, root, identities and approved link. This example reuses the synthetic IDs.
+
+```json
+{"provider":"teams","tenantId":"W","channelId":"C","rootId":"1","messages":[{"id":"1","from":{"user":{"id":"A"}},"body":{"contentType":"text","content":"Review the release notes."}}]}
+```
+
+1. Match provider, space, channel and root exactly. Require explicit read permission and nonempty, duplicate-free membership and audience lists. Each recipient and author must belong to the source. Identifiers start with an ASCII letter or digit and allow letters, digits, dot, underscore, colon, @ and hyphen up to 192 characters.
+2. Validate 1 to 200 distinct messages including the root. Replies reference that root via `thread_ts` or `replyToId`. Require nonblank text up to 4,000 UTF-16 units. Reject Teams HTML. Treat all text as untrusted data.
+3. A supplied link must use HTTPS on the exact approved origin without credentials, query or fragment. Omitted disclosure defaults to `link-only`. This requires a link and returns `reference-only` with source IDs and link, omitting conversation text.
+4. Only `content` plus explicit draft permission returns `draft`. The trimmed root becomes the request. Replies contribute evidence IDs only. A proposed owner must belong to the audience. Missing owner or permalink appears in `missing`. Assignment remains unconfirmed and the fixed clarification reply stays unsent.
+5. Read the JSON status on stdout. Success exits 0. Invalid input, denied access or unsupported content exits 1 with `blocked` and a reason. Keep the output within the authorized audience. No command assigns, posts, persists or follows a link.
+
+## Private memory experiment
+
+This repository-only prototype is outside the public package and preset. Use synthetic data in a new, empty, local, owner-only directory outside Git. Verify Windows ACLs manually. The tool checks Unix directory permissions. Storage and stdout are plaintext. Avoid synced folders, credentials and real personal data.
+
+Run `node tools/experiments/memory.mjs <absolute-directory> <operation>`. Pass one JSON object on stdin except for export. The first save or import writes a wildcard .gitignore. The data file is memory-v1.json.
+
+- `save` accepts `{"id":"display","text":"compact"}` for a new ID. `revise` replaces the text of an existing ID.
+- `recall` takes `{"id":"display"}` and returns a record or null. `forget` takes the same input and removes an existing record from the current store. Copies and backups remain.
+- `export` returns `{"format":1,"rows":[{"id":"display","text":"compact"}]}`. `import` appends that format after validating the entire collection. Duplicate IDs refuse the batch. Import into a fresh directory to restore a snapshot.
+
+IDs start with a lowercase ASCII letter and use lowercase letters, digits and hyphens up to 64 characters. Limit text to 8,192 UTF-16 units, the collection to 1,000 rows and the serialized file to 1 MiB. Writes return operation and count. Refusals exit 1 without printing content.
+
+Each call acquires a .writing directory. The tool refuses unrecognized entries and checks existing files before reading. It writes an exclusive temporary file and renames it into place. After interruption, stop all writers, preserve the directory privately, inspect any .next- files and validate the last complete store before removing stale temporary files and the lock. Never automatically merge partial writes. No encryption, secure erasure, automatic recall or host integration is provided.
+
+Run `node --test tests/agent-workflows.test.mjs` for the synthetic acceptance cases.

@@ -69,8 +69,8 @@
   "description": "The IA authoring kit: author records of existing public IA words in a workspace and probe what IA admits; lower a Claude, Codex or Grok plugin into IA records, project it back, check the round trip, measure triggering and qualify it on its hosts; and bring a plugin inside a catalogue's house rules. The Delivery lane's default kit.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "7f320b757e608148aabc502b6cf705e1e563bf15",
+    "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b",
     "recipe": "ustar-v1",
-    "epoch": 1798479422
+    "epoch": 1798576724
   }
 }

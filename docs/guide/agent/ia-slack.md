@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-slack-base/README.md)
 
-Published identity `inventarch/ia-slack-base-kit` at `0.1.4`. Distribution `workspace-system/definition/distribution/ia-slack-base-distribution`.
+Published identity `inventarch/ia-slack-base-kit` at `0.2.0`. Distribution `workspace-system/definition/distribution/ia-slack-base-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -20,9 +20,19 @@ Use [Slack vocabulary](../../../kits/ia-slack-base/assets/slack-vocabulary.md). 
 2. Accept only an opaque reference in slack.secret. Default disclosure is link-only. Content disclosure or enabled answers require bounded allowlists. A wildcard is rejected. Validate message and character caps.
 3. Return the offending identity and field. SLACK_APPROVER_NOT_MEMBER calls for a roster correction. SLACK_SECRET_TOKEN calls for removal of the embedded credential without logging it. The checker cannot authenticate a workspace or prove live permissions.
 
+## Result contract
+
+Use [`@template intake-result`](../../../kits/ia-slack-base/.ia/src/systems/slack-system/records/result.ia) for a draft at `results/intake-{{name}}.md`. Supply the scalar fields `name, source, audience, request, owner, draft, missing`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-slack-base/.ia/src/systems/slack-system/records/procedures.ia) for the exact phase sequence.
+
+The [offline message experiment](ia-agent.md#offline-message-intake) handles two provider formats. This binding remains Slack-specific.
+
 ## Route selection
 
-This release contributes no recommended method binding. Selection reports its checks and effects.
+| Key | Capability | Profile |
+|---|---|---|
+| `delivery.slack-intake` | `slack-intake` | Workspace default |
 
 ## Check interface
 
@@ -36,3 +46,5 @@ The checker runner resolves placeholders from the approved context. Each array i
 ## Automatic entry points
 
 No handlers.json or onwrite.json entries.
+
+See [offline message intake](ia-agent.md#offline-message-intake) for the separate Slack and Teams adapter experiment. The Slack binding continues to use Slack evidence and checks.

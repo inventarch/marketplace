@@ -72,3 +72,7 @@ Outside an IA workspace, `resolve.mjs --kit inventarch/ia-authoring-kit --capabi
 ## Release
 
 The release is recorded in `releases.json`, format 2. The sources digest covers `.ia/`, the declared assets, `checks.json`, `delivery.json` and `bindings.json`.
+
+## Review result
+
+The native `@template change-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

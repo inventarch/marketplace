@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template approval-result
+  meaning
+    says "A draft approval result for local review. Rendering does not authorize a write or delivery."
+    answers "What should an approval handoff contain?"
+  template
+    filename "results/approval-{{name}}.md"
+    parameters [name, subject, revision, rules, signers, quorum, missing, checks]
+    lines ["# APPROVAL review: {{name}}", "", "## Subject", "{{subject}}", "", "## Revision", "{{revision}}", "", "## Rules", "{{rules}}", "", "## Signers", "{{signers}}", "", "## Quorum", "{{quorum}}", "", "## Missing", "{{missing}}", "", "## Checks", "{{checks}}", ""]

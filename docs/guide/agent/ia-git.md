@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-repo-law/README.md)
 
-Published identity `inventarch/ia-repo-law-kit` at `0.2.3`. Distribution `workspace-system/definition/distribution/ia-repo-law-distribution`.
+Published identity `inventarch/ia-repo-law-kit` at `0.3.0`. Distribution `workspace-system/definition/distribution/ia-repo-law-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -21,9 +21,17 @@ The public name maps to [the existing Git tool](../../../kits/ia-repo-law/README
 3. Finish shows holds on one lane. Sweep previews a set and requires the reviewed plan digest for application. Retain unmerged work and unconfirmed closures.
 4. Test local enforcement separately from required CI. Protected branch hooks, tracked lane checks and pull-request metadata checks cover different events. Never report that CI enforces a rule covered only by a local hook.
 
+## Result contract
+
+Use [`@template git-result`](../../../kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/result.ia) for a draft at `results/git-{{name}}.md`. Supply the scalar fields `name, branch, worktree, hooks, holds, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/procedures.ia) for the exact phase sequence.
+
 ## Route selection
 
-This release contributes no recommended method binding. Selection reports its checks and effects.
+| Key | Capability | Profile |
+|---|---|---|
+| `delivery.git-review` | `git-review` | Workspace default |
 
 ## Check interface
 

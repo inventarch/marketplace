@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-repo/README.md)
 
-Published identity `inventarch/ia-repo-kit` at `0.2.0`. Distribution `workspace-system/definition/distribution/ia-repo-distribution`.
+Published identity `inventarch/ia-repo-kit` at `0.3.0`. Distribution `workspace-system/definition/distribution/ia-repo-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -19,6 +19,12 @@ Use [repository vocabulary](../../../kits/ia-repo/assets/repo-vocabulary.md). La
 1. Resolve the repository identity, layer ranks, concrete paths and package memberships. Reject invalid references and area cycles.
 2. Check edges against rank, then check role purity. A contract can depend only on contracts. A core package can depend on core and contract. Other runtime packages cannot depend on a tool. A host cannot be a dependency. Same-rank composition dependencies violate isolation.
 3. A core-to-adapter dependency fails CORE_PURITY even if the adapter is in a lower layer. Changing rank alone cannot repair that finding. Compare source imports through the project's separate build policy.
+
+## Result contract
+
+Use [`@template structure-result`](../../../kits/ia-repo/.ia/src/systems/repo-system/records/result.ia) for a draft at `results/structure-{{name}}.md`. Supply the scalar fields `name, repository, layers, edges, violations, evidence`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-repo/.ia/src/systems/repo-system/records/procedures.ia) for the exact phase sequence.
 
 ## Route selection
 

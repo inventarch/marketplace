@@ -24,6 +24,13 @@ for (const { name, id } of catalogue) test(name + ' spec matches published inter
   assert.equal(kit.id, id);
   assert.ok(spec.includes('`' + id + '` at `' + kit.version + '`'));
   assert.ok(spec.includes(readDescriptor(kit.dir).distribution));
+  const templatePath = spec.match(/\((?:\.\.\/){3}(kits\/[^)]+\/records\/result\.ia)\)/)[1];
+  assert.ok(templatePath.startsWith('kits/' + id.split('/')[1].slice(0, -4) + '/'));
+  const template = read(templatePath);
+  for (const field of [/@template [\w-]+/, /filename "([^"]+)"/, /parameters \[([^\]]+)\]/]) {
+    const match = template.match(field);
+    assert.ok(spec.includes('`' + (match[1] ?? match[0]) + '`'));
+  }
   const routes = Object.entries(kitBindings(kit).recommend).map(([key, row]) =>
     '| `' + key + '` | `' + row.capability + '` | ' + (row.profile ?? 'Workspace default') + ' |');
   const checks = Object.entries(kitChecks(kit).checks).map(([key, row]) =>

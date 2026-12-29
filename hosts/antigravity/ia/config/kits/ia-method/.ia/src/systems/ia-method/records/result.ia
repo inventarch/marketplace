@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template plan-result
+  meaning
+    says "A draft plan result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a plan handoff contain?"
+  template
+    filename "results/plan-{{name}}.md"
+    parameters [name, goal, steps, evidence, pending]
+    lines ["# PLAN review: {{name}}", "", "## Goal", "{{goal}}", "", "## Steps", "{{steps}}", "", "## Evidence", "{{evidence}}", "", "## Pending", "{{pending}}", ""]

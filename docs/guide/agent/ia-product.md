@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-product-base/README.md)
 
-Published identity `inventarch/ia-product-base-kit` at `0.1.6`. Distribution `workspace-system/definition/distribution/ia-product-base-distribution`.
+Published identity `inventarch/ia-product-base-kit` at `0.2.0`. Distribution `workspace-system/definition/distribution/ia-product-base-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -20,9 +20,17 @@ Use [product vocabulary](../../../kits/ia-product-base/assets/product-vocabulary
 2. Ratified or active records need at least one admitted non-withdrawn spec or decision. Accept outgoing cite, ground or require and incoming cite or ground. A plan alone is insufficient.
 3. If an approval rule covers prd, require an eligible seal for ratified or active records. A misnamed approval cannot satisfy the rule. PRD_UNTRACED_COVERAGE and PRD_UNSEALED require different remedies. The per-requirement matrix is additional review evidence beyond the record-level link test.
 
+## Result contract
+
+Use [`@template prd-result`](../../../kits/ia-product-base/.ia/src/systems/product-base-system/records/result.ia) for a draft at `results/prd-{{name}}.md`. Supply the scalar fields `name, problem, goals, exclusions, requirements, trace, evidence, status`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+
+Read the [native procedure cells](../../../kits/ia-product-base/.ia/src/systems/product-base-system/records/procedures.ia) for the exact phase sequence.
+
 ## Route selection
 
-This release contributes no recommended method binding. Selection reports its checks and effects.
+| Key | Capability | Profile |
+|---|---|---|
+| `delivery.product-prd` | `product-prd` | Workspace default |
 
 ## Check interface
 

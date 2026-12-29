@@ -2,7 +2,7 @@
 
 [Agent preset](ia-agent.md) · [Source and release history](../../../kits/ia-authoring/README.md)
 
-Published identity `inventarch/ia-authoring-kit` at `0.1.9`. Distribution `workspace-system/definition/distribution/ia-authoring-distribution`.
+Published identity `inventarch/ia-authoring-kit` at `0.2.0`. Distribution `workspace-system/definition/distribution/ia-authoring-distribution`.
 
 ## Responsibilities and acceptance tests
 
@@ -21,6 +21,10 @@ The delivery entry delegates to three parts. Workspace authoring uses existing w
 3. If either comparison fails, return the target, inputs and difference to its author. Require separate approval to overwrite a conflicting target or publish a plugin.
 
 See [trigger configuration](../../../kits/ia-authoring/assets/trigger-config.md).
+
+## Result contract
+
+Use [`@template change-result`](../../../kits/ia-authoring/.ia/src/systems/ia-authoring/records/result.ia) for a draft at `results/change-{{name}}.md`. Supply the scalar fields `name, target, digest, diff, validation, next`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 ## Route selection
 
