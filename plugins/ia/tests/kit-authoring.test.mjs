@@ -285,7 +285,11 @@ test('every reference in a record resolves to a declared record or a public syst
   assert.deepEqual(unresolved, []);
   // Names a record cites in its text, such as authoring-scope, are kit records too.
   const cited = new Set();
-  for (const record of records) for (const m of record.body.join('\n').matchAll(/(?<![a-z0-9-])((?:authoring|host|catalogue)-[a-z0-9-]*[a-z0-9])(?![a-z0-9-])/g)) cited.add(m[1]);
+  for (const record of records) {
+    // "host-enforced" describes isolation here. Keep checking it as a name elsewhere.
+    const prose = record.body.join('\n').replace(/(?<![a-z0-9-])host-enforced isolation(?![a-z0-9-])/g, 'isolation');
+    for (const m of prose.matchAll(/(?<![a-z0-9-])((?:authoring|host|catalogue)-[a-z0-9-]*[a-z0-9])(?![a-z0-9-])/g)) cited.add(m[1]);
+  }
   const names = new Set(records.map(r => r.name));
   // Public words, ids and file names that are not records of the kit.
   const known = /^(?:authoring-(?:ia-rules|ia-model)|authoring-system|authoring-guide|host-trigger|host-feature|host-plugin|host-gate|authoring-worker-v1|authoring-probe-answers-v1)$/;
