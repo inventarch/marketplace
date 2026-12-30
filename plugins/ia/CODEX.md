@@ -27,3 +27,19 @@ The checker restriction is not a host feature either: `scripts/check.mjs` runs o
 For project orientation, dependencies, an in-chat workbench or advice on what to capture, call the local `ia_open_explorer` first. Use the active thread, with no root argument. In preview, follow the returned read-only `knowledge.structure` packet. Cite relative paths, lines and revision. Ask about an unknown objective. Do not initialize, bind, upload, grant access or publish. In an admitted workspace resolve the bound lane and honor its task pin. A repair or selection response stops discovery.
 
 Codex starts the single `ia` server from `.codex-mcp.json` with the thread directory. The launcher locates this exact plugin version inside the Codex cache. The workbench checks project trust and serves its own bundled UI. Native reads can require npm access for `@inventarch/mcp-door` at the workspace's exact CLI version or the IA language source release. The default for an unpinned installation is `@inventarch/mcp-door@3.13.0`. Reopen the card after changing a pin. Project configuration is optional. Use the local opener for local sources, and the authenticated Apps opener only for a selected hosted Position. Never send local evidence to an account as part of discovery.
+
+## The Personal Lobby and its guard
+
+When an operator has set up a Personal Lobby, a conversation can start in one attached repository and work in another:
+
+1. Call `ia_open_explorer` with the objective. If it names several repositories, add `destination` with one repository's label. A path is refused. A repository named after a phrase such as "using" or "based on" counts as a source.
+2. Call `ia_session` without arguments. It returns the destination's own workspace and root. Check both before work. Browsing another card changes neither.
+3. Resolve the method there. After a new objective, repeat both calls. Earlier scope tokens no longer work.
+
+A destination without IA is preview only and gets no session. Nothing here initializes a workspace, installs a kit, binds a method or changes an assignment.
+
+If a step is refused, read its `IA-LOBBY-` code and `Next` sentence, or call `ia_lobby_diagnose`. It reads only, takes no arguments and works without a session. It reports the installed and running releases, the guard, the selection, the session, bindings and mandates.
+
+If this conversation cannot do the work, call `ia_lobby_handoff` with `action: "prepare"`, the destination's `projectId` from `list_projects` and a packet. Pass the returned prompt and target to `create_thread` unchanged, then call it with `action: "verify"`. Report success only when it returns `verified: true`. If the outcome is uncertain, verify again before retrying. Never put credentials, tokens, reviewer instructions or restricted evidence in a packet: the check recognizes common credential shapes only. The new conversation establishes its own session and authority.
+
+The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Run it again after every plugin update, then restart Codex, because a running server keeps the code it loaded.

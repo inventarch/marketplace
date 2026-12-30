@@ -1,0 +1,106 @@
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
+import { homedir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { automaticSelection, projectTrust } from './workbench-server.mjs';
+import { bootstrapOperation } from './lib/codex-bootstrap.mjs';
+import { claimCreate } from './lib/codex-handoff.mjs';
+import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
+import { recoveryRead } from './lib/codex-recovery.mjs';
+import { refusal } from './lib/codex-policy.mjs';
+import { inspect } from './lib/codex-enrollment.mjs';
+import { CODES, codeOf, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
+
+const output=fields=>({hookSpecificOutput:{hookEventName:'PreToolUse',...fields}});
+const words={
+  'IA-LOBBY-SESSION-REQUIRED':'The selected workspace has no session in this conversation.',
+  'IA-LOBBY-SESSION-STALE':'The session belongs to an earlier selection or workspace revision.',
+  'IA-LOBBY-SESSION-EXPIRED':'The session has expired.',
+  'IA-LOBBY-SERVER-STALE':'The IA server and the installed plugin are different builds.',
+};
+// The refusal is also the diagnostic of last resort. It works with a missing
+// server, a stale server and no session, and it needs no exempt command.
+export function deny(reason,facts={}){
+  const code=codeOf(reason)??'IA-LOBBY-INSTALLATION';
+  const detail={code,...facts,guard:{version:LOADED.version,build:LOADED.build.slice(0,12)},next:CODES[code]};
+  return output({permissionDecision:'deny',permissionDecisionReason:reason+'\n'+JSON.stringify(detail)});
+}
+
+export async function guard(event,home){
+  if(event.hook_event_name!=='PreToolUse'||!isAbsolute(event.cwd))return deny(say('IA-LOBBY-INSTALLATION','IA could not determine the tool context.'));
+  if(process.env.IA_WORKBENCH_DISABLED==='1')return;
+  const cwd=realpathSync.native(event.cwd);
+  const trusted=projectTrust(home,cwd);
+  const operation=bootstrapOperation(event.tool_name,event.tool_input??{});
+  if(operation?.lobby){
+    if(!operation.invalid)return;
+    return deny(operation.invalid==='root'?say('IA-LOBBY-ROOT-OVERRIDE','A root override is not accepted.'):
+      say('IA-LOBBY-ARGUMENTS',operation.op+' received an unsupported argument.'),{operation:operation.op});
+  }
+
+  let route;
+  try{route=lookup(home,event.session_id)}
+  catch(error){
+    const code=error instanceof LobbyError?error.code:'IA-LOBBY-ROUTE-STALE';
+    return deny(say(code,error instanceof LobbyError?error.message:'The routing record cannot be verified.'),{state:'BLOCKED'});
+  }
+  if(!trusted&&!route)return;
+  const facts={state:route?.target?'VERIFYING':route?'BLOCKED':'UNRESOLVED',destination:route?.name};
+  const refuse=(reason,more)=>deny(reason,{...facts,...more});
+  const pending=!!route&&!route.target;
+  if(pending&&route.recovery)route={...route,target:route.recovery};
+  if(route&&cwd!==route.origin&&cwd!==route.target)return refuse(say('IA-LOBBY-DIRECTORY-MISMATCH','The tool directory differs from the active route.'));
+
+  // The language and other plain trusted folders keep their usual behavior.
+  let selected;
+  try{selected=route?.target?verifyRoute(home,route,dir=>projectTrust(home,dir)):automaticSelection(cwd,()=>trusted)}
+  catch(error){
+    if(!(error instanceof LobbyError))return refuse(say('IA-LOBBY-INSTALLATION','The local IA installation needs repair.'));
+    return refuse(say(error.code,error.message),{state:'BLOCKED'});
+  }
+  if(!route&&!selected)return;
+  if(operation?.op==='handoff.discover')
+    return operation.invalid?refuse(say('IA-LOBBY-ARGUMENTS','list_projects takes no arguments.')):undefined;
+  if(!route?.target||pending&&operation){
+    const code=route?.code??'IA-LOBBY-DESTINATION-UNRESOLVED';
+    if(route)return refuse(say(code,unresolved(route)));
+  }
+
+  const peer=route&&realpathSync.native(route.origin)!==selected.root&&projectTrust(home,route.origin)!==selected.root;
+  if(route&&trusted!==selected.root&&!peer)return refuse(say('IA-LOBBY-DIRECTORY-MISMATCH','The tool directory differs from the active workspace.'));
+  // The packet carries no authority, so it needs a verified destination and no session.
+  if(operation?.op==='handoff.create'&&peer){
+    try{claimCreate(home,event.session_id,route,event.tool_input)}
+    catch(error){return refuse(error instanceof LobbyError?say(error.code,error.message):say('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.'))}
+    return output({additionalContext:'IA handoff request matches the prepared packet for '+route.name+'. After it returns, call ia_lobby_handoff with action verify before reporting success. No authority was transferred.'});
+  }
+  const evidence=pending?{code:route.code??'IA-LOBBY-DESTINATION-UNADMITTED'}:inspect(home,event.session_id,selected);
+  const record=evidence.record;
+  const diagnostic=recoveryRead(event,selected,record);
+  if(!record&&!diagnostic){
+    return refuse(say(evidence.code,pending?unresolved(route):words[evidence.code]));
+  }
+  if(record)facts.state=record.method?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
+  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer});
+  if(reason)return refuse(reason);
+  if(existsSync(join(selected.root,'.ia','governance.json'))){
+    const {answer}=await import('./handlers.mjs');
+    const result=await answer('pre',JSON.stringify({...event,cwd:peer?selected.root:cwd}));
+    if(result?.hookSpecificOutput?.permissionDecision==='deny')return result;
+    if(result?.hookSpecificOutput?.additionalContext)return result;
+  }
+  return output({additionalContext:diagnostic?
+    'IA read-only recovery. Only this repository-scoped GitHub PR read was verified. No execution or write permission.':
+    'IA workspace and session verified. Preserve the current mandate and task scope.'});
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  const finish=value=>{if(value)process.stdout.write(JSON.stringify(value)+'\n',()=>process.exit(0));else process.exit(0)};
+  const failed=()=>finish(deny(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.')));
+  const timer=setTimeout(failed,27000);
+  try{
+    const result=await guard(JSON.parse(readFileSync(0,'utf8')),process.env.CODEX_HOME||join(homedir(),'.codex'));
+    clearTimeout(timer);
+    finish(result);
+  }catch{clearTimeout(timer);failed()}
+}

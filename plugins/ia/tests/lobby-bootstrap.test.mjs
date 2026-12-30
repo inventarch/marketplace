@@ -1,0 +1,306 @@
+// The numbered requirements of the lobby bootstrap, run through the real
+// server and guard. Only the door and the repositories are synthetic.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {cpSync,mkdirSync,readdirSync,readFileSync,symlinkSync,writeFileSync,appendFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {lobbyFixture} from './helpers/lobby.mjs';
+import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
+import {digest} from '../scripts/lib/workbench-source.mjs';
+import {resolveIntent} from '../scripts/lib/personal-lobby.mjs';
+import {bootstrapOperation} from '../scripts/lib/codex-bootstrap.mjs';
+import {checkPacket} from '../scripts/lib/codex-handoff.mjs';
+import {apply,plan} from '../scripts/lobby-repair.mjs';
+
+async function enter(server,objective,thread,extra){
+  const opened=await server.call('ia_open_explorer',{objective,...extra},thread);
+  return {opened,session:await server.call('ia_session',{},thread)};
+}
+const scope=async(server,thread)=>(await server.call('ia_scope',{},thread)).body.result.token;
+
+for(const [letter,name,objective] of [['A','Office','Change the floor builder'],['B','Marketplace','Package the plugin']]){
+  test(letter+'. launch Apps, select '+name+', establish its own session',async t=>{
+    const {connect,repos}=lobbyFixture(t),server=connect('Apps');
+    const {opened,session}=await enter(server,objective);
+    assert.match(opened.body.message,new RegExp('Routed to '+name));
+    assert.equal(session.body.root,repos[name]);
+    assert.equal(session.body.workspace,'workspace-system/definition/workspace/'+name.toLowerCase());
+    assert.equal((await server.call('ia_catalogue',{lane:'delivery'})).body.workspace,session.body.workspace);
+  });
+}
+
+test('C, D, I. an authorized Knowledge read, then Office again with fresh tokens that never cross',async t=>{
+  const {connect,repos}=lobbyFixture(t),server=connect('Office');
+  const {session}=await enter(server,'Read the platform kb');
+  assert.equal(session.body.root,repos.Knowledge);
+  const kb=await scope(server);
+  const read=await server.call('ia_get',{within:kb});
+  assert.equal(read.body.result.root,repos.Knowledge);
+  const back=await enter(server,'Continue the floor builder');
+  assert.equal(back.session.body.root,repos.Office);
+  const office=await scope(server);
+  assert.notEqual(office,kb);
+  assert.equal((await server.call('ia_scope',{within:kb})).isError,true);
+  // The same destination again is a new selection with a new door.
+  await enter(server,'Read the platform kb');
+  assert.equal((await server.call('ia_scope',{within:kb})).isError,true);
+});
+
+test('E, K. browsing changes neither execution nor accepted work',async t=>{
+  const {connect,repos,home}=lobbyFixture(t),server=connect('Apps');
+  const {opened}=await enter(server,'Change the floor builder');
+  const token=await scope(server);
+  const route=join(home,'ia-guard','routes',digest('one')+'.json'),before=readFileSync(route,'utf8');
+  for(const card of opened.body.workspaces.filter(w=>/Knowledge|Apps/.test(w.title))){
+    const seen=await server.call('ia_explorer_overview',{workspaceId:card.workspaceId});
+    assert.ok(!seen.isError,card.title);
+  }
+  assert.equal(readFileSync(route,'utf8'),before);
+  assert.ok(!(await server.call('ia_scope',{within:token})).isError);
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.equal(report.execution.root,repos.Office);
+});
+
+test('F, G, H. ambiguous, untrusted and preview destinations refuse with their own reason',async t=>{
+  const {connect,ask}=lobbyFixture(t),server=connect('Apps');
+  for(const [objective,code] of [['Connect the plugin to the floor builder','IA-LOBBY-DESTINATION-AMBIGUOUS'],
+    ['Fix the remote','IA-LOBBY-DESTINATION-UNAVAILABLE'],['Write the drafts','IA-LOBBY-DESTINATION-PREVIEW'],
+    ['Do something','IA-LOBBY-DESTINATION-UNRESOLVED']]){
+    const {session}=await enter(server,objective,code);
+    assert.equal(session.refused,code);
+    const shell=await ask('exec_command',{command:'dir'},code);
+    assert.equal(shell.code,code);
+    assert.equal(shell.detail.next.length>0,true);
+  }
+  const named=await enter(server,'Connect the plugin to the floor builder','named',{destination:'Office'});
+  assert.equal(named.session.isError,undefined);
+  assert.equal((await enter(server,'Anything','false',{destination:'Elsewhere'})).session.refused,'IA-LOBBY-DESTINATION-UNKNOWN');
+  assert.equal((await enter(server,'Package the plugin','contradiction',{destination:'Office'})).session.refused,'IA-LOBBY-DESTINATION-AMBIGUOUS');
+});
+
+test('J. expired, changed, copied and replayed sessions authorize nothing',async t=>{
+  const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Read the platform kb');
+  const dir=join(home,'ia-guard','sessions'),routes=join(home,'ia-guard','routes');
+  const record=()=>readdirSync(dir).map(f=>join(dir,f)).find(f=>JSON.parse(readFileSync(f,'utf8')).admitted);
+  const file=record(),saved=readFileSync(file,'utf8');
+  const probe=async(thread='one')=>(await ask('mcp__ia__ia_get',{},thread)).code;
+  assert.equal(await probe(),'');
+  writeFileSync(file,JSON.stringify({...JSON.parse(saved),at:Date.now()-9*3600000}));
+  assert.equal(await probe(),'IA-LOBBY-SESSION-EXPIRED');
+  writeFileSync(file,saved);
+  // Copy both records to another conversation's names.
+  writeFileSync(join(routes,digest('thief')+'.json'),readFileSync(join(routes,digest('one')+'.json')));
+  writeFileSync(join(dir,digest(JSON.stringify([repos.Knowledge,'thief']))+'.json'),saved);
+  assert.equal(await probe('thief'),'IA-LOBBY-ROUTE-STALE');
+  await server.call('ia_open_explorer',{objective:'Read the platform kb'});
+  writeFileSync(file,saved);
+  assert.equal(await probe(),'IA-LOBBY-SESSION-STALE');
+  await server.call('ia_session');
+  assert.equal(await probe(),'');
+  writeFileSync(join(repos.Knowledge,'.ia','src','new.ia'),'');
+  assert.equal(await probe(),'IA-LOBBY-SESSION-STALE');
+});
+
+test('L. two conversations on one server keep separate destinations, doors and tokens',async t=>{
+  const {connect,repos}=lobbyFixture(t),server=connect('Apps');
+  const [a,b]=await Promise.all([enter(server,'Change the floor builder','a'),enter(server,'Read the platform kb','b')]);
+  assert.equal(a.session.body.root,repos.Office);
+  assert.equal(b.session.body.root,repos.Knowledge);
+  const [x,y]=await Promise.all([scope(server,'a'),scope(server,'b')]);
+  assert.ok(x.includes('office')&&y.includes('knowledge'));
+  await enter(server,'Package the plugin','b');
+  assert.ok(!(await server.call('ia_scope',{within:x},'a')).isError);
+});
+
+test('M. an unbound method is reported as the missing binding',async t=>{
+  const {connect,ask}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const read=await ask('mcp__ia__ia_get');
+  assert.equal(read.code,'IA-LOBBY-BINDING-MISSING');
+  assert.match(read.reason,/knowledge\.structure/);
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.equal(report.bindings['delivery.change'],'answered');
+  assert.equal(report.bindings['knowledge.find'],'missing');
+});
+
+test('N, O. diagnosis works with nothing selected while every other operation stays blocked',async t=>{
+  const {connect,ask,home}=lobbyFixture(t),server=connect('Apps');
+  const before=readdirSync(join(home,'ia-guard')).sort();
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.equal(report.state,'UNRESOLVED');
+  assert.equal(report.problems[0].code,'IA-LOBBY-DESTINATION-UNRESOLVED');
+  assert.ok(report.problems.every(p=>p.next));
+  assert.deepEqual(readdirSync(join(home,'ia-guard')).sort(),before);
+  const denied=[['exec_command',{command:'node lobby-repair.mjs --apply'}],['shell',{command:['cat','x']}],['apply_patch',{command:'*** Begin Patch\n*** End Patch'}],
+    ['Write',{}],['mcp__other__query',{}],['mcp__codex_app__create_thread',{prompt:'x',target:{}}],['mcp__codex_app__send_message_to_thread',{}],['mcp__codex_app__list_projects',{all:true}],
+    ['mcp__ia__ia_lobby_diagnose',{root:'x'}],['mcp__ia__ia_open_explorer',{objective:'office',path:'x'}],['mcp__ia__ia_get',{}],['mcp__ia__toString',{}]];
+  for(const stage of ['nothing','selected']){
+    if(stage==='selected')await server.call('ia_open_explorer',{objective:'Change the floor builder'});
+    for(const [tool,input] of denied)assert.equal((await ask(tool,input)).denied,true,stage+' '+tool);
+    for(const tool of ['mcp__codex_app__list_projects','mcp__ia__ia_lobby_diagnose','mcp__ia__ia_open_explorer','mcp__ia__ia_session','request_user_input'])
+      assert.equal((await ask(tool)).denied,false,stage+' '+tool);
+  }
+  assert.equal(bootstrapOperation('constructor'),undefined);
+});
+
+test('a destination whose locked release was not restored says so and quotes no project text',async t=>{
+  const {connect,ask,repos}=lobbyFixture(t),server=connect('Apps');
+  writeFileSync(join(repos.Office,'.ia','drift'),'');
+  const {opened,session}=await enter(server,'Change the floor builder');
+  assert.equal(session.refused,'IA-LOBBY-WORKSPACE-RESTORE');
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-WORKSPACE-RESTORE');
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.equal(report.problems[0].code,'IA-LOBBY-WORKSPACE-RESTORE');
+  assert.ok(!JSON.stringify([opened,report]).includes('SECRET'));
+});
+
+test('an unverified registry or selection is reported and never replaced by the launch workspace',async t=>{
+  const {connect,home}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const route=join(home,'ia-guard','routes',digest('one')+'.json');
+  writeFileSync(route,'{');
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.equal(report.state,'BLOCKED');
+  assert.deepEqual([report.bindings,report.execution,report.door],[null,null,null]);
+  const pointer=join(home,'ia-guard','lobby.json');
+  writeFileSync(pointer,JSON.stringify({...JSON.parse(readFileSync(pointer,'utf8')),digest:'x'}));
+  assert.ok((await server.call('ia_lobby_diagnose')).body.problems.some(p=>p.code==='IA-LOBBY-REGISTRY'));
+});
+
+const packet={objective:'Integrate the workflow',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
+function rollout(home,id,cwd,prompt){
+  const d=new Date(),dir=join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'));
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,'rollout-x-'+id+'.jsonl'),[{type:'session_meta',payload:{id,cwd}},{type:'event_msg',payload:{type:'user_message',message:prompt}}].map(r=>JSON.stringify(r)).join('\n')+'\n');
+}
+test('P. a prepared handoff reaches only its destination and is verified from the created thread',async t=>{
+  const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
+  const create='mcp__codex_app__create_thread';
+  assert.equal((await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).isError,true);
+  const {session}=await enter(server,'Change the floor builder');
+  const made=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
+  assert.match(made.create.prompt,/not authority/);
+  // Built here so that no credential shape is committed.
+  for(const secret of ['Bearer '+'a1'.repeat(14),['-----BEGIN','PRIVATE','KEY-----'].join(' '),session.body.sessionId,await scope(server)])
+    assert.equal((await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet:{...packet,context:[secret]}})).refused,'IA-LOBBY-HANDOFF-RESTRICTED');
+  for(const changed of [{...made.create,prompt:made.create.prompt+' more'},{...made.create,target:{...made.create.target,projectId:'p2'}},{...made.create,model:'other'}])
+    assert.equal((await ask(create,changed)).code,'IA-LOBBY-HANDOFF-MISMATCH');
+  assert.equal((await ask(create,made.create)).denied,false);
+  // The outcome is unknown until verified, so a second request is refused.
+  assert.equal((await ask(create,made.create)).code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  assert.equal((await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  assert.equal((await server.call('ia_lobby_handoff',{action:'verify'})).body.verified,false);
+  const id=randomUUID();
+  rollout(home,id,repos.Knowledge,made.create.prompt);
+  const wrong=(await server.call('ia_lobby_handoff',{action:'verify',threadId:id})).body;
+  assert.deepEqual([wrong.verified,wrong.code],[false,'IA-LOBBY-HANDOFF-MISMATCH']);
+  const again=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
+  assert.equal((await ask(create,again.create)).denied,false);
+  const good=randomUUID();
+  rollout(home,good,repos.Office,again.create.prompt);
+  const done=(await server.call('ia_lobby_handoff',{action:'verify'})).body;
+  assert.deepEqual([done.verified,done.threadId,done.root],[true,good,repos.Office]);
+  assert.ok(!readFileSync(join(home,'ia-guard','handoffs',digest('one')+'.json'),'utf8').includes('Integrate'));
+});
+test('P. packet text cannot add headings, unknown fields or credentials',()=>{
+  assert.throws(()=>checkPacket({...packet,token:'x'}),/unsupported/);
+  assert.throws(()=>checkPacket({...packet,acceptance:[]}),/acceptance/);
+  assert.throws(()=>checkPacket({...packet,context:[['api','key'].join('_')+' = '+'a1'.repeat(6)]}),/credential/);
+  checkPacket({...packet,constraints:['Rotate the API key before release']});
+});
+
+test('Q. a server that loaded another build is named, by the guard and by the server',async t=>{
+  const {connect,ask}=lobbyFixture(t);
+  const copy=join(sandbox(t),'ia');
+  for(const part of ['scripts','config/workbench','.codex-plugin'])cpSync(join(PLUGIN,part),join(copy,part),{recursive:true});
+  const server=connect('Apps',join(copy,'scripts'));
+  await server.ready;
+  appendFileSync(join(copy,'scripts','lib','codex-route.mjs'),'\n// changed under the server\n');
+  const old=connect('Apps',join(copy,'scripts'));
+  await old.call('ia_open_explorer',{objective:'Change the floor builder'});
+  const shell=await ask('exec_command');
+  assert.equal(shell.code,'IA-LOBBY-SERVER-STALE');
+  assert.match(shell.detail.next,/restart Codex/);
+  const report=(await server.call('ia_lobby_diagnose')).body;
+  assert.ok(report.problems.some(p=>p.code==='IA-LOBBY-SERVER-RESTART'));
+});
+
+test('R. forged routes, path aliases and root overrides do not bypass the guard',async t=>{
+  const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
+  const route=join(home,'ia-guard','routes',digest('one')+'.json');
+  await enter(server,'Change the floor builder');
+  assert.equal((await ask('mcp__ia__ia_session',{root:repos.Knowledge})).code,'IA-LOBBY-ROOT-OVERRIDE');
+  assert.equal((await ask('mcp__ia__ia_get',{root:repos.Office})).code,'IA-LOBBY-ROOT-OVERRIDE');
+  const direct=await server.send('tools/call',{name:'ia_session',arguments:{root:repos.Knowledge},_meta:{threadId:'one'}});
+  assert.equal(direct.result.structuredContent.error.code,'IA-LOBBY-ROOT-OVERRIDE');
+  const saved=JSON.parse(readFileSync(route,'utf8'));
+  for(const [change,code] of [[{target:repos.Remote},'IA-LOBBY-DESTINATION-UNAVAILABLE'],[{target:repos.Knowledge},'IA-LOBBY-SESSION-REQUIRED'],
+    [{target:join(repos.Office,'..')},'IA-LOBBY-DESTINATION-UNAVAILABLE'],[{version:'x'},'IA-LOBBY-ROUTE-STALE'],[{origin:repos.Knowledge},'IA-LOBBY-DIRECTORY-MISMATCH'],[{nonce:'x'},'IA-LOBBY-SESSION-STALE']]){
+    writeFileSync(route,JSON.stringify({...saved,...change}));
+    assert.equal((await ask('mcp__ia__ia_get')).code,code,JSON.stringify(change));
+  }
+  writeFileSync(route,JSON.stringify(saved));
+  const alias=join(sandbox(t),'alias');
+  symlinkSync(repos.Knowledge,alias,'junction');
+  assert.equal((await ask('mcp__ia__ia_get',{},'one','Apps',alias)).denied,true);
+});
+
+test('S. a restarted host resumes the selection with a new session and no old token',async t=>{
+  const {connect,repos,ask}=lobbyFixture(t);
+  const first=connect('Apps');
+  const {session}=await enter(first,'Read the platform kb');
+  const token=await scope(first);
+  await first.stop();
+  const second=connect('Apps');
+  assert.equal((await second.call('ia_scope',{within:token})).isError,true);
+  const resumed=await second.call('ia_session');
+  assert.equal(resumed.body.root,repos.Knowledge);
+  assert.notEqual(resumed.body.sessionId,session.body.sessionId);
+  assert.equal((await second.call('ia_scope',{within:token})).isError,true);
+  assert.equal((await ask('mcp__ia__ia_get')).denied,false);
+});
+
+test('T. work in the launch repository needs no handoff',async t=>{
+  const {connect,repos,ask}=lobbyFixture(t),server=connect('Knowledge');
+  const {session}=await enter(server,'Update the specs');
+  assert.equal(session.body.root,repos.Knowledge);
+  assert.equal((await ask('exec_command',{command:'dir'},'one','Knowledge')).denied,false);
+  assert.equal((await ask('exec_command',{command:'dir'},'other','Knowledge')).code,'IA-LOBBY-SESSION-REQUIRED');
+});
+
+test('a consulted source is not a destination, and an uncertain phrase stays ambiguous',()=>{
+  const project={members:[{name:'Office',terms:['office app']},{name:'Knowledge',terms:['kb','platform kb']},{name:'Marketplace',terms:['plugin']}]};
+  const read=(text,to)=>{const {targets,sources,code}=resolveIntent(project,text,to);return code??targets.join()+'<'+sources.join()};
+  assert.equal(read('Integrate the sample artist workflow into the native Office using the latest platform KB guidance.'),'Office<Knowledge');
+  assert.equal(read('Update the plugin based on the kb'),'Marketplace<Knowledge');
+  for(const text of ['Update the plugin using kb guidance and update Office','Change the kb and the plugin','Move a rule from the kb to Office','Update the plugin using a note to change Office'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  assert.equal(read('Summarize using the kb'),'Knowledge<');
+  assert.equal(read('Move a rule from the kb to Office','office'),'Office<Knowledge');
+});
+
+test('repair previews first, changes only the registered guard and refuses unpublished bytes',t=>{
+  const home=sandbox(t);
+  const {version}=JSON.parse(readFileSync(join(PLUGIN,'.codex-plugin','plugin.json'),'utf8'));
+  const cache=join(home,'plugins','cache','inventarch','ia',version),snapshot=join(home,'.tmp','marketplaces','inventarch','plugins','ia');
+  for(const dir of [cache,snapshot])for(const part of ['scripts','config/workbench','.codex-plugin'])cpSync(join(PLUGIN,part),join(dir,part),{recursive:true});
+  const file=join(home,'hooks.json');
+  const text=JSON.stringify({hooks:{PreToolUse:[{hooks:[{type:'command',command:'keep me'},{type:'command',command:'node '+join(home,'plugins','cache','inventarch','ia','0.0.1','scripts','codex-pre-tool.mjs')}]}]}});
+  writeFileSync(file,text);
+  assert.ok(plan(home).steps.some(s=>s.apply==='guard'));
+  assert.equal(readFileSync(file,'utf8'),text);
+  appendFileSync(join(cache,'scripts','door.mjs'),'// local edit\n');
+  assert.equal(apply(home).applied,false);
+  assert.equal(readFileSync(file,'utf8'),text);
+  cpSync(join(snapshot,'scripts'),join(cache,'scripts'),{recursive:true});
+  const done=apply(home);
+  assert.equal(done.applied,true);
+  assert.equal(readFileSync(done.backup,'utf8'),text);
+  const [keep,guard]=JSON.parse(readFileSync(file,'utf8')).hooks.PreToolUse[0].hooks;
+  assert.equal(keep.command,'keep me');
+  assert.ok(guard.command.includes(version));
+  assert.equal(plan(home).steps.length,0);
+  assert.throws(()=>{writeFileSync(file,'{');plan(home)});
+});

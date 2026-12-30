@@ -1,0 +1,234 @@
+import {doorRefusal} from './lobby-contract.mjs';
+import {lstatSync,readFileSync,realpathSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {isAbsolute,join,relative,resolve,sep} from 'node:path';
+import {homedir} from 'node:os';
+import {boundary,digest} from './workbench-source.mjs';
+import {createWorkbench} from './workbench.mjs';
+
+const exact=path=>isAbsolute(path)&&realpathSync.native(path)===resolve(path);
+function bytes(file){
+  const stat=lstatSync(file);
+  if(!stat.isFile()||stat.size>65536||!exact(file))throw Error('Invalid personal index');
+  return readFileSync(file);
+}
+const read=file=>JSON.parse(bytes(file).toString('utf8'));
+
+// Only the owner-reviewed intake profile participates. Do not inject private
+// prose into model instructions or expose the lobby's work ledger to peers.
+function assistant(folder,pointer){
+  const sources=['workspace.ia','desks/personal-assistant.ia'].map(f=>bytes(join(folder,'.ia','src',f)));
+  if(!sources.every((data,i)=>digest(data)===pointer.identity?.[i]))return false;
+  const [workspace,profile]=sources.map(data=>data.toString('utf8'));
+  return workspace.includes('private-agent @agent personal-assistant')&&
+    ['@agent-profile personal-assistant-profile','@harness personal-lobby-harness',
+     'implementation lobby-intake-router','target @agent-profile personal-assistant-profile',
+     'moves [Observation, Verification, Delegation]'].every(line=>profile.includes(line));
+}
+const inside=(root,dir)=>{
+  const r=relative(root,dir);
+  return !isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+sep);
+};
+const label=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9 -]{0,64}$/i.test(s);
+const normalize=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')??'';
+
+// The private pointer pins the selected Office folder. Neither a checkout nor
+// a tool argument can add a member. Office removal invalidates existing cards.
+export function membership(home,cwd,authorize){
+  try{
+    const pointer=read(join(home,'ia-guard','lobby.json'));
+    if(pointer.version!==1||!exact(pointer.folder))return;
+    const folder=resolve(pointer.folder);
+    const prefs=read(pointer.preferences);
+    if(!isAbsolute(prefs.personal_lobby_folder)||resolve(prefs.personal_lobby_folder)!==folder)return;
+    for(const base of [home,join(homedir(),'.ia'),process.env.IA_HOME].filter(Boolean)){
+      if(inside(resolve(base),folder))return;
+    }
+    const root=authorize(cwd);
+    if(!root||!inside(root,cwd)||boundary(cwd,root).root!==root)return;
+    if(!assistant(folder,pointer))return;
+    const file=join(folder,'.ia','office','projects.json');
+    const index=read(file);
+    if(index.version!==1||digest(JSON.stringify(index))!==pointer.digest)return;
+    const matches=index.projects.filter(p=>p.members.some(m=>m.root===root));
+    if(matches.length!==1)return;
+    const [project]=matches;
+    if(!label(project.name)||project.members.length>32)return;
+    const roots=new Set(),names=new Set();
+    const members=[];
+    for(const member of project.members){
+      const {root:path,name,terms}=member;
+      if(!label(name)||!isAbsolute(path)||roots.has(path)||names.has(normalize(name))||
+        !Array.isArray(terms)||terms.length>64||!terms.every(label))return;
+      roots.add(path);names.add(normalize(name));
+      try{
+        if(!exact(path)||authorize(path)!==path||inside(folder,path)||inside(path,folder))continue;
+        if([home,join(homedir(),'.ia'),process.env.IA_HOME].filter(Boolean).some(base=>inside(resolve(base),path)))continue;
+        const selection=boundary(path,path);
+        members.push({...member,selection});
+      }catch{ /* unavailable member never becomes a different workspace */ }
+    }
+    if(!members.some(m=>m.root===root))return;
+    return {project,root,members,version:digest(JSON.stringify([pointer,root,members]))};
+  }catch{return}
+}
+
+// A consulted source is not a destination. Only an explicit phrase makes it one,
+// and only inside its own clause. Anything less certain stays a destination.
+const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,4}) $/;
+const breaks=/ (?:and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
+function mentions(project,objective){
+  const found=[];
+  for(const clause of String(objective).split(/[.;:,!?]+(?=\s|$)|[\r\n]+/)){
+    const input=' '+normalize(clause)+' ';
+    const hits=[];
+    for(const member of project.members){
+      for(const term of [member.name,...member.terms]){
+        const phrase=normalize(term);
+        if(!phrase)continue;
+        for(let i=input.indexOf(' '+phrase+' ');i>=0;i=input.indexOf(' '+phrase+' ',i+1)){
+          hits.push({member,start:i,end:i+phrase.length});
+        }
+      }
+    }
+    // Prefer a whole phrase over its embedded word. Keep distinct destinations.
+    for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
+      const lead=consulted.exec(input.slice(0,h.start+1));
+      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' ')});
+    }
+  }
+  return found;
+}
+export function intents(project,objective){
+  return [...new Set(mentions(project,objective).map(m=>m.name))];
+}
+
+// Resolve what the person asked for into one destination, or say why not. A
+// named destination is a registered label. It is never a path, and it cannot
+// contradict the only repository the objective names as its target.
+export function resolveIntent(project,objective,destination){
+  const found=mentions(project,objective??'');
+  const targets=[...new Set(found.filter(m=>!m.source).map(m=>m.name))];
+  const all=[...new Set(found.map(m=>m.name))];
+  const sources=name=>all.filter(n=>n!==name);
+  if(destination!==undefined){
+    const member=project.members.find(m=>normalize(m.name)===normalize(destination));
+    if(!member)return {targets:[],sources:[],code:'IA-LOBBY-DESTINATION-UNKNOWN'};
+    if(targets.length===1&&targets[0]!==member.name)
+      return {targets:[...new Set([targets[0],member.name])],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
+    return {targets:[member.name],sources:sources(member.name)};
+  }
+  if(targets.length===1)return {targets,sources:sources(targets[0])};
+  if(all.length===1)return {targets:all,sources:[]};
+  return {targets:all,sources:[],code:all.length?'IA-LOBBY-DESTINATION-AMBIGUOUS':'IA-LOBBY-DESTINATION-UNRESOLVED'};
+}
+
+export function personalLobby(home,cwd,authorize,local,connect){
+  const cards=new Map(),threads=new Map();
+  let peer;
+  const snapshot=()=>membership(home,cwd,authorize);
+  const close=()=>{peer?.door.stop();peer=undefined};
+  const stale=()=>{throw Error('Stale lobby selection')};
+  function peerReader(member){
+    const path=member.root;
+    return createWorkbench(path,authorize,async(selection,name,args)=>{
+      if(selection.root!==path||!['ia_scope','ia_records','ia_traverse'].includes(name))stale();
+      const key=JSON.stringify(selection);
+      if(peer?.key!==key){close();peer={key,door:connect(selection)}}
+      try{
+        const answer=await peer.door.invoke(name,args);
+        if(answer.isError||!answer.structuredContent?.ok)throw doorRefusal(answer)??Error('Stale lobby selection');
+        return answer.structuredContent.result;
+      }catch(error){close();throw error}
+    });
+  }
+  function remember(id,entry){
+    if(cards.size>=256)cards.delete(cards.keys().next().value);
+    cards.set(id,entry);
+  }
+  return {snapshot,close,readerFor(thread,path){
+    return [...cards.values()].reverse().find(e=>e.thread===thread&&e.member.root===path&&e.reader)?.reader;
+  },async call(name,args,thread,admit){
+    const state=snapshot();
+    const initial=name==='ia_open_explorer';
+    const saved=cards.get(args.workspaceId);
+    if(initial&&args.workspaceId)stale();
+    if(saved&&(!state||saved.version!==state.version||thread&&saved.thread!==thread))stale();
+    if(!state||!initial&&!saved){
+      const result=await local.call(name,args,thread);
+      admit?.(result);
+      return result;
+    }
+    let group=saved?.group;
+    let entry=saved;
+    let result;
+    if(initial){
+      const {destination,...open}=args;
+      const base=await local.call(name,open,thread);
+      admit?.(base);
+
+      const previous=threads.get(thread);
+      const objective=args.objective?.trim()||(previous?.version===state.version?previous.objective:'');
+      if(thread){
+        if(threads.size>=64)threads.delete(threads.keys().next().value);
+        threads.set(thread,{objective,destination:destination??(args.objective?.trim()?undefined:previous?.destination),version:state.version});
+      }
+      const {targets,sources}=resolveIntent(state.project,objective,
+        destination??(args.objective?.trim()||previous?.version!==state.version?undefined:previous.destination));
+      const localId=base.structuredContent.activeWorkspace?.workspaceId;
+      if(!localId&&!(targets.length===1&&state.members.some(m=>m.root!==state.root&&m.name===targets[0])))return base;
+      group={objective,targets,sources,list:[]};
+      for(const member of state.members){
+        const here=member.root===state.root;
+        if(here&&!localId)continue;
+        const id=here?localId:'route_'+randomUUID();
+        const slot={member,here,id,thread,group,version:state.version,reader:here?local:undefined};
+        group.list.push(slot);remember(id,slot);
+        if(here){entry=slot;result=base}
+      }
+      const match=targets.length===1&&group.list.find(s=>s.member.name===targets[0]);
+      if(match&&!match.here){entry=match;result=undefined}
+    }
+    const {member,here}=entry;
+    if(!here&&name==='ia_explorer_assign')throw Error('Read-only lobby view');
+    if(!result){
+      entry.reader??=peerReader(member);
+      const activate=!here&&(initial||name==='ia_explorer_overview'&&!entry.opened);
+      if(activate&&name!=='ia_open_explorer'&&Object.keys(args).some(k=>k!=='workspaceId'))stale();
+      result=await entry.reader.call(activate?'ia_open_explorer':name,
+        activate?(group.objective?{objective:group.objective}:{}):{...args,workspaceId:entry.id},entry.thread);
+    }
+    if(snapshot()?.version!==state.version)stale();
+    if(!initial&&name!=='ia_explorer_overview')return result;
+    const body=result.structuredContent;
+    if(body.activeWorkspace){
+      entry.id=body.activeWorkspace.workspaceId;
+      entry.opened=true;
+      remember(entry.id,entry);
+    }
+    const start={member:state.members.find(m=>m.root===state.root)};
+    const targets=group.targets;
+    const status=targets.length===0?'Intake \u00b7 no unique destination':
+      targets.length>1?'Multiple destinations \u00b7 '+targets.join(', '):
+      !group.list.some(s=>s.member.name===targets[0])?'Unavailable \u00b7 '+targets[0]:'Routed to '+targets[0];
+    const intake=initial&&(targets.length!==1||!group.list.some(s=>s.member.name===targets[0]));
+    const session=(group.sources?.length?'Consulted sources '+group.sources.join(', ')+' · ':'')+'Started in '+start.member.name+'. Browsing does not change the execution destination.';
+    body.message=['Personal Lobby \u00b7 Personal Assistant \u00b7 '+state.project.name,status,
+      intake?'Choose a repository to inspect':'Viewing '+member.name+' ('+(here?'launch repository':'read-only handoff')+')',
+      session,body.message].filter(Boolean).join(' \u00b7 ');
+    body.workspaces=group.list.map(s=>({workspaceId:s.id,title:s.member.name+(s.here?' (start)':'')+
+      (s.member.selection.kind==='preview'?' (preview)':'')}));
+    if(intake){
+      delete body.activeWorkspace;
+      delete body.method;
+      body.mode='selection';
+      result.content=[];
+    }
+    if(!here){
+      body.method='Use the verified destination session and applicable method before acting.';
+      result.content=result.content.map(part=>part.type==='text'?{...part,text:part.text.split('\n').slice(0,-1).join('\n')}:part);
+    }
+    result.content.unshift({type:'text',text:body.message+' Attached repositories: '+group.list.map(s=>s.member.name).join(', ')+'. Browsing grants no permission. Verify the destination separately before acting.'});
+    return result;
+  }};
+}

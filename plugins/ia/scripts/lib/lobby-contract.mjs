@@ -1,0 +1,92 @@
+// One contract for the lobby server, the tool guard and the diagnostic. The
+// server is long-lived and the guard is a new process for every tool call, so
+// a plugin folder that changes under a running server leaves two builds in one
+// conversation. A version label cannot show that. The bytes can.
+import {lstatSync,readdirSync,readFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {digest,SelectionError} from './workbench-source.mjs';
+
+export const CONTRACT=2;
+export const PLUGIN=dirname(dirname(import.meta.dirname));
+
+// Every module that takes part in routing, admission or a refusal.
+export function buildAt(plugin){
+  const parts=[];
+  for(const folder of ['scripts',join('scripts','lib')]){
+    for(const name of readdirSync(join(plugin,folder)).filter(n=>n.endsWith('.mjs')).sort()){
+      const path=join(plugin,folder,name);
+      if(!lstatSync(path).isFile())throw Error('Unverifiable plugin file');
+      parts.push([folder.replaceAll('\\','/')+'/'+name,digest(readFileSync(path))]);
+    }
+  }
+  parts.push(['build.json',digest(readFileSync(join(plugin,'config','workbench','build.json')))]);
+  return digest(JSON.stringify(parts));
+}
+export function versionAt(plugin){
+  try{
+    const {name,version}=JSON.parse(readFileSync(join(plugin,'.codex-plugin','plugin.json'),'utf8'));
+    return name==='ia'&&/^\d+\.\d+\.\d+$/.test(version)?version:undefined;
+  }catch{return}
+}
+// Taken once when this process loads the modules. Never recomputed.
+export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:buildAt(PLUGIN),contract:CONTRACT});
+
+// Each code names one missing prerequisite and the supported operation that
+// resolves it. None of them suggests a bypass.
+const RESTART='Restart Codex so the server loads the installed release, then call ia_open_explorer again.';
+const REOPEN='Call ia_open_explorer with the objective, adding destination when more than one repository is named.';
+const SESSION='Call ia_session without arguments.';
+const OWNER='The workspace owner must change its records. Nothing in the lobby can grant this.';
+export const CODES={
+  'IA-LOBBY-DESTINATION-UNRESOLVED':REOPEN,
+  'IA-LOBBY-DESTINATION-AMBIGUOUS':REOPEN,
+  'IA-LOBBY-DESTINATION-UNKNOWN':REOPEN,
+  'IA-LOBBY-DESTINATION-UNAVAILABLE':'Trust the exact repository folder in Codex, or choose another attached repository.',
+  'IA-LOBBY-DESTINATION-PREVIEW':'Native execution is not available there. Browse it, or ask its owner to set up IA.',
+  'IA-LOBBY-DESTINATION-UNADMITTED':'Call ia_lobby_diagnose, resolve the reported release or metadata problem, then call ia_open_explorer again.',
+  'IA-LOBBY-WORKSPACE-RESTORE':'Its owner restores the locked release there with the workspace\'s own pinned ia restore command. Then call ia_open_explorer again.',
+  'IA-LOBBY-REGISTRY':'The owner opens their private Office folder and confirms the project registry again.',
+  'IA-LOBBY-ROUTE-STALE':REOPEN,
+  'IA-LOBBY-DIRECTORY-MISMATCH':'Work from the conversation\'s own project, or hand off with ia_lobby_handoff.',
+  'IA-LOBBY-ROOT-OVERRIDE':'Remove root. The lobby registry selects it.',
+  'IA-LOBBY-ARGUMENTS':'Use only the documented arguments of this operation.',
+  'IA-LOBBY-SESSION-REQUIRED':SESSION,
+  'IA-LOBBY-SESSION-STALE':'Call ia_open_explorer with the objective, then ia_session without arguments.',
+  'IA-LOBBY-SESSION-EXPIRED':'Call ia_open_explorer with the objective, then ia_session without arguments.',
+  'IA-LOBBY-SERVER-STALE':'Call ia_open_explorer again. If this repeats, the running server predates the installed release: restart Codex.',
+  'IA-LOBBY-INSTALLATION':'Call ia_lobby_diagnose. If that tool is missing, restart Codex.',
+  'IA-LOBBY-DESK-UNRESOLVED':'Call ia_open_explorer again and name one declared desk or work item in the objective.',
+  'IA-LOBBY-MANDATE-MISSING':OWNER,
+  'IA-LOBBY-CAPABILITY-MISSING':OWNER,
+  'IA-LOBBY-MANDATE-REFUSES':OWNER,
+  'IA-LOBBY-COVERAGE':'Stay inside the declared coverage, or ask the workspace owner to extend the mandate\'s covers.',
+  'IA-LOBBY-ASSIGNMENT':'Resolve the stage assignment in the workspace\'s own lifecycle first.',
+  'IA-LOBBY-BINDING-MISSING':'Preview a binding with the ia:init skill in that workspace. Its owner applies it.',
+  'IA-LOBBY-METHOD-REQUIRED':'Call ia_method with the named key and packetContract 3.',
+  'IA-LOBBY-METHOD-STALE':'Call ia_method again with packetContract 3.',
+  'IA-LOBBY-EVIDENCE-REQUIRED':'Run the packet\'s required checks through the workspace\'s own runner first.',
+  'IA-LOBBY-OPERATION-UNSUPPORTED':'Use a supported adapter for this step, or hand off with ia_lobby_handoff.',
+  'IA-LOBBY-HANDOFF-REQUIRED':'Call ia_lobby_handoff with action prepare, then pass its prompt and target to create_thread unchanged.',
+  'IA-LOBBY-HANDOFF-MISMATCH':'Call ia_lobby_handoff with action prepare again and pass its result unchanged.',
+  'IA-LOBBY-HANDOFF-UNCERTAIN':'Call ia_lobby_handoff with action verify before any retry.',
+  'IA-LOBBY-HANDOFF-RESTRICTED':'Remove the credential or token. The destination establishes its own.',
+  'IA-LOBBY-INSTALL-MODIFIED':'Reinstall the published release: codex plugin marketplace upgrade inventarch, then codex plugin add ia@inventarch.',
+  'IA-LOBBY-GUARD-MISMATCH':'Preview scripts/lobby-repair.mjs outside the conversation, then run it with --apply.',
+  'IA-LOBBY-GUARD-ABSENT':'The guard is optional. To register it, preview scripts/lobby-repair.mjs outside the conversation.',
+  'IA-LOBBY-SERVER-RESTART':RESTART,
+};
+export class LobbyError extends SelectionError{
+  constructor(code,message){super(message);this.code=code}
+}
+// A door's refusal carries a code and prose. The prose can quote project files,
+// so only a well-formed code and one known cause are passed on.
+export function doorRefusal(answer){
+  const body=answer?.structuredContent;
+  const code=[body?.error?.code,body?.code].find(c=>typeof c==='string'&&/^IA-[A-Z0-9-]{1,60}$/.test(c));
+  if(!code)return;
+  if(code==='IA-DB-SOURCE-UNAVAILABLE'&&/\block-drift\b/.test(String(body.error?.message??body.message)))
+    return new LobbyError('IA-LOBBY-WORKSPACE-RESTORE','Its IA lock changed and the locked release has not been restored in that checkout.');
+  return new LobbyError('IA-LOBBY-DESTINATION-UNADMITTED','Its door refused the workspace with '+code+'.');
+}
+export const say=(code,message)=>code+': '+message+' Next: '+CODES[code];
+export const codeOf=text=>/^(IA-LOBBY-[A-Z-]+): /.exec(String(text))?.[1];

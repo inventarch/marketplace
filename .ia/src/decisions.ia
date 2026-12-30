@@ -843,3 +843,20 @@
     rationale "Coordinating marketplace, kits, apps and kb on @inventarch/cli 3.13.0 unlocks ia kit check and keeps packed archives reproducible while preserving 3.2.0 and 3.4.0 consumer compatibility. Enforcing 0.x layering against an explicit 11-kit public-base allowlist closes kit-check.ts's license-only and 0.x non-blocking gaps immediately in CI ahead of CLI 3.14.0."
   relationships
     supersedes @decision public-cli-3-11-1
+
+# The Personal Lobby's bootstrap and one contract for its server and guard (2026-12-29).
+
+@decision public-lobby-bootstrap
+  meaning
+    says "A Codex conversation may select another attached repository and establish that repository's own session before any desk is authorized. Selection never grants execution."
+  work
+    title "Establish a destination session from the Personal Lobby"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can a conversation reach the repository its objective names without already holding authority there?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The core ships the Codex lobby, its session records and an optional tool guard. A closed list of typed operations is available before authorization: intake, browsing, session, diagnosis, project discovery and a prepared handoff. No shell, file or unknown tool is on it. A session record names its conversation, root, generation, build and expiry, and a redirect ends it. The server and the guard compare the digest of the code they run, so a stale server is named. Every refusal carries a code and one corrective step. A handoff carries information and never authority. An operator registers the guard with scripts/lobby-repair.mjs, which previews by default. The plugin's own Codex hooks stay empty."
+    rationale "The guard asked for a desk before a session could establish one, so its own diagnostics were blocked. The server lives as long as the host and the guard is new for every call, so an edited plugin folder left two builds in one conversation under one version number. One generic refusal hid missing bindings, missing mandates and stale software."

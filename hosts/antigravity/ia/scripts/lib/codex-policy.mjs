@@ -1,0 +1,200 @@
+import {lstatSync,readFileSync,readdirSync,realpathSync} from 'node:fs';
+import {isAbsolute,join,relative,resolve,sep} from 'node:path';
+import {digest} from './workbench-source.mjs';
+import {readBindings,selectBinding} from './binding.mjs';
+import {ledger} from './lifecycle.mjs';
+import {say} from './lobby-contract.mjs';
+
+// A declaration narrows what the host may do. Only admitted record references
+// participate. Never interpret prose, the display title or a profile as a grant.
+export const authority=Symbol('local guard evidence');
+const one=rows=>rows.length===1?rows[0]:undefined;
+function values(row,section,key){
+  const field=one(row?.sections?.filter(s=>s.name===section)??[])?.fields?.filter(f=>f.key===key)??[];
+  const v=one(field)?.value;
+  return v?.kind==='list'?v.items:v?[v]:[];
+}
+const refs=(r,s,k,type)=>values(r,s,k).filter(v=>v.kind==='ref'&&v.discriminator===type).map(v=>v.name);
+const texts=(r,s,k)=>values(r,s,k).map(v=>v.text).filter(v=>typeof v==='string');
+export function constraints(data,position){
+  const rows=data.rows??[];
+  const desks=[...data.extra.values()].filter(d=>d.word==='desk');
+  const focus=position.focus;
+  const item=position.items.find(i=>i.id===focus.item);
+  const stage=item?.stages.find(s=>s.id===focus.stage);
+  const denied=cause=>({status:'unresolved',cause});
+  if(position.version===undefined)return denied('lifecycle');
+  if(focus.item&&!stage)return denied('stage');
+  const desk=one(desks.filter(d=>stage?d.id===stage.desk||d.title===stage.desk:d.id===focus.deskId));
+  if(!desk){
+    if(desks.length||stage||position.total||data.invalidDesk)return denied('desk');
+    const workspace=one(rows.filter(r=>r.identity===data.owner&&r.discriminator==='workspace'));
+    const owner=one(refs(workspace,'composition','steward','agent'));
+    if(!owner||!one(rows.filter(r=>r.discriminator==='agent'&&r.name===owner)))return denied('steward');
+    const mandates=rows.filter(r=>r.discriminator==='mandate'&&
+      one(refs(r,'authority','participant','agent'))===owner&&
+      refs(r,'authority','scope','workspace').includes(workspace.name));
+    if(!mandates.length)return denied('mandate');
+    if(!mandates.every(m=>texts(m,'authority','moves').includes('Observation')))return denied('observation');
+    return {status:'scoped',desk:data.owner,workspaceOnly:true,owner,mandates:mandates.map(m=>m.identity),
+      moves:['Observation'],effects:['read'],covers:[],revision:data.context.sourceRevision};
+  }
+  const find=(kind,name)=>one(rows.filter(r=>r.discriminator===kind&&r.name===name));
+  const [,workspace]=desk.id.split('/');
+  const owner=one(data.edges.filter(e=>e.from===desk.id&&e.predicate==='owner'));
+  const agent=one(rows.filter(r=>r.identity===owner?.to&&r.discriminator==='agent'));
+  const primary=data.primary?.get(desk.id);
+  if(!agent||!find('agent',agent.name)||!find('workspace',workspace)||!primary)return denied('declaration');
+  const mandates=rows.filter(r=>r.discriminator==='mandate'
+    &&one(refs(r,'authority','participant','agent'))===agent.name
+    &&refs(r,'authority','scope','workspace').includes(workspace));
+  const capability=one(rows.filter(r=>r.discriminator==='capability'
+    &&one(refs(r,'invocation','agent','agent'))===agent.name
+    &&(r.name===primary||find('playbook',primary)&&refs(r,'composition','playbooks','playbook').includes(primary))));
+  if(!mandates.length)return denied('mandate');
+  if(!capability)return denied('capability');
+  const moves=texts(mandates[0],'authority','moves').filter(move=>mandates.every(m=>texts(m,'authority','moves').includes(move)));
+  return {status:'scoped',desk:desk.id,owner:agent.name,capability:capability.name,
+    mandates:mandates.map(r=>r.identity),moves,effects:texts(capability,'execution','effects'),
+    covers:mandates.map(r=>texts(r,'authority','covers')),revision:data.context.sourceRevision,
+    ...(stage?{stage:{id:stage.id,kit:stage.kit,actor:stage.actor,status:stage.status,item:item.id,revision:item.revision}}:{})};
+}
+
+// Bind reads to actual source bytes. Never traverse a link or assume an mtime proves freshness.
+export function fingerprint(dir,project){
+  const parts=[];
+  let size=0;
+  function walk(path){
+    const stat=lstatSync(path);
+    if(stat.isSymbolicLink()||parts.length>10000)throw Error('Unverifiable source');
+    if(stat.isDirectory()){
+      for(const name of readdirSync(path).sort()){
+        if(project&&name.toLowerCase()==='node_modules')continue;
+        if(project&&name.toLowerCase()==='desks.json')project.desks=true;
+        walk(join(path,name));
+      }
+    }else{
+      if(!stat.isFile()||(size+=stat.size)>67108864)throw Error('Unverifiable source');
+      parts.push([relative(dir,path),digest(readFileSync(path))]);
+    }
+  }
+  walk(dir);
+  return digest(JSON.stringify(parts));
+}
+export function stamp(root){
+  const project={desks:false};
+  const sources=fingerprint(join(root,'.ia','src'),project);
+  const state=ledger(root);
+  return {value:digest(JSON.stringify([sources,state])),desks:project.desks||!!state.floors.length||!!state.items.length};
+}
+
+const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+export function resolved(packet,selection,scope){
+  if(!packet||!scope?.revision)return;
+  const {binding:b,closure:c,envelope,missing,evidence,effectiveOperations:ops}=packet;
+  if(![1,3].includes(packet.contract)||!hex(packet.digest)||!b?.key||!b.capability||!c?.version||
+    !hex(c.archive)||!b.kit||c.kit!==b.kit||packet.scope?.workspace?.revision!==scope.revision||
+    !isAbsolute(packet.scope.workspace.root)||relative(selection.root,packet.scope.workspace.root)||
+    !Array.isArray(missing)||missing.length||!Array.isArray(evidence?.required)||!Array.isArray(packet.references)||
+    ops?.status!=='host-determined'||!Array.isArray(ops.runner)||!isAbsolute(envelope?.kitRoot??''))return;
+  const [entry,activity]=b.key.split('.');
+  const target=selectBinding(readBindings(selection.root),entry,activity);
+  if(target.key!==b.key||target.via!==b.via||target.kit!==b.kit||target.capability!==b.capability||
+    target.profile&&target.profile!==packet.role?.profile)return;
+  const kitRoot=realpathSync.native(envelope.kitRoot);
+  return {key:b.key,kit:b.kit,version:c.version,archive:c.archive,capability:b.capability,
+    digest:packet.digest,kitRoot,material:fingerprint(kitRoot),runner:ops.runner,required:evidence.required,
+    conditional:packet.references.some(r=>r.when==='activation')};
+}
+const graph=new Set('ia_context ia_select ia_get ia_records ia_resolve ia_search ia_traverse ia_read ia_next ia_position ia_vocabulary'.split(' '));
+const knowledge=new Set('ia_kb_check ia_kb_search ia_kb_read ia_kb_resolve ia_kb_traverse'.split(' '));
+const control=new Set(['ia_method','ia_catalogue','ia_scope']);
+const escape=p=>isAbsolute(p)||p==='..'||p.startsWith('..'+sep);
+function covered(root,cwd,path,groups){
+  if(!path||path.trim()!==path||/[\x00-\x1f*?"<>|]/.test(path)||path.includes('\\')||path.includes(':')||isAbsolute(path)||path.split('/').some(x=>!x||x==='..'||x==='.'||/[. ]$/.test(x)))return false;
+  const abs=resolve(cwd,path);
+  const name=relative(root,abs).split(sep).join('/');
+  if(escape(relative(root,abs))||!groups.length||!groups.every(group=>group.some(prefix=>
+    prefix.endsWith('/')?name.startsWith(prefix):name===prefix)))return false;
+  let next=root;
+  for(const part of name.split('/')){
+    next=join(next,part);
+    const st=lstatSync(next,{throwIfNoEntry:false});
+    if(st&&(st.isSymbolicLink()||st.isFile()&&st.nlink!==1||realpathSync.native(next)!==next))return false;
+  }
+  return true;
+}
+const unresolved={
+  desk:['IA-LOBBY-DESK-UNRESOLVED','The objective does not match one declared desk or work item.'],
+  stage:['IA-LOBBY-ASSIGNMENT','The named work item has no available stage.'],
+  lifecycle:['IA-LOBBY-ASSIGNMENT','The local lifecycle ledger cannot be verified.'],
+  steward:['IA-LOBBY-MANDATE-MISSING','The workspace declares no desk and no single admitted steward.'],
+  declaration:['IA-LOBBY-CAPABILITY-MISSING','The desk has no single admitted owner and method.'],
+  mandate:['IA-LOBBY-MANDATE-MISSING','No admitted mandate covers this participant and workspace.'],
+  observation:['IA-LOBBY-MANDATE-REFUSES','The workspace mandate does not include Observation.'],
+  capability:['IA-LOBBY-CAPABILITY-MISSING','The desk names no single admitted capability.'],
+};
+// True only when the sidecar is readable and has no answer. A conflict or an
+// unsafe file is a different problem and must not be reported as missing.
+export function unbound(root,key){
+  try{selectBinding(readBindings(root),...key.split('.'));return false}
+  catch(error){return error.code==='IA-CORE-NO-METHOD'}
+}
+export function refusal(event,selection,record){
+  const {root}=selection;
+  const tool=event.tool_name;
+  const input=event.tool_input??{};
+  const ia=tool.startsWith('mcp__ia__')?tool.slice(9):'';
+  if(ia&&input.root!==undefined)return say('IA-LOBBY-ROOT-OVERRIDE','Use only the current workspace.');
+  if(control.has(ia))return;
+  // A language-only checkout has no desk or kit to select. Keep the
+  // session and normal governance checks, including for pre-upgrade clients.
+  if(record.languageOnly&&!record.peer)return;
+  const {policy:p,method:m}=record;
+  const read=graph.has(ia)||knowledge.has(ia);
+  const patch=['apply_patch','Write','Edit'].includes(tool);
+  const key=patch?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
+  if(p?.status!=='scoped'){
+    const [code,why]=unresolved[p?.cause]??unresolved.desk;
+    const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
+    return say(code,why+(absent?' Separately, '+key+' is not bound in this workspace.':''));
+  }
+  const move=read?'Observation':patch?'Synthesis':tool==='spawn_agent'?'Delegation':'Execution';
+  const effect=read?'read':patch?'local-write':null;
+  if(!p.moves.includes(move)||effect&&!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',(p.workspaceOnly?'This workspace declares no desk, so only its steward\'s Observation applies. The workspace':'Desk')+' mandate refuses '+move+' for '+p.desk+'.');
+  if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
+  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','No verified adapter for this tool and its execution scope.');
+  if(patch){
+    if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
+    const command=input.command;
+    const lines=typeof command==='string'?command.trimEnd().split(/\r?\n/):[];
+    if(lines.shift()!=='*** Begin Patch'||lines.pop()!=='*** End Patch'||Object.keys(input).some(k=>k!=='command'))
+      return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
+    const headers=lines.filter(line=>line.trimStart().startsWith('***')&&line!=='*** End of File');
+    if(!headers.length||!headers.every(line=>{
+      const match=/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
+      if(!match)return false;
+      if(!record.peer)return covered(root,event.cwd,match[1],p.covers);
+      const absolute=match[1].split(sep).join('/');
+      const prefix=root.split(sep).join('/')+'/';
+      return absolute.startsWith(prefix)&&covered(root,root,absolute.slice(prefix.length),p.covers);
+    }))return say('IA-LOBBY-COVERAGE',p.covers.some(group=>!group.length)?'A mandate for '+p.desk+' declares no coverage, so no file is writable.':'Patch outside desk coverage or unverified target.');
+  }
+  if(record.languageOnly&&record.peer&&read&&p.workspaceOnly&&graph.has(ia))return;
+  if(!m&&record.unverified===key)return say('IA-LOBBY-EVIDENCE-REQUIRED','The '+key+' packet has missing operations or does not match this desk, revision and binding.');
+  if(!m||m.key!==key)return unbound(root,key)?say('IA-LOBBY-BINDING-MISSING',key+' is not bound in .ia/bindings.json of this workspace.'):
+    say('IA-LOBBY-METHOD-REQUIRED','Resolve '+key+' with ia_method (packetContract 3) for the current desk and revision first.');
+  if(p.stage?.kit&&p.stage.kit!==m.kit){
+    const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
+    const match=one(lock.packages.filter(a=>a.id.split('/').pop().replace(/-kit$/,'')===p.stage.kit));
+    if(match?.id!==m.kit)return say('IA-LOBBY-ASSIGNMENT','Stage kit mismatch.');
+  }
+  if(m.required.length)return say('IA-LOBBY-EVIDENCE-REQUIRED','Required kit execution evidence is outstanding.');
+  if(!read){
+    const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
+    const pkg=one(lock.packages.filter(a=>a.id===m.kit));
+    if(pkg?.archive!==m.archive||pkg.version!==m.version)return say('IA-LOBBY-METHOD-STALE','Effective kit differs from project lock.');
+  }
+  if(fingerprint(m.kitRoot)!==m.material)return say('IA-LOBBY-METHOD-STALE','Kit changed. Resolve the method again.');
+  if(!read&&(m.conditional||m.runner.length))return say('IA-LOBBY-EVIDENCE-REQUIRED','Conditional rules or runner execution remain unverified.');
+}
