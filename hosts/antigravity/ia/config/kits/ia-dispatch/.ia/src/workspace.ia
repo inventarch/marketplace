@@ -1,0 +1,28 @@
+#! ia 1.0
+
+@workspace ia-dispatch-kit
+  meaning
+    says "The seat workspace that composes the IA dispatch base kit's system with the public systems it builds on."
+    answers "Which systems does the IA dispatch base kit workspace compose?"
+  composition
+    systems [@system agent-composition-system, @system agent-system, @system compliance-system, @system governance-system, @system learning-system, @system session-system, @system work-system, @system workspace-system, @system ia-dispatch]
+    sources [".ia/src @authored"]
+    steward @agent ia-dispatch-kit
+
+@agent ia-dispatch-kit
+  meaning
+    says "The IDE agent operating in the IA dispatch base kit workspace, any vendor."
+    answers "Which participant acts in the IA dispatch base kit workspace?"
+  governance
+    applies []
+
+@mandate ia-dispatch-kit-mandate
+  meaning
+    says "The bounded authority of the participant in the IA dispatch base kit workspace."
+    answers "Which moves may the participant make in the IA dispatch base kit workspace?"
+  governance
+    requires "Claim no host permission or execution from this mandate."
+  authority
+    participant @agent ia-dispatch-kit
+    moves [Observation, Verification, Synthesis, Delegation, Execution]
+    scope [@workspace ia-dispatch-kit]

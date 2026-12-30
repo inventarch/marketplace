@@ -1,0 +1,56 @@
+#! ia 1.0
+
+@law dispatch-acyclic-and-distinct-roles
+  meaning
+    says "Every milestone and checkpoint dependency graph must be a directed acyclic graph with explicit measurable exit criteria, and every checkpoint must assign distinct worker and reviewer or verifier identities (including resolved aliases) so no worker certifies its own output. Skipped is never equivalent to passed: a dependency is satisfied by a skipped prerequisite only when that edge explicitly declares skip admissibility (default false)."
+    answers "What graph, role-separation and skipped-prerequisite invariants govern every dispatch plan?"
+  governance
+    severity blocking
+    requires "Refuse cyclic checkpoint dependencies, refuse self-review or aliased self-review role assignments, require measurable exit criteria per checkpoint, and treat skipped prerequisites as unsatisfied unless explicitly permitted."
+  subject
+    subject-word plan
+    subject-kind definition
+
+@law dispatch-structured-output-and-evidence-gate
+  meaning
+    says "A dispatched step or checkpoint never completes on freeform assertion alone. Every checkpoint must declare a structured output contract or schema and concrete verification criteria, and may advance dependent checkpoints or close a milestone only after independent review confirms both structured output conformance and attributed, reproducible verification evidence."
+    answers "When may a dispatched step or checkpoint transition to passed and unlock downstream work?"
+  governance
+    severity blocking
+    requires "Declare a structured output contract for every dispatched step, refuse completion without schema-validated output and attributed independent verification evidence, and never let worker self-assertion pass a gate."
+  subject
+    subject-word task
+    subject-kind definition
+
+@law dispatch-explicit-budgets-and-scope
+  meaning
+    says "Every dispatch plan and attempt envelope must declare explicit resource and execution ceilings — maximum attempts, token or model-call budget, concurrent worker cap, wall-clock timeout, allowed path scope and allowed effect classes — and resolve an actual qualified executor enforcing the required permission boundary before claiming dispatch is possible. Records, envelopes, templates and role prompts grant no host authority and launch nothing on their own."
+    answers "What budget, scope and executor-resolution bounds must hold before any dispatch?"
+  governance
+    severity blocking
+    requires "Bind explicit attempt, token or call, concurrency, wall-clock, path and effect ceilings on every dispatch, resolve a real qualified executor before dispatching, and never treat a declaration or template as execution authority."
+  subject
+    subject-word plan
+    subject-kind definition
+
+@law dispatch-reconcile-before-retry-and-stale-rejection
+  meaning
+    says "Every dispatch attempt binds an immutable plan revision, checkpoint identity, attempt identity, input digests and stable idempotency key. Lease expiry, process loss or unconfirmed cancellation enters an explicit reconciliation state rather than automatically replaying uncertain side effects; cancellation never implies rollback of committed changes; and stale completions from superseded plan revisions are archived for audit without advancing current checkpoint state."
+    answers "How must retries, cancellations, uncertain effects and stale completions be handled across dispatch attempts?"
+  governance
+    severity blocking
+    requires "Pin revision, attempt, input digests and idempotency key on every attempt, reconcile uncertain effects before retrying, distinguish cancellation confirmation from rollback, and archive stale-revision returns without advancing state."
+  subject
+    subject-word run
+    subject-kind definition
+
+@law dispatch-land-before-ephemeral-exit
+  meaning
+    says "Any worker dispatched into an isolated or ephemeral workspace (temporary branch, worktree or sandbox) must commit, merge or capture all verified durable outputs into the designated target repository or artifact store before workspace teardown or exit. Keep work products inside the target workspace and coordination journals strictly inside the designated coordination store; if that store is unavailable, report failure instead of inventing a substitute local state directory."
+    answers "How must outputs from ephemeral worker workspaces and coordination state be landed and separated?"
+  governance
+    severity blocking
+    requires "Land, merge or capture verified durable outputs before ephemeral workspace teardown, keep work products and coordination state strictly separated, and refuse silent fallback to ad-hoc local state stores."
+  subject
+    subject-word task
+    subject-kind definition

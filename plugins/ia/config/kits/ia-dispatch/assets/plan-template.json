@@ -1,0 +1,140 @@
+{
+  "format": "ia.dispatch-plan/1",
+  "planId": "example-dispatch-plan",
+  "revision": 1,
+  "objective": "Describe one bounded measurable objective",
+  "topology": "pipeline",
+  "coordinationStore": "SELECT_EXPLICITLY",
+  "targetWorkspace": "SELECT_EXPLICITLY",
+  "budgets": {
+    "maxConcurrentWorkers": 1,
+    "maxTotalAttempts": 4,
+    "maxTokens": 200000,
+    "maxDurationSeconds": 1800
+  },
+  "roles": {
+    "worker": {
+      "effects": [
+        "read",
+        "local-write"
+      ],
+      "distinctFrom": [
+        "verifier"
+      ]
+    },
+    "verifier": {
+      "effects": [
+        "read"
+      ],
+      "distinctFrom": [
+        "worker"
+      ]
+    }
+  },
+  "milestones": [
+    {
+      "id": "milestone-1",
+      "checkpoints": [
+        "checkpoint-a",
+        "checkpoint-b"
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint-a",
+      "objective": "Produce one scoped artifact with structured output",
+      "dependsOn": [],
+      "workerRole": "worker",
+      "verifierRole": "verifier",
+      "contextSlice": {
+        "files": [],
+        "records": [],
+        "inputDigests": {}
+      },
+      "scope": {
+        "paths": [
+          "src/slice-a/"
+        ],
+        "effects": [
+          "read",
+          "local-write"
+        ]
+      },
+      "outputContract": {
+        "schema": "SELECT_STRUCTURED_OUTPUT_SCHEMA",
+        "requiredFields": [
+          "status",
+          "artifacts",
+          "evidence"
+        ]
+      },
+      "criteria": [
+        "Structured output satisfies declared outputContract",
+        "Independent verifier confirms reproducible evidence on landed target"
+      ],
+      "landingTarget": {
+        "type": "git-branch",
+        "ref": "SELECT_EXPLICITLY",
+        "mustLandBeforeTeardown": true
+      },
+      "dispatch": {
+        "executor": "UNSELECTED",
+        "maxAttempts": 2,
+        "timeoutSeconds": 600,
+        "failFast": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "checkpoint-b",
+      "objective": "Consume checkpoint-a output in the next stage",
+      "dependsOn": [
+        {
+          "checkpoint": "checkpoint-a",
+          "allowSkipped": false
+        }
+      ],
+      "workerRole": "worker",
+      "verifierRole": "verifier",
+      "contextSlice": {
+        "files": [],
+        "records": [],
+        "inputDigests": {}
+      },
+      "scope": {
+        "paths": [
+          "src/slice-b/"
+        ],
+        "effects": [
+          "read",
+          "local-write"
+        ]
+      },
+      "outputContract": {
+        "schema": "SELECT_STRUCTURED_OUTPUT_SCHEMA",
+        "requiredFields": [
+          "status",
+          "artifacts",
+          "evidence"
+        ]
+      },
+      "criteria": [
+        "Structured output satisfies declared outputContract",
+        "Independent verifier confirms reproducible evidence on landed target"
+      ],
+      "landingTarget": {
+        "type": "git-branch",
+        "ref": "SELECT_EXPLICITLY",
+        "mustLandBeforeTeardown": true
+      },
+      "dispatch": {
+        "executor": "UNSELECTED",
+        "maxAttempts": 2,
+        "timeoutSeconds": 600,
+        "failFast": true
+      },
+      "status": "pending"
+    }
+  ]
+}
