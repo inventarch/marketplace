@@ -43,9 +43,13 @@ With a desk, reads, covered patches and two kinds of shell command are possible.
 - A read inside the repository, such as `git status`, `git diff`, `git log`, `rg`, `Get-Content`, `Get-ChildItem`, `cat` or `ls`, with common options. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
-Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes an `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS` file; those need their exact path.
 
-`default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks.
+Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+
+`default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks, and so does an objective that holds the name of another desk, such as "review", or that starts with a word such as review, approve, merge, release or deploy.
+
+The door serves the newest kit in the IA home. When a workspace locks an older one that is also installed there, the server lends the door the locked one.
 
 A rule of the method that applies only sometimes counts as in force, and the guard names it at each step. A step is still refused when its method requires check evidence, because the guard cannot record any. A patch under `.ia/src` ends the session: call `ia_open_explorer`, `ia_session` and `ia_method` again.
 
@@ -63,7 +67,7 @@ In a trusted IA project the server starts the pinned door as soon as Codex conne
 
 The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Codex may ask you to trust the changed hook, and skips it until you do. After switching the hook on or off, restart Codex too: conversations that were already open can keep the earlier setting. Run the command again after every plugin update, then restart Codex, because a running server keeps the code it loaded. An update can remove the release that the hook names. Until the repair has run, no IA guard works, and `ia_lobby_diagnose` reports `IA-LOBBY-GUARD-GONE`.
 
-The lobby pins the exact text of the owner's private registry. After any edit there, every attached repository reports `IA-LOBBY-REGISTRY`. The owner reviews the edit and runs `node scripts/lobby-repair.mjs --confirm-registry` in their own terminal. It shows what changed and asks for a typed answer. Without a terminal it only shows the change.
+The lobby pins the exact text of the owner's private registry. After any edit there, every attached repository reports `IA-LOBBY-REGISTRY`. The owner reviews the edit and runs `node scripts/lobby-repair.mjs --confirm-registry` in their own terminal. It names the changed files, lists every project with its repositories and terms, and asks for a typed answer. Without a terminal it only shows the change.
 
 Before a session, the guard also allows read-only GitHub pull request calls for the repository's own verified origin. A mandate without Observation refuses them.
 

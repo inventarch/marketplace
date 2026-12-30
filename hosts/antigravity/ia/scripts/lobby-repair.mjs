@@ -79,7 +79,7 @@ export function apply(home,options){
 }
 export async function confirmRegistry(home,ask){
   const now=renewal(home);
-  const shown={folder:now.folder,changed:now.changed,members:now.members};
+  const shown={folder:now.folder,changed:now.changed,projects:now.projects};
   if(!now.changed.length)return {ok:true,applied:false,...shown,message:'The registry is already confirmed.'};
   const accept='confirm '+now.members.length+' members';
   const answer=await ask(JSON.stringify(shown,null,2)+'\nReview the changed files first. They decide which repositories a conversation can reach. Type "'+accept+'" to pin them, or press Enter to decline. ');
@@ -91,8 +91,9 @@ export async function confirmRegistry(home,ask){
   const put=text=>{const temp=now.file+'.'+randomUUID();writeFileSync(temp,text,{flag:'wx',mode:0o600});renameSync(temp,now.file)};
   put(JSON.stringify(now.next));
   // Use the guard's own check. A pin that it does not accept helps nobody.
-  const works=now.members.some(m=>{try{return !!registry(home,realpathSync.native(m.root),dir=>projectTrust(home,dir)).state}catch{return false}});
-  if(!works){put(now.before);throw Error('The guard still does not accept this registry. The earlier pin is restored.')}
+  // A missing or untrusted folder is no fault of the registry. A broken entry is.
+  const seen=now.members.filter(m=>existsSync(m.root)).map(m=>{try{return registry(home,realpathSync.native(m.root),dir=>projectTrust(home,dir))}catch{return {broken:true}}});
+  if(!seen.some(r=>r.state)||seen.some(r=>r.broken)){put(now.before);throw Error('The guard still does not accept this registry. The earlier pin is restored.')}
   return {ok:true,applied:true,...shown,backup};
 }
 if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url){
@@ -108,8 +109,8 @@ if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.m
     try{
       const real=realpathSync.native(home);
       if(!process.stdin.isTTY||!process.stdout.isTTY){
-        const {folder,changed,members}=renewal(real);
-        process.stdout.write(JSON.stringify({ok:true,applied:false,folder,changed,members,message:'Preview only. The owner runs this in their own terminal to confirm.'},null,2)+'\n');
+        const {folder,changed,projects}=renewal(real);
+        process.stdout.write(JSON.stringify({ok:true,applied:false,folder,changed,projects,message:'Preview only. The owner runs this in their own terminal to confirm.'},null,2)+'\n');
       }else{
         const tty=createInterface({input:process.stdin,output:process.stdout});
         try{process.stdout.write(JSON.stringify(await confirmRegistry(real,q=>tty.question(q)),null,2)+'\n')}finally{tty.close()}

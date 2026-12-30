@@ -17,12 +17,14 @@ function words(command){
     const found=next.exec(text);
     if(!found)return;
     if(found[2]){
-      if(!bare.test(found[2]))return;
+      // At the end, a POSIX shell would join this word with the next one.
+      if(!bare.test(found[2])||/\\(?:\\|$)/.test(found[2]))return;
       list.push({text:found[2]});
       continue;
     }
     const match=quoted.exec(found[1]),value=match?.[1]??match?.[2];
-    if(!value||value.endsWith('\\')||match[2]!==undefined&&/ -/.test(value))return;
+    // cmd does not know single quotes and splits them at spaces.
+    if(!value||value.endsWith('\\')||match[2]?.includes(' '))return;
     list.push({text:value,quoted:true});
   }
   return list;
@@ -30,10 +32,12 @@ function words(command){
 
 const outside=path=>isAbsolute(path)||path==='..'||path.startsWith('..'+sep);
 function inside(root,cwd,text){
-  if(!text||/^[\\/]{2}/.test(text)||/[*?[\]<>|]/.test(text)||/:/.test(text.replace(/^[a-z]:(?=[\\/])/i,'')))return false;
+  // No home folder, short name or "..". After a link, ".." leaves the folder
+  // that the text seems to name.
+  if(!text||text.includes('~')||text.split(/[\\/]/).includes('..')||/^[\\/]{2}/.test(text)||/[*?[\]<>|]/.test(text)||/:/.test(text.replace(/^[a-z]:(?=[\\/])/i,'')))return false;
   const target=resolve(cwd,text.replaceAll('\\',sep));
   const name=relative(root,target);
-  if(outside(name)||name.split(sep).some(part=>part.toLowerCase()==='.git'))return false;
+  if(outside(name)||name.split(sep).some(part=>/^\.git$|[. ]$/i.test(part)))return false;
   // Follow links in the part that exists.
   let real=target;
   try{
@@ -59,20 +63,23 @@ const git={
   grep:{flags:flags('-n -i -l -w -E -F -c --cached'),values:{'-e':any},pattern:'-e'},
   branch:{flags:flags('--show-current --list -a -r -v -vv'),none:true},
 };
+// HEAD~2 or main~1...HEAD. The only text that may hold a tilde.
+const ancestor=/^\w[\w./-]*~\d{1,5}(?:\.{2,3}\w[\w./-]*(?:~\d{1,5})?)?$/;
 const exact=new Set(['git remote -v','git worktree list']);
 const paths={path:true};
 const cmdlet=(text,values={})=>({...paths,flags:flags(text),values:{'-path':'path','-literalpath':'path',...values},lower:true});
 const programs={
   rg:{...paths,flags:flags('-n -i -l -c -w -F -S -s -v -o -U --files --hidden --line-number --ignore-case --files-with-matches --count --word-regexp --fixed-strings --smart-case --no-heading --heading --multiline --only-matching --json --no-config'),
     values:{'-g':any,'--glob':any,'-t':any,'--type':any,'-T':any,'-A':number,'-B':number,'-C':number,'-m':number,'--max-count':number,'--max-depth':number,'-e':any},pattern:'-e',unless:'--files'},
-  'get-content':{...cmdlet('-raw',{'-totalcount':number,'-head':number,'-tail':number,'-encoding':/^utf-?8$/i}),some:true},
-  'get-childitem':cmdlet('-name -recurse -file -directory -force',{'-depth':number}),
+  'get-content':{...cmdlet('-raw',{'-totalcount':number,'-first':number,'-last':number,'-head':number,'-tail':number,'-encoding':/^utf-?8$/i}),some:true},
+  'get-childitem':cmdlet('-name -recurse -file -directory -force',{'-depth':number,'-filter':/^[\w.*-]+$/}),
   'test-path':{...cmdlet(''),some:true},
   'select-string':{...cmdlet('-simplematch -casesensitive -list',{'-pattern':any,'-context':number}),some:true},
   'get-location':{flags:flags(''),none:true,lower:true},
   pwd:{flags:flags(''),none:true},
   cat:{...paths,flags:flags('-n'),some:true},
   ls:{...paths,flags:flags(''),also:/^-[1AaFhlRrSt]+$/},
+  grep:{...paths,flags:flags(''),also:/^-[rnilwEFcHo]+$/,values:{'-e':any},pattern:'-e'},
   head:{...paths,flags:flags(''),also:/^-\d{1,6}$/,values:{'-n':number},some:true},
   tail:{...paths,flags:flags(''),also:/^-\d{1,6}$/,values:{'-n':number},some:true},
   wc:{...paths,flags:flags('-l -c -w'),some:true},
@@ -121,17 +128,22 @@ function reads(list,root,cwd){
   if(spec.pattern&&!seen.has(spec.pattern)&&!seen.has(spec.unless)&&operands.shift()===undefined)return false;
   if(spec.some&&!operands.length&&!seen.has('path'))return false;
   // Git also takes revisions. A path outside turns "diff" into a plain file read.
-  return operands.every(text=>inside(root,cwd,spec.path?text:text.replace(/^[^:\\/]{2,}:(?=.)/,'')));
+  return operands.every(text=>!spec.path&&ancestor.test(text)&&!text.split('/').includes('..')||
+    inside(root,cwd,spec.path?text:text.replace(/^[^:\\/]{2,}:(?=.)/,'')));
 }
 
 const simple=/^[\w./:=+@-]+(?: [\w./:=+@-]+)*$/;
 export const declarable=command=>typeof command==='string'&&command.length<=256&&simple.test(command)&&!command.startsWith('@');
 // 'read' for a verified read, 'declared' for the workspace's own exact command.
+// Both start at the root. A subfolder can hold a planted program or Git folder.
 export function commandKind(command,root,cwd,declared=[]){
   if(typeof command!=='string'||typeof cwd!=='string')return;
-  const from=relative(root,cwd);
-  if(outside(from))return;
-  if(!from&&declared.includes(command)&&declarable(command))return 'declared';
+  if(relative(root,cwd))return;
+  if(declared.includes(command)&&declarable(command))return 'declared';
   const list=words(command);
-  return list?.length&&reads(list,root,cwd)?'read':undefined;
+  if(!list?.length)return;
+  // A POSIX shell drops a bare backslash and Windows reads a separator. Both
+  // readings must be a permitted command.
+  const posix=list.map(word=>word.quoted?word:{text:word.text.replaceAll('\\','')});
+  return [list,posix].every(words=>words.every(word=>word.text)&&reads(words,root,cwd))?'read':undefined;
 }

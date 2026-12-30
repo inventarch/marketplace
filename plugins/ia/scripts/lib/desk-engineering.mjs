@@ -8,7 +8,7 @@ import {readBindings,selectBinding} from './binding.mjs';
 // This drafts the records that make one desk able to change it. The draft is
 // only text. The owner reviews every path and command before anything is saved.
 export const recordFile='.ia/src/desks/engineering.ia';
-const skipped=new Set(['node_modules','vendor','dist','build','coverage','out','target','tmp','temp']);
+const skipped=new Set(['node_modules','vendor','dist','build','coverage','out','target','tmp','temp','hooks']);
 const checks=/^(?:test|build|lint|typecheck|check(?::[\w.-]+)*)$/;
 const manager=root=>existsSync(join(root,'pnpm-lock.yaml'))?'pnpm ':existsSync(join(root,'yarn.lock'))?'yarn ':'npm run ';
 
@@ -17,13 +17,14 @@ export function engineeringDraft(root,workspace){
   for(const file of [deskFile,recordFile])if(existsSync(join(root,file)))throw Error(file+' already exists. Its owner edits it.');
   let route;
   try{route=selectBinding(readBindings(root),'delivery','change')}catch{throw Error('Bind delivery.change first, with scripts/kit.mjs bind.')}
-  // Records, workflows and agent instructions decide authority. Leave them out.
+  // Dot folders hold records and workflows. The guard keeps AGENTS.md, CLAUDE.md
+  // and CODEOWNERS out of any folder listed here.
   const covers=readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^[\w-][\w.-]*$/.test(d.name)&&!skipped.has(d.name)).map(d=>d.name+'/').sort();
   if(existsSync(join(root,'README.md')))covers.push('README.md');
   if(!covers.length)throw Error('No folder to cover was found.');
   let scripts={};
   try{scripts=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).scripts??{}}catch{ /* no scripts to offer */ }
-  const commands=Object.keys(scripts).filter(name=>checks.test(name)).map(name=>manager(root)+name).filter(declarable).slice(0,64);
+  const commands=Object.keys(scripts).filter(name=>checks.test(name)&&!/fix|write|update|deploy|publish|release|push/i.test(name)).map(name=>manager(root)+name).filter(declarable).slice(0,64);
   const record=`#! ia 1.0
 
 @agent engineering-desk
@@ -61,5 +62,5 @@ export function engineeringDraft(root,workspace){
     owner:'engineering-desk',method:'engineering-desk-change',takes:'A requested change',gives:'One change with its tests',
     gate:'Someone who did not make the change reviews it',decider:'The person who approves the change',
     refusal:'Work outside the covered paths goes back to the workspace owner',commands}]},null,2)+'\n';
-  return {method:route.kit+' '+route.capability,files:[[recordFile,record],[deskFile,desks]]};
+  return {method:JSON.stringify(route.kit+' '+route.capability),files:[[recordFile,record],[deskFile,desks]]};
 }

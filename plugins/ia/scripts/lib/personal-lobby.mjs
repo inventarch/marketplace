@@ -85,9 +85,11 @@ export function renewal(home){
   if(!assistant(folder,next))throw Error('The private folder no longer holds the reviewed intake profile.');
   const changed=names.filter((_,i)=>identity[i]!==pointer.identity?.[i]).map(f=>'.ia/src/'+f);
   if(next.digest!==pointer.digest)changed.push('.ia/office/projects.json');
-  const members=(index.projects??[]).flatMap(p=>(p.members??[]).map(m=>({name:m.name,root:m.root})));
+  // Grouping and terms decide what a conversation can reach, so show both.
+  const projects=(index.projects??[]).map(p=>({name:p.name,members:(p.members??[]).map(m=>({name:m.name,root:m.root,terms:m.terms}))}));
+  const members=projects.flatMap(p=>p.members);
   if(!members.length||!members.every(m=>label(m.name)&&typeof m.root==='string'&&isAbsolute(m.root)))throw Error('The project registry lists no valid member.');
-  return {file,folder,before:bytes(file).toString('utf8'),next,changed,members};
+  return {file,folder,before:bytes(file).toString('utf8'),next,changed,projects,members};
 }
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));

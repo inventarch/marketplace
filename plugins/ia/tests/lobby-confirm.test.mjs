@@ -29,6 +29,16 @@ test('only a typed answer pins an edited private registry again',async t=>{
   assert.equal(done.applied,true);
   assert.equal(readFileSync(done.backup,'utf8'),before);
   assert.equal(await code(),own);
+  // One broken entry is enough to restore the earlier pin.
+  const index=join(folder,'.ia','office','projects.json'),good=readFileSync(index,'utf8'),pinned=pin();
+  for(const spoil of [d=>{d.version=2},d=>{d.projects[0].members.at(-1).terms='x'}]){
+    const data=JSON.parse(good);
+    spoil(data);
+    writeFileSync(index,JSON.stringify(data));
+    await assert.rejects(confirmRegistry(home,async text=>{assert.match(text,/"terms"/);return 'confirm 6 members'}),/earlier pin is restored/);
+    assert.equal(pin(),pinned);
+  }
+  writeFileSync(index,good);
   // Another folder's text cannot become an intake profile by confirming it.
   writeFileSync(join(folder,'.ia','src','desks','personal-assistant.ia'),'moves [Execution]');
   await assert.rejects(confirmRegistry(home,async()=>'confirm 6 members'),/intake profile/);

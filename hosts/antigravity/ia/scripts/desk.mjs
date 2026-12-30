@@ -17,7 +17,8 @@ function sources(root){
   const src=join(root,'.ia','src');
   if(realpathSync.native(src)!==src||!lstatSync(src).isDirectory())throw Error('Unverified source directory.');
 }
-// Both files or neither. "verify" reads the workspace again with them in place.
+// A failure removes both files. A killed process can leave them, and the next run
+// then names the file. "verify" reads the workspace again with them in place.
 export async function addEngineering(root,workspace,ask,verify){
   const draft=engineeringDraft(root,workspace),accept='approve '+workspace+'/engineering';
   const preview=['Method '+draft.method,...draft.files.map(([file,text])=>'Create '+file+' in '+root+'\n'+text),

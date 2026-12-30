@@ -105,6 +105,11 @@ function covered(root,cwd,path,groups){
   if(!path||path.trim()!==path||/[\x00-\x1f*?"<>|]/.test(path)||path.includes('\\')||path.includes(':')||isAbsolute(path)||path.split('/').some(x=>!x||x==='..'||x==='.'||/[. ]$/.test(x)))return false;
   const abs=resolve(cwd,path);
   const name=relative(root,abs).split(sep).join('/');
+  // Instructions and review owners need an exact entry, not just their folder.
+  const last=name.split('/').at(-1);
+  if(groups!==whole&&/^(?:AGENTS\.md|CLAUDE\.md|CODEOWNERS)$/i.test(last)&&!groups.every(group=>group.includes(name)))return false;
+  // These start another repository or workspace, or hide one behind a short name.
+  if(groups!==whole&&name.split('/').some((part,i)=>/^\.(?:git|codex)$|~\d/i.test(part)||i&&part.toLowerCase()==='.ia'))return false;
   if(escape(relative(root,abs))||groups!==whole&&(!groups.length||!groups.every(group=>group.some(prefix=>
     prefix.endsWith('/')?name.startsWith(prefix):name===prefix))))return false;
   let next=root;
@@ -231,7 +236,7 @@ export function refusal(event,selection,record){
   let command;
   if(shell){
     command=Object.keys(input).every(k=>k==='command')?commandKind(input.command,root,event.cwd,p.commands):undefined;
-    if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
+    if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read from its root, inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
       (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.'));
   }
   if(p?.status!=='scoped'){
@@ -271,7 +276,7 @@ export function refusal(event,selection,record){
   if(!read){
     const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
     const pkg=one(lock.packages.filter(a=>a.id===m.kit));
-    if(pkg?.archive!==m.archive||pkg.version!==m.version)return say('IA-LOBBY-METHOD-STALE','Effective kit differs from project lock.');
+    if(pkg?.archive!==m.archive||pkg.version!==m.version)return say('IA-LOBBY-METHOD-STALE','Effective kit differs from project lock: '+m.kit+' '+m.version+' was served and '+(pkg?.version??'none')+' is locked.');
   }
   if(fingerprint(m.kitRoot)!==m.material)return say('IA-LOBBY-METHOD-STALE','Kit changed. Resolve the method again.');
   // The runner lists every check a kit offers. Only required ones count.

@@ -27,12 +27,13 @@ test('ordinary reads and the exact declared commands are recognized',t=>{
     'rg -n "foo|bar" apps','rg --files apps/api','rg -n -g "*.ts" -A 3 limit apps','rg -e limit apps','rg limit',
     'Get-Content apps/api/a.ts -TotalCount 40','get-content -LiteralPath apps\\api\\a.ts -Raw','Get-ChildItem apps -Recurse -File -Name','Get-Location','Test-Path apps/api',
     'Select-String -Path apps/api/a.ts -Pattern "x|y"','cat apps/api/a.ts','ls -la apps','pwd','head -n 5 apps/api/a.ts',"sed -n '1,40p' apps/api/a.ts",
+    'Get-Content apps/api/a.ts -First 20','Get-ChildItem apps -Recurse -Filter "*.ts"','grep -rn limit apps',
+    'cat .\\README.md','cat apps\\api\\a.ts',
     'cat "'+join(root,'apps','api','a.ts').replaceAll('\\','/')+'"'])
     assert.equal(kind(command),'read',command);
   for(const command of declared)assert.equal(kind(command),'declared',command);
-  assert.equal(kind('git status',join(root,'apps')),'read');
-  // A folder can have its own script with the same name.
-  assert.equal(kind('pnpm test',join(root,'apps')),undefined);
+  // A subfolder can hold a planted program, script or Git folder.
+  for(const command of ['git status','cat a.ts','pnpm test'])assert.equal(kind(command,join(root,'apps')),undefined);
 });
 
 test('anything that could combine, write, run or leave the repository is refused',t=>{
@@ -48,6 +49,15 @@ test('anything that could combine, write, run or leave the repository is refused
     'cat '+away+'/secret','cat ../secret','cat apps/../../secret','cat apps/linked/secret','cat apps/api/a.ts:stream','cat Env:PATH','cat HKLM:\\x','Get-Content Function:prompt','Get-Content "'+away+'/secret"',
     'Get-Content "*"','cat .git/config','Get-Content','cat \\\\server\\share\\x','cat //server/share/x','Get-ChildItem '+away,'Get-ChildItem Env:','ls '+away,'Test-Path '+away,
     'Get-Content apps/api/a.ts -Wait','Select-String -Path '+away+'/secret -Pattern x',"sed -n '1,4w out' apps/api/a.ts",'sed -i s/a/b/ apps/api/a.ts','sed -n 1e apps/api/a.ts','head -n 5 '+away+'/secret',
+    // A POSIX shell drops a bare backslash, so the program sees an option or "..".
+    'git grep \\-Osh echo','git grep -n \\-Osh echo','git grep \\--open-files-in-pager=sh echo','rg \\--pre=sh x apps','ls apps\\ ..','cat .g\\it/config','cat .git./config','cat ".git /config"','cat a\\\\b','cat .\\./secret','git diff .\\./secret README.md','rg x .\\./',
+    'cat apps\\api/../../secret','cat a\\','cat "apps\\..\\..\\secret"',
+    // PowerShell expands a home path inside quotes too.
+    'Get-Content "~/.codex/auth.json"',"cat '~\\.ssh\\id_rsa'",'Get-ChildItem "~" -Recurse -Force','Select-String -Pattern token -Path "~/.gitconfig"','cat GIT~1/config','git diff GIT~1/config a',
+    // cmd splits a single-quoted text at its spaces.
+    "rg 'x .. '","rg 'a b' apps",
+    // Dots after a link leave the folder that the text names.
+    'cat apps/linked/../secret','cat apps/api/../../README.md','grep -f a b','grep -rf a b',
     'node -e x','pnpm install','pnpm test --reporter=evil','pnpm  exec evil','pwsh -c x','find . -delete','rm a','env','xargs cat','GIT status'];
   for(const command of commands)assert.equal(kind(command),undefined,JSON.stringify(command));
   for(const value of [undefined,null,7,['git','status'],{}])assert.equal(kind(value),undefined);
@@ -79,6 +89,10 @@ test('a shell needs a declared desk, its method, its moves and the exact input',
 test('a desk cannot patch the declaration that gives it its commands',t=>{
   const {root}=repository(t);
   const policy={status:'scoped',desk:'d',owner:'e',moves:['Synthesis'],effects:['local-write'],covers:[['.ia/src/']],commands:[]};
+  const wide={...policy,covers:[['apps/']]};
+  // Each of these would start another repository or workspace with its own rules.
+  for(const file of ['apps/.git','apps/z/.git/config','apps/z/.GIT/config','apps/.ia/src/workspace.ia','apps/.codex/config.toml','apps/GIT~1/config','apps/AGENTS.md','apps/x/claude.md','apps/CODEOWNERS'])
+    assert.match(refusal({tool_name:'apply_patch',cwd:root,tool_input:{command:'*** Begin Patch\n*** Add File: '+file+'\n+x\n*** End Patch'}},{root},{policy:wide}),/COVERAGE/,file);
   for(const file of ['.ia/src/desks.json','.ia/src/systems/new/desks.json','.ia/src/systems/new/Desks.json'])
     assert.match(refusal({tool_name:'apply_patch',cwd:root,tool_input:{command:'*** Begin Patch\n*** Add File: '+file+'\n+{}\n*** End Patch'}},{root},{policy}),/COVERAGE.*owner/);
 });
@@ -102,6 +116,12 @@ test('an owner-declared default takes unmatched objectives, never ambiguous ones
   assert.equal(go(data,'Writing: correct the guide').deskId,'desk/x/writing');
   assert.equal(go(data,'Engineering or Writing: either').deskId,'desk/x/engineering');
   assert.equal(go(data,undefined).deskId,undefined);
+  // A generic word may mean another desk. That is a question, not the default.
+  const more=context({...doc,desks:[...desks,{id:'review',label:'Review',owner:'x',method:'m'},{id:'release',label:'Release',owner:'x',method:'m'}]});
+  for(const text of ['review the change','release the new version'])assert.equal(go(more,text).deskId,undefined,text);
+  for(const text of ['Review this change','please merge it','Deploy the API'])assert.equal(go(data,text).deskId,undefined,text);
+  assert.equal(go(data,'Fix the release script').deskId,'desk/x/engineering');
+  assert.equal(go(more,'Fix the rate limit bug').deskId,'desk/x/engineering');
   assert.equal(go(data,'Continue task-1',[{id:'task-1',title:'Something',stages:[]}]).deskId,undefined);
   assert.equal(go(context({...doc,desks:desks.map(d=>({...d,label:'Same thing'}))}),'Same thing now').deskId,undefined);
   assert.equal(go(context({...doc,default:undefined}),'Fix the rate limit bug').deskId,undefined);
