@@ -12,6 +12,8 @@ The reader recognizes a workspace declaration in `.ia/src/desks.json` and existi
 
 A declared desk can use a user, model or delegated capability assigned to its owner. A read desk can use `knowledge.structure` for graph reads or `knowledge.find` for KB reads. Each operation still requires its own resolved method. A malformed system declaration is reported at its path. A malformed root declaration or duplicate key stops discovery.
 
+For an independent review stage that names a kit, setup and discovery also check the explicit `work.review-read` binding. It must select the `review-read` capability in the matching locked kit. The desk owner still needs `Observation` and a method with a read effect. A general `work.*` binding cannot stand in for this reader. The review binding grants no graph, KB, edit or approval rights.
+
 Use the full kit ID in bindings when possible. For example, `inventarch/ia-kb-kit` works for both direct and package installations. The 3.13.0 door recognizes `ia-kb` as the bundled folder and `ia-kb-kit` as the installed package folder. If a binding still names the bundled folder after moving to the package, the workbench shows the full ID to use. It never changes the binding.
 
 **No desk declared** leads to Suggestions. The workbench can propose a desk from a published lifecycle stage, an admitted agent profile that links a capability and a recurring outcome, or a scoped delegated capability with a declared input and outcome. Check the citations and fill in missing decisions. A steward alone is a contact. If the handoff is unclear, the reader lists the gaps and proposes no file. **Method unbound** and **No writable paths** describe separate limits. Neither is fixed by declaring a desk.

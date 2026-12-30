@@ -24,7 +24,7 @@ function handoffs(data){
         const inputs=Array.isArray(prior)?prior.map(s=>s?.output).filter(label):[];
         const takes=inputs.join(' + ');
         const signature=JSON.stringify([stage.id,stage.desk,stage.kit,stage.review,inputs,stage.output]);
-        if(!stages.has(signature))stages.set(signature,{id:stage.id,label:stage.desk,kit:stage.kit,
+        if(!stages.has(signature))stages.set(signature,{id:stage.id,label:stage.desk,kit:stage.kit,review:stage.review,
           takes:label(takes)?takes:undefined,gives:stage.output,sources:[],floor:true});
         stages.get(signature).sources.push('floor/'+floor.id+'@'+floor.version+'#'+stage.id);
       }
@@ -82,7 +82,7 @@ export function deskSetup(data,{id,selected}={}){
     const cap=find(rows,'capability',h.id);
     const owner=one(refs(cap,'invocation','agent','agent'))??h.owner;
     const person=key(owner)?participant(rows,workspace.name,owner):undefined;
-    const state=methodState(data,person,cap?.name);
+    const state=methodState(data,person,cap?.name,h);
     const book=find(rows,'playbook',one(refs(cap,'composition','playbooks','playbook')));
     const subject=field(book,'subject','subject-word');
     const input=field(cap,'execution','input');
@@ -95,10 +95,13 @@ export function deskSetup(data,{id,selected}={}){
       (h.owner&&owner!==h.owner)||h.profile&&!person?.mandates?.some(m=>m.name===one(refs(h.profile,'composition','mandate','mandate')));
     const issue=conflict?'Conflicting handoff evidence':state.issue??state.setupIssue??
       (matchesKit(state.kits,h.kit,data.installations)?undefined:'No eligible binding for the stage kit.');
+    const route=state.review;
     const sources=[workspace.identity,...h.sources,h.profile?.identity,cap?.identity,book?.identity,
+      route&&'route/'+route.kit+'/'+route.key+'/'+route.capability,
       person?.agent?.identity,...(person?.mandates??[]).map(r=>r.identity)].filter(Boolean);
     drafts.push({desk,issue,gaps:handoffFields.filter(k=>!desk[k]),sources:[...new Set(sources)],
       evidence:['Key, label and output from '+source,
+        route&&'Review read binding '+route.key+' from '+route.kit,
         'Owner and method from '+(cap?.identity??h.profile?.identity??'unresolved references'),
         takes&&'Input from '+inputSource,label(contract)&&'Review '+contract+' on '+h.profile.identity+' before choosing a gate'].filter(Boolean)});
   }

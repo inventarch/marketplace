@@ -235,6 +235,88 @@ function review(t){
   return {...f,run};
 }
 
+const panel={id:'example/seed-panel-kit',version:'1.0.0'};
+const reviewRead={kit:panel.id,capability:'review-read',profile:'review-reader-profile'};
+
+function panelReview(t){
+  const f=review(t);
+  const [floor]=ledger(f.root).floors;
+  floor.layers[1][0].kit='seed-panel';
+  ledger(f.root,{op:'publish',expected:1,floor});
+  f.records.push(row('agent','reed'),
+    row('mandate','panel-reader',{authority:{participant:ref('agent','reed'),scope:ref('workspace','garden'),moves:scalar('Observation')}}),
+    row('capability','verify',{invocation:{agent:ref('agent','reed'),mode:scalar('delegated')},execution:{effects:scalar('read')}}));
+  const lock=join(f.root,'.ia','distributions.lock.json');
+  f.write(lock,{packages:[base,kit,panel]});
+  const routes=bindings=>f.write(join(f.root,'.ia','bindings.json'),{format:1,bindings});
+  routes({'knowledge.structure':binding,'work.review-read':reviewRead});
+  const draft=async()=>(await f.suggestions(await f.open())).find(d=>d.title==='Proposed desk/garden/verify');
+  return {...f,lock,routes,draft};
+}
+
+test('work.review-read enables only the matching independent review proposal and live stage',async t=>{
+  const f=panelReview(t);
+  const draft=await f.draft();
+  assert.match(draft.validation,/--review verify/);
+  assert.ok(draft.sources.includes('route/'+panel.id+'/work.review-read/review-read'));
+  assert.equal(JSON.parse(draft.changes.at(-1)).desks[0].owner,'reed');
+  assert.equal(await f.run(()=>'','verify'),false);
+  assert.ok(!existsSync(f.path));
+  assert.equal(await f.run(()=>'approve garden/verify','verify'),true);
+  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+  ledger(f.root,{op:'enroll',expected:2,actor:'fern',role:'maker',publicKey:publicKey.export({type:'spki',format:'pem'})});
+  ledger(f.root,{op:'create',expected:3,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
+  for(const op of ['accept','start','pass']){
+    const state=ledger(f.root);
+    ledger(f.root,attest(state,{op,expected:state.version,item:'item-a',stage:'inspect',revision:1,
+      definition:2,attempt:'first',actor:'fern',evidence:'Seed report'},privateKey));
+  }
+  const before=ledger(f.root);
+  const answer=await f.open('Spring seeds');
+  assert.equal(focus(answer).deskId,'desk/garden/verify');
+  assert.equal(answer[authority].stage.status,'ready');
+  assert.deepEqual(answer[authority].moves,['Observation']);
+  assert.equal(active(answer).context.activity.assignment,undefined);
+  assert.equal(active(answer).context.activity.execution,undefined);
+  f.routes({'work.review-read':reviewRead});
+  const only=await f.open('Spring seeds');
+  assert.equal(focus(only).deskId,'desk/garden/verify');
+  assert.doesNotMatch(only.structuredContent.method,/work\.review-read/);
+  assert.match(refusal({tool_name:'apply_patch'},{root:f.root},{policy:only[authority]}),/refuses Synthesis/);
+  f.bind(binding);
+  assert.equal(focus(await f.open('Spring seeds')).deskId,undefined);
+  await assert.rejects(f.suggestions(only),/Stale/);
+  assert.deepEqual(ledger(f.root),before);
+});
+
+test('work.review-read cannot substitute a wildcard, wrong method, missing kit or permission',async t=>{
+  const f=panelReview(t);
+  for(const routes of [{'work.*':reviewRead},{'work.review-read':{...reviewRead,kit:kit.id}},
+    {'work.review-read':{...reviewRead,capability:'review-evaluate'}},
+    {'work.review-read':[reviewRead,{...reviewRead,kit:kit.id}]}]){
+    f.routes({'knowledge.structure':binding,...routes});
+    assert.doesNotMatch((await f.draft()).validation,/--review/);
+  }
+  f.routes({'work.review-read':reviewRead});
+  f.write(f.lock,{packages:[base,kit]});
+  assert.doesNotMatch((await f.draft()).validation,/--review/);
+  f.write(f.lock,{packages:[base,kit,panel,{...panel,id:'other/seed-panel-kit'}]});
+  assert.doesNotMatch((await f.draft()).validation,/--review/);
+  f.write(f.lock,{packages:[base,kit],entries:[{kind:'package',kits:[panel]}]});
+  assert.match((await f.draft()).validation,/--review verify/);
+  const last=ledger(f.root).floors.at(-1);
+  last.layers[0][0].kit=last.layers[1][0].kit;
+  ledger(f.root,{op:'publish',expected:2,floor:last});
+  const [maker]=await f.suggestions(await f.open());
+  assert.doesNotMatch(maker.validation,/--review/);
+  const mandate=f.records.find(r=>r.name==='panel-reader');
+  mandate.sections[0].fields.find(field=>field.key==='moves').value=scalar('Synthesis');
+  assert.match((await f.draft()).changes.join(' '),/No permitted read or edit/);
+  f.records.splice(f.records.findIndex(r=>r.name==='panel-reader'),1);
+  assert.match((await f.draft()).changes.join(' '),/Workspace mandate missing/);
+  await assert.rejects(f.run(()=>assert.fail(),'verify'),/unambiguous/);
+});
+
 test('a published handoff yields a cited preview, then one exact owner-approved edit on repeat opens',async t=>{
   const f=review(t);
   const first=await f.open('Set up desks');
