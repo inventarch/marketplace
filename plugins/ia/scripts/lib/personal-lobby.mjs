@@ -285,7 +285,11 @@ export function personalLobby(home,cwd,authorize,local,connect){
     const {member,here}=entry;
     if(!here&&name==='ia_explorer_assign')throw Error('Read-only lobby view');
     if(!result){
-      entry.reader??=peerReader(member);
+      // Keep a task pin across opens of this same destination. The reader
+      // still reacquires admission, records and the ledger on every call.
+      const prior=thread&&[...cards.values()].reverse().find(e=>e.thread===thread&&
+        e.member.root===member.root&&e.version===state.version&&e.reader);
+      entry.reader??=prior?.reader??peerReader(member);
       const activate=!here&&(initial||name==='ia_explorer_overview'&&!entry.opened);
       if(activate&&name!=='ia_open_explorer'&&Object.keys(args).some(k=>k!=='workspaceId'))stale();
       result=await entry.reader.call(activate?'ia_open_explorer':name,

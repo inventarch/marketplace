@@ -5,18 +5,11 @@ import {digest} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
+import {one,refs,texts,participant,methodFor} from './desk-evidence.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
 // participate. Never interpret prose, the display title or a profile as a grant.
 export const authority=Symbol('local guard evidence');
-const one=rows=>rows.length===1?rows[0]:undefined;
-function values(row,section,key){
-  const field=one(row?.sections?.filter(s=>s.name===section)??[])?.fields?.filter(f=>f.key===key)??[];
-  const v=one(field)?.value;
-  return v?.kind==='list'?v.items:v?[v]:[];
-}
-const refs=(r,s,k,type)=>values(r,s,k).filter(v=>v.kind==='ref'&&v.discriminator===type).map(v=>v.name);
-const texts=(r,s,k)=>values(r,s,k).map(v=>v.text).filter(v=>typeof v==='string');
 export function constraints(data,position){
   const rows=data.rows??[];
   const desks=[...data.extra.values()].filter(d=>d.word==='desk');
@@ -26,38 +19,31 @@ export function constraints(data,position){
   const denied=cause=>({status:'unresolved',cause});
   if(position.version===undefined)return denied('lifecycle');
   if(focus.item&&!stage)return denied('stage');
-  const desk=one(desks.filter(d=>stage?d.id===stage.desk||d.title===stage.desk:d.id===focus.deskId));
+  if(data.invalidDesk)return denied('declaration');
+  const desk=one(desks.filter(d=>d.id===focus.deskId&&(!stage||d.id===stage.desk||d.title===stage.desk||d.id.split('/').at(-1)===stage.desk)));
   if(!desk){
-    if(desks.length||stage||position.total||data.invalidDesk)return denied('desk');
+    if(desks.length||stage||position.total)return denied('desk');
     const workspace=one(rows.filter(r=>r.identity===data.owner&&r.discriminator==='workspace'));
     const owner=one(refs(workspace,'composition','steward','agent'));
-    if(!owner||!one(rows.filter(r=>r.discriminator==='agent'&&r.name===owner)))return denied('steward');
-    const mandates=rows.filter(r=>r.discriminator==='mandate'&&
-      one(refs(r,'authority','participant','agent'))===owner&&
-      refs(r,'authority','scope','workspace').includes(workspace.name));
-    if(!mandates.length)return denied('mandate');
-    if(!mandates.every(m=>texts(m,'authority','moves').includes('Observation')))return denied('observation');
-    return {status:'scoped',desk:data.owner,workspaceOnly:true,owner,mandates:mandates.map(m=>m.identity),
+    const contact=owner&&participant(rows,workspace.name,owner);
+    if(!contact)return denied('steward');
+    if(!contact.mandates.length)return denied('mandate');
+    if(!contact.moves.includes('Observation'))return denied('observation');
+    return {status:'scoped',desk:data.owner,workspaceOnly:true,owner,mandates:contact.mandates.map(m=>m.identity),
       moves:['Observation'],effects:['read'],covers:[],revision:data.context.sourceRevision};
   }
-  const find=(kind,name)=>one(rows.filter(r=>r.discriminator===kind&&r.name===name));
   const [,workspace]=desk.id.split('/');
   const owner=one(data.edges.filter(e=>e.from===desk.id&&e.predicate==='owner'));
   const agent=one(rows.filter(r=>r.identity===owner?.to&&r.discriminator==='agent'));
   const primary=data.primary?.get(desk.id);
-  if(!agent||!find('agent',agent.name)||!find('workspace',workspace)||!primary)return denied('declaration');
-  const mandates=rows.filter(r=>r.discriminator==='mandate'
-    &&one(refs(r,'authority','participant','agent'))===agent.name
-    &&refs(r,'authority','scope','workspace').includes(workspace));
-  const capability=one(rows.filter(r=>r.discriminator==='capability'
-    &&one(refs(r,'invocation','agent','agent'))===agent.name
-    &&(r.name===primary||find('playbook',primary)&&refs(r,'composition','playbooks','playbook').includes(primary))));
-  if(!mandates.length)return denied('mandate');
+  const person=agent&&participant(rows,workspace,agent.name);
+  if(!person||!primary)return denied('declaration');
+  if(!person.mandates.length)return denied('mandate');
+  const capability=methodFor(rows,agent.name,primary);
   if(!capability)return denied('capability');
-  const moves=texts(mandates[0],'authority','moves').filter(move=>mandates.every(m=>texts(m,'authority','moves').includes(move)));
   return {status:'scoped',desk:desk.id,owner:agent.name,capability:capability.name,
-    mandates:mandates.map(r=>r.identity),moves,effects:texts(capability,'execution','effects'),
-    covers:mandates.map(r=>texts(r,'authority','covers')),revision:data.context.sourceRevision,
+    mandates:person.mandates.map(r=>r.identity),moves:person.moves,effects:texts(capability,'execution','effects'),
+    covers:person.covers,revision:data.context.sourceRevision,
     ...(stage?{stage:{id:stage.id,kit:stage.kit,actor:stage.actor,status:stage.status,item:item.id,revision:item.revision}}:{})};
 }
 
@@ -232,7 +218,7 @@ export function refusal(event,selection,record){
   const patch=['apply_patch','Write','Edit'].includes(tool);
   const key=patch?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
   // No record can allow these, so do not send the owner to change one.
-  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);

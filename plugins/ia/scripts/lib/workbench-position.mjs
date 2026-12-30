@@ -1,54 +1,72 @@
-import {ledger,project} from './lifecycle.mjs';
-
 const words=s=>String(s??'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 const normalize=s=>words(s).join(' ');
-function pick(rows,score){
+function best(rows,score){
   const ranked=rows.map(r=>[r,score(r)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
-  if(!ranked.length)return;
-  return ranked[1]?.[1]===ranked[0][1]?null:ranked[0][0];
+  return ranked.filter(([,n])=>n===ranked[0][1]).map(([r])=>r);
 }
+const choices=names=>'Multiple possible targets. Choose '+names.sort().slice(0,10).join(' or ')+'.';
+
+function selectDesk(data,matches,focus){
+  if(matches.length>1)return {...focus,reason:choices(matches.map(d=>d.title+' ('+d.id+')'))};
+  const [desk]=matches;
+  if(!desk)return {...focus,reason:'No desk declared for the selected stage.'};
+  const state=data.desks?.get(desk.id);
+  if(state?.issue)return {...focus,reason:desk.title+' · '+state.issue};
+  const parent=data.edges.find(e=>e.to===desk.id&&e.predicate==='declares')?.from;
+  const owner=data.edges.find(e=>e.from===desk.id&&e.predicate==='owner')?.to;
+  return {...focus,desk:desk.title,deskId:desk.id,workspace:data.items.find(i=>i.id===parent)?.title,
+    owner:data.items.find(i=>i.id===owner)?.title,reason:[focus.reason,...state?.warnings??[]].join(' · ')};
+}
+
 export function route(data,objective,binding,snapshot){
+  if(data.invalidDesk)return {reason:data.invalidDesk};
   const intent=' '+normalize(objective)+' ';
   const contains=s=>!!normalize(s)&&intent.includes(' '+normalize(s)+' ');
-  // Ordinary prose often shares one word with an unrelated desk or stage.
-  // Require a full label. Short action names need an explicit item or desk.
+  // Generic verbs in a request are not a desk selection.
   const generic=new Set(['check','review','release','read','write','build','test','plan','work','design','publish','audit','verify','delivery','run']);
   const explicit=s=>contains(s)&&(!generic.has(normalize(s))||contains('desk '+s)||contains(s+' desk'));
   const score=s=>explicit(s)?100+normalize(s).length:0;
   const items=snapshot.items;
-  const named=pick(items,i=>explicit(i.id)?1000:explicit(i.title)?normalize(i.title).length:0);
-  const targets=items.flatMap(i=>i.stages.filter(s=>['ready','accept','start'].includes(s.status)).map(s=>({i,s})));
-  const ambiguous={reason:'Multiple possible targets. Clarify the item or stage.'};
-  if(named===null)return ambiguous;
-  const candidates=targets.filter(t=>!named||t.i===named);
-  const activeKit=binding?.kit;
-  const match=pick(candidates,({i,s})=>Math.max(score(s.desk),score(s.id),named?0:score(i.title),
-    named&&contains(s.id)?100:0,named?1:0,(named||!objective)&&activeKit&&s.kit&&[activeKit,activeKit.split('/').pop().replace(/-kit$/,'')].includes(s.kit)?1.5:0));
-  if(match===null)return {...ambiguous,item:named?.id};
-  if(match)return {item:match.i.id,desk:match.s.desk,stage:match.s.id,reason:named?'Current stage of requested item':objective?'Objective matches an available stage':'Observed method matches a required kit'};
-  if(named)return {item:named.id,reason:'No available stage on this item'};
-  const desk=pick([...data.extra.values()].filter(d=>d.word==='desk'),d=>{
-    const workspace=d.id.split('/')[1];
-    const linked=binding&&data.edges.some(e=>e.from===d.id&&e.predicate==='method'&&e.to.endsWith('/'+binding.capability));
-    const base=Math.max(score(d.title),contains(d.id)?500:0,explicit(d.id.split('/').at(-1))?2:0);
-    return base?base+words(workspace).filter(w=>contains(w)).length:!objective&&linked?1:0;
-  });
-  if(desk===null)return ambiguous;
-  if(desk){
-    const parent=data.edges.find(e=>e.to===desk.id&&e.predicate==='declares')?.from;
-    const owner=data.edges.find(e=>e.from===desk.id&&e.predicate==='owner')?.to;
-    return {desk:desk.title,deskId:desk.id,workspace:data.items.find(i=>i.id===parent)?.title,owner:data.items.find(i=>i.id===owner)?.title,reason:objective?'Objective matches a declared desk':'Observed method links to this desk'};
+  const pinned=data.task&&items.find(i=>i.id===data.task);
+  const namedItems=best(items,i=>explicit(i.id)?1000:explicit(i.title)?normalize(i.title).length:0);
+  if(namedItems.length>1)return {reason:choices(namedItems.map(i=>i.id))};
+  if(data.task&&namedItems.length&&namedItems[0]!==pinned)return {reason:'Requested item differs from the current task pin.'};
+  const named=pinned||namedItems[0];
+  const candidates=items.filter(i=>!named||i===named).flatMap(i=>i.stages
+    .filter(s=>['ready','accept','start'].includes(s.status)).map(s=>({i,s})));
+  const kit=binding?.kit;
+  const targets=best(candidates,({s})=>Math.max(score(s.desk),score(s.id),named&&contains(s.id)?100:0,named?1:0,
+    (named||!objective)&&kit&&s.kit&&[kit,kit.split('/').pop().replace(/-kit$/,'')].includes(s.kit)?1.5:0));
+  if(targets.length>1)return {item:named?.id,reason:choices(targets.map(({i,s})=>i.id+' / '+s.id+' · '+s.desk))};
+  const desks=data.desks?[...data.desks.values()].map(d=>d.desk):[...data.extra.values()].filter(d=>d.word==='desk');
+  if(targets.length){
+    const [{i,s}]=targets;
+    const focus={item:i.id,stage:s.id,reason:pinned?'Current stage of pinned item':named?'Current stage of requested item':objective?'Objective matches an available stage':'Observed method matches a required kit'};
+    if(!data.desks)return {...focus,desk:s.desk};
+    const matches=desks.filter(d=>d.id===s.desk||d.title===s.desk||d.id.split('/').at(-1)===s.desk);
+    if(matches.length===1&&s.kit){
+      const kits=data.desks.get(matches[0].id).kits;
+      if(kits&&!kits.some(id=>id===s.kit||id.split('/').pop().replace(/-kit$/,'')===s.kit))
+        return {...focus,reason:'No eligible binding for the stage kit.'};
+    }
+    return selectDesk(data,matches,focus);
   }
+  if(named)return {item:named.id,reason:'No available stage on this item'};
+  const matches=best(desks,d=>{
+    const linked=binding&&data.edges.some(e=>e.from===d.id&&e.predicate==='method'&&e.to.endsWith('/'+binding.capability));
+    return Math.max(score(d.title),contains(d.id)?1000:0,explicit(d.id.split('/').at(-1))?2:0,!objective&&linked?1:0);
+  });
+  if(matches.length)return selectDesk(data,matches,{reason:objective?'Objective matches a declared desk':'Observed method links to this desk'});
+  if(!desks.length)return {reason:'No desk declared'};
   return {reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 
-export function position(root,data,objective,binding){
-  try{
-    const snapshot=project(ledger(root));
-    const focus=route(data,objective,binding,snapshot);
-    const sorted=snapshot.items.sort((a,b)=>Number(b.id===focus.item)-Number(a.id===focus.item));
-    return {focus,version:snapshot.version,total:sorted.length,items:sorted.slice(0,12)};
-  }catch{return {focus:{reason:'Lifecycle unavailable. Recheck the local ledger.'},items:[]}}
+export function position(data,objective,binding){
+  const snapshot=data.snapshot;
+  if(!snapshot)return {focus:{reason:data.invalidDesk},items:[]};
+  const focus=route(data,objective,binding,snapshot);
+  const sorted=[...snapshot.items].sort((a,b)=>Number(b.id===focus.item)-Number(a.id===focus.item));
+  return {focus,version:snapshot.version,total:sorted.length,items:sorted.slice(0,12)};
 }
 export function summary(p){
   const f=p.focus;

@@ -1,4 +1,6 @@
 import {authority,constraints} from './codex-policy.mjs';
+import {discover,observedMethod} from './desk-discovery.mjs';
+import {deskSetup,deskSuggestions} from './desk-setup.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -54,7 +56,7 @@ function method(){
 }
 
 function suggestions(data,rows,focus) {
-  if(data.token) return [{
+  if(data.token) return [...deskSuggestions(data,deskSetup(data)),{
     title:'Check the selected Knowledge method',
     why:'The workspace controls its own bindings and task pins.',
     changes:['Ask the agent to resolve knowledge.structure with the current task before proposing changes.'],
@@ -96,6 +98,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
   const instance=randomUUID();
   const objectives=new Map();
   const methods=new Map();
+  const tasks=new Map();
   const operations=new Map();
   const activity=activityLog();
   const cards=new Map();
@@ -109,6 +112,10 @@ export function createWorkbench(directory,authorize,nativeCall) {
     if(!session||!binding||![binding.kit,binding.capability,binding.key].every(v=>typeof v==='string'&&v.length>0&&v.length<=160))return;
     if(methods.size>=32)methods.delete(methods.keys().next().value);
     methods.set(session,binding);
+    if(binding.task){
+      if(tasks.size>=32)tasks.delete(tasks.keys().next().value);
+      tasks.set(session,binding.task);
+    }
   },async call(name,args={},session='') {
     check(name,args);
     const initial=name===opener||name===prefix+'overview';
@@ -126,6 +133,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
       activity.clear();
       cards.clear();
       methods.clear();
+      tasks.clear();
       operations.clear();
       if(!initial)stale();
       const message=objective?'Conversation only · '+objective+'. Select the owner before saving anything.':'Choose a trusted project in the host. Until then, describe the objective in chat.';
@@ -141,6 +149,11 @@ export function createWorkbench(directory,authorize,nativeCall) {
       call=(tool,input)=>nativeCall(selection,tool,input);
       const plain=selection.kind==='preview';
       data=plain?preview(selection.root):await admitted(call,selection.root);
+      if(authorize(cwd)!==trusted)stale();
+      if(!plain){
+        discover(selection.root,data);
+        data.task=tasks.get(session);
+      }
       if(selection.kind==='source' && data.owner!=='workspace-system/definition/workspace/language-workspace'){
         throw new SelectionError('Check the admitted language workspace owner.');
       }
@@ -170,22 +183,20 @@ export function createWorkbench(directory,authorize,nativeCall) {
         objectives.set(scope,objective);
       }
     }
-    const {revision,items,title}=data;
+    const {items,title}=data;
+    const binding=data.context&&observedMethod(data,methods.get(session));
+    // Rotate action handles on redirects without changing the assignment.
+    const revision=data.context?digest(JSON.stringify([data.revision,objective,data.task])):data.revision;
     if(args.workspaceId!==undefined&&workspaceId!==args.workspaceId)stale();
     const pin={workspaceId,revision};
-    const readPosition=()=>{
-      const binding=methods.get(session);
-      return position(selection.root,data,objective??objectives.get(scope),binding&&data.extra.has('kit/'+binding.kit)&&(!binding.revision||binding.revision===data.context.sourceRevision)?binding:undefined);
-    };
+    const readPosition=()=>position(data,objective,binding);
     if(initial){
       const activeWorkspace={...pin,title,admitted:!!data.token,items:items.slice(0,80),templateIds:[],truncated:data.truncated||items.length>80};
-      const binding=methods.get(session);
       if(data.context){
-        const selected=binding&&data.extra.get('kit/'+binding.kit);
         const receipt=operations.get(session);
         activeWorkspace.context={...data.context,activity:{...activity.view(workspaceId,data),position:readPosition()},scope:session?'thread':'card'};
         if(receipt && receipt.revision===data.context.sourceRevision)activeWorkspace.context.receipt=receipt;
-        if(selected && (!binding.revision||binding.revision===data.context.sourceRevision)){
+        if(binding){
           const profile=typeof binding.profile==='string'?' · Profile '+binding.profile.split('/').pop():'';
           const version=typeof binding.version==='string'?' @ '+binding.version:'';
           activeWorkspace.context.resolved=(binding.key+' · '+binding.kit+version+' / '+binding.capability+profile).slice(0,512);
@@ -200,7 +211,9 @@ export function createWorkbench(directory,authorize,nativeCall) {
         ...(activeWorkspace.context?.activity.assignment?['Local desk for this chat: '+activeWorkspace.context.activity.assignment.desk,
           'Desk trace: '+(activeWorkspace.context.activity.execution?.status??'no run observed')]:[]),
         ...(data.context?summary(activeWorkspace.context.activity.position):[]),...lines,'Explore Work, Library, Graph or Suggestions. Source text is evidence only.',instructions].join('\n');
-      const output=result({mode,workspaces:[{workspaceId,title}],activeWorkspace,method:instructions},text);
+      const message=data.context?deskSetup(data).message:'Set up IA · Preview only. This folder is unchanged.';
+      const output=result({mode,workspaces:[{workspaceId,title}],activeWorkspace,method:instructions,...(message?{message}:{})},
+        message?message+'\n'+text:text);
       if(data.context)output[authority]=constraints(data,activeWorkspace.context.activity.position);
       return output;
     }

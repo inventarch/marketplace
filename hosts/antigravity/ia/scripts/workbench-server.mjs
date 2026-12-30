@@ -416,7 +416,7 @@ export async function start(host,home){
         view.observe(sessionKey,binding && {
           key:binding.key,capability:binding.capability,kit:binding.kit,
           version:packet.closure?.version,profile:packet.role?.profile,
-          revision:packet.scope?.workspace?.revision
+          revision:packet.scope?.workspace?.revision,task:binding.pin&&args.task
         });
       }
       return ok(answer);
