@@ -49,6 +49,13 @@ test('ready names what a release lacks, and asks for a publish only when that is
   write(root, 'plugins/ia/config/public-kits.json', { package: '@inventarch/public-kits', version: '2.0.0' });
   write(root, 'plugins/ia/.mcp.json', { mcpServers: { ia: { command: 'node' }, account: { type: 'http', url: 'https://api.example.invalid/mcp' } } });
   assert.deepEqual(requirements(root).endpoints, ['https://api.example.invalid/mcp']);
+  // An address that comes from a plugin option is checked at the option's default.
+  write(root, 'plugins/ia/.mcp.json', { mcpServers: { account: { type: 'http', url: '${user_config.server}/mcp' } } });
+  write(root, 'plugins/ia/.claude-plugin/plugin.json', { version: '1.0.0', userConfig: { server: { type: 'string', default: 'https://api.example.invalid' } } });
+  assert.deepEqual(requirements(root).endpoints, ['https://api.example.invalid/mcp']);
+  write(root, 'plugins/ia/.claude-plugin/plugin.json', { version: '1.0.0', userConfig: { server: { type: 'string' } } });
+  assert.throws(() => requirements(root), /gives it no default/);
+  write(root, 'plugins/ia/.mcp.json', { mcpServers: { ia: { command: 'node' }, account: { type: 'http', url: 'https://api.example.invalid/mcp' } } });
   const kits = 'https://registry.npmjs.org/@inventarch/public-kits/2.0.0';
   const mcp = 'https://api.example.invalid/mcp';
   const answer = async (statuses, calls = []) => ready(root, {

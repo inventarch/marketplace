@@ -38,7 +38,13 @@ export function requirements(root) {
   for (const plugin of plugins(root)) {
     let servers = {};
     try { servers = json(`plugins/${plugin}/.mcp.json`).mcpServers; } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    for (const server of Object.values(servers)) if (server.type === 'http') endpoints.add(server.url);
+    // An address may name a plugin option (${user_config.<option>}). Its default is what a person who chose nothing uses.
+    const option = (_, name) => {
+      const value = json(`plugins/${plugin}/.claude-plugin/plugin.json`).userConfig?.[name]?.default;
+      if (typeof value !== 'string') throw new Error(`plugins/${plugin} names the option ${name} in an address, but gives it no default`);
+      return value;
+    };
+    for (const server of Object.values(servers)) if (server.type === 'http') endpoints.add(server.url.replace(/\$\{user_config\.(\w+)\}/g, option));
   }
   return { packages: [['@inventarch/cli', cli], ['@inventarch/mcp-door', cli], [kits.package, kits.version]], publicKits: kits.package, endpoints: [...endpoints] };
 }
