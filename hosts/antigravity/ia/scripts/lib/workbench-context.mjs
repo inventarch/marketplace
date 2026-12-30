@@ -1,5 +1,6 @@
 // Project declarations describe possible work. Only the door can resolve a method.
 import {join} from 'node:path';
+import {declarable} from './codex-shell.mjs';
 
 const key = value => typeof value==='string' && /^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(value);
 const text = (value,max=512) => typeof value==='string' ? value.trim().slice(0,max) : '';
@@ -14,6 +15,7 @@ export function describeContext(rows, data, read, digest, present) {
   const sourceRevision=data.revision;
   const extra=new Map();
   data.primary=new Map();
+  data.commands=new Map();
   data.rows=rows;
   const link=(from,to,predicate)=>{if(from&&to)data.edges.push({from,to,predicate,origin:'declared'})};
   const inputs=[];
@@ -54,9 +56,15 @@ export function describeContext(rows, data, read, digest, present) {
       if(!system)data.invalidDesk='The desk declaration does not identify this workspace.';
       continue;
     }
-    if(!system)data.deskDocument=doc;
     const desks=doc.desks;
     const idFor=k=>'desk/'+doc.workspace+'/'+k;
+    if(!system){
+      data.deskDocument=doc;
+      if(doc.default!==undefined){
+        if(desks.filter(d=>d?.id===doc.default).length===1&&key(doc.default))data.defaultDesk=idFor(doc.default);
+        else data.invalidDesk='The default desk is not declared in '+path+'.';
+      }
+    }
     for(const desk of desks){
       if(!key(desk?.id)){data.invalidDesk='Invalid local desk key in '+path+'.';continue}
       const id=idFor(desk.id);
@@ -72,6 +80,10 @@ export function describeContext(rows, data, read, digest, present) {
     if(!entry)continue;
     const {desk,parent,path,desks,idFor}=entry;
     if(key(desk.method))data.primary.set(id,desk.method);
+    if(desk.commands!==undefined){
+      if(Array.isArray(desk.commands)&&desk.commands.length<=64&&desk.commands.every(declarable))data.commands.set(id,desk.commands);
+      else data.invalidDesk='A command of '+id+' is not one plain command line.';
+    }
     const summary=['owner','decider','takes','gives','gate','refusal','method'].filter(k=>text(desk[k])).map(k=>k+': '+text(desk[k])).join('\n');
     add({id,word:'desk',title:text(desk.label)||desk.id,status:'Declared',locator:path+'#'+desk.id,summary},parent);
     if(key(desk.owner))link(id,index.get('agent/'+desk.owner),'owner');

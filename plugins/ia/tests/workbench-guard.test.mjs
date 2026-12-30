@@ -45,7 +45,7 @@ test('IA requires both local admission and the same thread session before a cove
   assert.equal(await blocked(),true);
 });
 
-import {authority,refusal,resolved} from '../scripts/lib/codex-policy.mjs';
+import {authority,inForce,refusal,resolved} from '../scripts/lib/codex-policy.mjs';
 import {current} from '../scripts/lib/codex-enrollment.mjs';
 
 test('desk coverage and actual method evidence intersect on every patch',t=>{
@@ -86,8 +86,14 @@ test('desk coverage and actual method evidence intersect on every patch',t=>{
   for(const changes of [{moves:[]},{effects:[]},{stage:{actor:'other',status:'start'}},
     {stage:{actor:'editor',status:'accept'}},{stage:{actor:'editor',status:'start',kit:'another'}}])
     assert.ok(check(event,{...policy,...changes}));
-  for(const changes of [{key:'work.task'},{version:'2.0.0'},{conditional:true},{required:['check']}])
+  for(const changes of [{key:'work.task'},{version:'2.0.0'},{required:['check']}])
     assert.ok(check(event,policy,{...method,...changes}));
+  // A rule that may apply counts as one that does. It is named, not a lock.
+  const pending=resolved({...packet,references:[{identity:'g/governance/law/own-worktree',when:'activation'},{identity:'g/governance/law/other',when:'always'}]},selection,policy);
+  assert.deepEqual(pending.conditional,['own-worktree']);
+  assert.equal(check(event,policy,pending),undefined);
+  assert.match(inForce({method:pending}),/in force.*own-worktree/);
+  assert.equal(inForce({method}),'');
   // A kit offers checks without requiring them, as every bundled delivery kit does.
   assert.equal(check(event,policy,{...method,runner:['lint']}),undefined);
   const observe=enrollment(home);

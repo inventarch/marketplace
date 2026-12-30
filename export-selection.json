@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "4edde406fa8fa50a5f032f79cae35b020fe8696b4aa0078b258a8df122a9d346"
+      "sha256": "8ec07e11443ed8910782d50deef8fa1907b70d160d1512dbeda37047f1448a10"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "plugins/ia/scripts/codex-pre-tool.mjs",
-      "sha256": "dea2d90ac36f26fb0adb56320cfe66223ca8c3e81ebbea33bb165f903b4ec090"
+      "sha256": "c3cb4d4cd412b8b2ea70680aa3ac3335966b117ed94bc964c3fe64a71a172025"
     },
     {
       "path": "plugins/ia/scripts/delegate.mjs",
@@ -1313,7 +1313,7 @@
     },
     {
       "path": "plugins/ia/scripts/desk.mjs",
-      "sha256": "3dc8a2e75fe2e187548177ed154b43302a727e4cb5126f1d80b99e3a64c81049"
+      "sha256": "728b0bcdec9ce300656a84754bc4756ddfc61c90c4203e5f19bbf48981fc2563"
     },
     {
       "path": "plugins/ia/scripts/door.mjs",
@@ -1401,7 +1401,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "ecf0d38cb72da6195653486a77bcf21c648ab46073ab8135500b4ef828ef76ad"
+      "sha256": "ce7e656c0b920e8f04707e33fee51b0b8496b3ff5fcc3dfc99b16f7c22b65db4"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1412,12 +1412,20 @@
       "sha256": "f72fa12407f4d3868bd7329e3e3e95f9473ee95dba3c839909e01b2bb77ab036"
     },
     {
+      "path": "plugins/ia/scripts/lib/codex-shell.mjs",
+      "sha256": "af1221cbec3c9f716be0d8aae1d9a7fbe9788bffe70ebe11f2e0779b9f832a82"
+    },
+    {
       "path": "plugins/ia/scripts/lib/design-client.mjs",
       "sha256": "a88b43c9d9658114c8bcb34c0a8295cf93f31e122201c823b1e0a265bd9e4715"
     },
     {
       "path": "plugins/ia/scripts/lib/desk-discovery.mjs",
       "sha256": "0c107fc05d46cf06c10766fb7df80c92b136523c4bec3485cde4b00b71c2ce4e"
+    },
+    {
+      "path": "plugins/ia/scripts/lib/desk-engineering.mjs",
+      "sha256": "acb54b54658a4725b1a51c37c72ad4cab244fab192f9126bdb4f274a3007a271"
     },
     {
       "path": "plugins/ia/scripts/lib/desk-evidence.mjs",
@@ -1461,11 +1469,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-contract.mjs",
-      "sha256": "10754f219bbfc7cecbf6ebed007d98a11b6d976b6cbcbf58255d2da1cdf02a50"
+      "sha256": "a5f558295bfcb15001caffd8a7308abf22e1f95bcec4fc2414ab83fc58a96e12"
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
-      "sha256": "892bd69d3e07963c7bce64d39f00478817f83a30f44fe2a1a521a85f4cb6705c"
+      "sha256": "3323cd4bfd9aef23554c0564543524800b162d9cfe135ef294aa7b17f584cab0"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1505,7 +1513,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "4a7800dff40159ad3be4d57f902cf9ee1f22566ef1410330671e5620aa95b8b2"
+      "sha256": "ddd3c4df40e4be18d7df2ccb18a5ad4d5adaa0ab2f36424a834d3fc1e411244a"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",
@@ -1545,11 +1553,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-context.mjs",
-      "sha256": "04c8785204b774052f1789e56c23dc8e84c9a2b392e8fc9d80c5e5c0c660ff3a"
+      "sha256": "bbaec0923010c5079bebac24af07c92e86d92db4dd76f64369b07025b18af853"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-position.mjs",
-      "sha256": "d6cf3e316005bdbf40cdf903b86aeb68ce285550ed4641af7da493cc0a634d83"
+      "sha256": "94a2c7ee55a18121820af7308b64d32bd355dad7f620bf1c5fd216c79d8a4e7a"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",
@@ -1565,7 +1573,7 @@
     },
     {
       "path": "plugins/ia/scripts/lobby-repair.mjs",
-      "sha256": "7a3b42d7286fbc710ce54861643722c27312d7be06033b2127e7e32395843266"
+      "sha256": "c7e17b1ac1917b80cddad17f60c9fad3020485ae1ab16b01f0c713fa8ed12dbb"
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
@@ -1617,7 +1625,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "5ec900f9f0b40a29cc123db1c95eafa4838fa6e3b6875c0b7840ebfc02c1132a"
+      "sha256": "b56b1017abd95cc440567d99102ffbbc1b8d3efb2c1217b17d53370a2fdb3a4c"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

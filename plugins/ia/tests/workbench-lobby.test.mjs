@@ -188,7 +188,8 @@ test('a destination desk intersects every mandate and cannot fall back to the wo
     edges:[{from:id,to:person,predicate:'owner'}]};
   const position={version:0,focus:{deskId:id},items:[]};
   const check=tool_name=>deskRefusal({tool_name},{root:'here'},{peer:true,policy:deskPolicy(data,position)});
-  assert.match(check('Bash'),/never allows this tool/);
+  assert.match(check('Bash'),/cannot verify this command/);
+  assert.match(check('spawn_agent'),/never allows this tool/);
   assert.match(check('mcp__ia__ia_records'),/Resolve knowledge.structure/);
   assert.equal(deskPolicy(data,{...position,focus:{}}).status,'unresolved');
   data.rows.push(limit('second','Verification'));

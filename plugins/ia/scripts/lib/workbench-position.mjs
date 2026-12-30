@@ -62,6 +62,9 @@ export function route(data,objective,binding,snapshot){
   });
   if(matches.length)return selectDesk(data,matches,{reason:objective?'Objective matches a declared desk':'Observed method links to this desk'});
   if(!desks.length)return {reason:'No desk declared'};
+  // The owner names one desk for work that no other label claims. A tie still asks.
+  const fallback=objective&&!data.task?desks.filter(d=>d.id===data.defaultDesk):[];
+  if(fallback.length)return selectDesk(data,fallback,{reason:'Default desk of this workspace'});
   return {reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 

@@ -6,6 +6,7 @@ import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
 import {one,refs,texts,participant,methodFor} from './desk-evidence.mjs';
+import {commandKind} from './codex-shell.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
 // participate. Never interpret prose, the display title or a profile as a grant.
@@ -43,7 +44,7 @@ export function constraints(data,position){
   if(!capability)return denied('capability');
   return {status:'scoped',desk:desk.id,owner:agent.name,capability:capability.name,
     mandates:person.mandates.map(r=>r.identity),moves:person.moves,effects:texts(capability,'execution','effects'),
-    covers:person.covers,revision:data.context.sourceRevision,
+    covers:person.covers,commands:data.commands?.get(desk.id)??[],revision:data.context.sourceRevision,
     ...(stage?{stage:{id:stage.id,kit:stage.kit,actor:stage.actor,status:stage.status,item:item.id,revision:item.revision}}:{})};
 }
 
@@ -92,11 +93,13 @@ export function resolved(packet,selection,scope){
   const kitRoot=realpathSync.native(envelope.kitRoot);
   return {key:b.key,kit:b.kit,version:c.version,archive:c.archive,capability:b.capability,
     digest:packet.digest,kitRoot,material:fingerprint(kitRoot),runner:ops.runner,required:evidence.required,
-    conditional:packet.references.some(r=>r.when==='activation')};
+    conditional:packet.references.filter(r=>r.when==='activation').map(r=>String(r.identity).split('/').at(-1).slice(0,120))};
 }
 const graph=new Set('ia_context ia_select ia_get ia_records ia_resolve ia_search ia_traverse ia_read ia_next ia_position ia_vocabulary'.split(' '));
 const knowledge=new Set('ia_kb_check ia_kb_search ia_kb_read ia_kb_resolve ia_kb_traverse'.split(' '));
 const control=new Set(['ia_method','ia_catalogue','ia_scope']);
+// Codex reports every shell call as Bash.
+const terminals=new Set(['Bash','exec_command','shell_command']);
 const escape=p=>isAbsolute(p)||p==='..'||p.startsWith('..'+sep);
 function covered(root,cwd,path,groups){
   if(!path||path.trim()!==path||/[\x00-\x1f*?"<>|]/.test(path)||path.includes('\\')||path.includes(':')||isAbsolute(path)||path.split('/').some(x=>!x||x==='..'||x==='.'||/[. ]$/.test(x)))return false;
@@ -203,6 +206,10 @@ export function confined(event,root){
     return covered(root,base,name,whole)&&!/(?:^|\/)\.(?:codex|git)(?:\/|$)/i.test(relative(root,resolve(base,name)).split(sep).join('/'))&&!nested(root,resolve(base,name));
   }))return outside();
 }
+// The guard cannot decide when a conditional rule applies, so it assumes that
+// it does and says so. The agent never gets to treat one as switched off.
+export const inForce=record=>record?.method?.conditional?.length?
+  ' These rules of the method are in force for this step: '+record.method.conditional.join(', ')+'.':'';
 export function refusal(event,selection,record){
   const {root}=selection;
   const tool=event.tool_name;
@@ -216,22 +223,34 @@ export function refusal(event,selection,record){
   const {policy:p,method:m}=record;
   const read=graph.has(ia)||knowledge.has(ia);
   const patch=['apply_patch','Write','Edit'].includes(tool);
-  const key=patch?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
+  const shell=terminals.has(tool);
+  const key=patch||shell?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
   // No record can allow these, so do not send the owner to change one.
-  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  if(!read&&!patch&&!shell)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  if(shell&&(p?.status!=='scoped'||p.workspaceOnly))return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. A shell needs a declared desk, and this conversation has none.');
+  let command;
+  if(shell){
+    command=Object.keys(input).every(k=>k==='command')?commandKind(input.command,root,event.cwd,p.commands):undefined;
+    if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
+      (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.'));
+  }
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
     return say(code,why+(absent?' Separately, '+key+' is not bound in this workspace.':''));
   }
-  const move=read?'Observation':'Synthesis';
-  const effect=read?'read':'local-write';
+  const move=read||command==='read'?'Observation':command?'Execution':'Synthesis';
+  const effect=read||command==='read'?'read':'local-write';
   if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
   if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
-  if(patch){
+  if(patch||command==='declared'){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
+  }
+  if(patch){
     const targets=patchTargets(input);
     if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
+    // It names the desk's own commands and the default desk.
+    if(targets.some(target=>/(?:^|[\\/])desks\.json$/i.test(target)))return say('IA-LOBBY-COVERAGE','A desk cannot change a desk declaration. The workspace owner does that.');
     if(!targets.every(target=>{
       if(!record.peer)return covered(root,event.cwd,target,p.covers);
       const absolute=target.split(sep).join('/');
@@ -256,5 +275,5 @@ export function refusal(event,selection,record){
   }
   if(fingerprint(m.kitRoot)!==m.material)return say('IA-LOBBY-METHOD-STALE','Kit changed. Resolve the method again.');
   // The runner lists every check a kit offers. Only required ones count.
-  if(!read&&m.conditional)return say('IA-LOBBY-EVIDENCE-REQUIRED','The method has rules that apply only sometimes, and this guard cannot tell when.');
+  // A rule that may apply is in force, like one that always does. See inForce.
 }

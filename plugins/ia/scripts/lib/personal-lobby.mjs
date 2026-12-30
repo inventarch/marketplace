@@ -71,6 +71,24 @@ export function registry(home,cwd,authorize){
   }catch{ /* unreadable, so nothing shows that it is not affected */ }
   return {broken:true};
 }
+// What the owner would confirm: the same private folder and members as now,
+// with the current bytes of the three pinned files. Never another folder.
+export function renewal(home){
+  const file=join(home,'ia-guard','lobby.json');
+  const pointer=read(file);
+  if(pointer.version!==1||!isAbsolute(pointer.folder??'')||!exact(pointer.folder))throw Error('The pointer does not name one ordinary private folder.');
+  const folder=resolve(pointer.folder);
+  const names=['workspace.ia','desks/personal-assistant.ia'];
+  const identity=names.map(f=>digest(bytes(join(folder,'.ia','src',f))));
+  const index=read(join(folder,'.ia','office','projects.json'));
+  const next={...pointer,digest:digest(JSON.stringify(index)),identity};
+  if(!assistant(folder,next))throw Error('The private folder no longer holds the reviewed intake profile.');
+  const changed=names.filter((_,i)=>identity[i]!==pointer.identity?.[i]).map(f=>'.ia/src/'+f);
+  if(next.digest!==pointer.digest)changed.push('.ia/office/projects.json');
+  const members=(index.projects??[]).flatMap(p=>(p.members??[]).map(m=>({name:m.name,root:m.root})));
+  if(!members.length||!members.every(m=>label(m.name)&&typeof m.root==='string'&&isAbsolute(m.root)))throw Error('The project registry lists no valid member.');
+  return {file,folder,before:bytes(file).toString('utf8'),next,changed,members};
+}
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
     if(pointer.version!==1||!exact(pointer.folder))return;
