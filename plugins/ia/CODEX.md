@@ -32,7 +32,7 @@ Codex starts the single `ia` server from `.codex-mcp.json` with the thread direc
 
 When an operator has set up a Personal Lobby, a conversation can start in one attached repository and work in another:
 
-1. Call `ia_open_explorer` with the objective. If it names several repositories, add `destination` with one repository's label. A path is refused. A repository named after a phrase such as "using" or "based on" counts as a source.
+1. Call `ia_open_explorer` with the objective. If it names several repositories or none, add `destination` with one repository's label. A path is refused. A repository named after a phrase such as "using" or "based on" counts as a source.
 2. Call `ia_session` without arguments. It returns the destination's own workspace and root. Check both before work. Browsing another card changes neither.
 3. Resolve the method there. After a new objective, repeat both calls. Earlier scope tokens no longer work.
 
@@ -42,4 +42,6 @@ If a step is refused, read its `IA-LOBBY-` code and `Next` sentence, or call `ia
 
 If this conversation cannot do the work, call `ia_lobby_handoff` with `action: "prepare"`, the destination's `projectId` from `list_projects` and a packet. Pass the returned prompt and target to `create_thread` unchanged, then call it with `action: "verify"`. Report success only when it returns `verified: true`. If the outcome is uncertain, verify again before retrying. Never put credentials, tokens, reviewer instructions or restricted evidence in a packet: the check recognizes common credential shapes only. The new conversation establishes its own session and authority.
 
-The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Run it again after every plugin update, then restart Codex, because a running server keeps the code it loaded.
+The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Codex may ask you to trust the changed hook, and skips it until you do. Run the command again after every plugin update, then restart Codex, because a running server keeps the code it loaded.
+
+The guard is not a sandbox. In a lobby repository that has only the IA language, or no IA at all, a conversation keeps the host's own tools while it stays there: patches must remain inside that repository, but a shell command is bounded only by Codex's own sandbox. Selecting another repository ends that exemption for the rest of the conversation.

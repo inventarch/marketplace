@@ -2,8 +2,9 @@
 // server and guard. Only the door and the repositories are synthetic.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,mkdirSync,readdirSync,readFileSync,symlinkSync,writeFileSync,appendFileSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,rmSync,readdirSync,readFileSync,symlinkSync,writeFileSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {lobbyFixture} from './helpers/lobby.mjs';
 import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
@@ -169,6 +170,106 @@ test('an unverified registry or selection is reported and never replaced by the 
   assert.ok((await server.call('ia_lobby_diagnose')).body.problems.some(p=>p.code==='IA-LOBBY-REGISTRY'));
 });
 
+const patch=path=>({command:'*** Begin Patch\n*** Add File: '+path+'\n+x\n*** End Patch'});
+test('a launch repository without a method is confined, and loses the exemption after a redirect',async t=>{
+  const {connect,ask,repos}=lobbyFixture(t),server=connect('Knowledge');
+  const office=join(repos.Office,'evil.txt').replaceAll('\\','/');
+  const from=(tool,input)=>ask(tool,input,'one','Knowledge');
+  await enter(server,'Update the specs');
+  assert.equal((await from('apply_patch',patch('notes.md'))).denied,false);
+  for(const path of [office,'../x.txt','sub/../../x'])assert.equal((await from('apply_patch',patch(path))).code,'IA-LOBBY-COVERAGE');
+  assert.equal((await from('exec_command',{command:'dir',workdir:repos.Office})).denied,true);
+  assert.equal((await from('mcp__codex_app__create_thread',{prompt:'x'})).denied,true);
+  await enter(server,'Change the floor builder');
+  await enter(server,'Update the specs');
+  for(const [tool,input] of [['exec_command',{command:'dir'}],['apply_patch',patch('notes.md')],['spawn_agent',{}]])
+    assert.equal((await from(tool,input)).denied,true,tool);
+  // A preview member never opened the lobby.
+  const plain=(tool,input)=>ask(tool,input,'other','Drafts');
+  assert.equal((await plain('apply_patch',patch(office))).denied,true);
+  assert.equal((await plain('exec_command',{command:'dir',workdir:repos.Office})).denied,true);
+  assert.equal((await plain('apply_patch',patch('notes.md'))).denied,false);
+});
+test('a broken registry never becomes a launch session, and an unlisted project is unaffected',async t=>{
+  const {connect,home}=lobbyFixture(t),server=connect('Apps');
+  const pointer=join(home,'ia-guard','lobby.json');
+  writeFileSync(pointer,JSON.stringify({...JSON.parse(readFileSync(pointer,'utf8')),digest:'x'}));
+  assert.equal((await enter(server,'Change the floor builder')).session.refused,'IA-LOBBY-REGISTRY');
+});
+test('only one of several simultaneous thread requests is allowed',async t=>{
+  const {connect,ask}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const {create}=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
+  const all=await Promise.all(Array.from({length:8},()=>ask('mcp__codex_app__create_thread',create)));
+  assert.equal(all.filter(a=>!a.denied).length,1);
+});
+
+// These go straight to the server, as they would with no guard registered.
+const direct=async(server,name,args={},threadId='one')=>(await server.send('tools/call',{name,arguments:args,_meta:{threadId}})).result;
+const refusedWith=r=>r.structuredContent?.error?.code;
+test('the server alone enforces selection, session, method and claims',async t=>{
+  const {connect,repos,trust,home}=lobbyFixture(t);
+  const server=connect('Apps');
+  await server.ready;
+  assert.equal(refusedWith(await direct(server,'ia_session')),'IA-LOBBY-DESTINATION-UNRESOLVED');
+  await direct(server,'ia_open_explorer',{objective:'Change the floor builder'});
+  assert.equal(refusedWith(await direct(server,'ia_scope')),'IA-LOBBY-SESSION-REQUIRED');
+  assert.equal(refusedWith(await direct(server,'ia_session',{parent:'x'})),'IA-LOBBY-ARGUMENTS');
+  assert.equal(refusedWith(await direct(server,'ia_session',{claim:{}})),'IA-LOBBY-ARGUMENTS');
+  assert.equal((await direct(server,'ia_session')).structuredContent.root,repos.Office);
+  assert.equal(refusedWith(await direct(server,'ia_get')),'IA-LOBBY-BINDING-MISSING');
+  // Back to the launch repository: its own session is needed there too.
+  await direct(server,'ia_open_explorer',{objective:'Change the dashboard'});
+  assert.equal(refusedWith(await direct(server,'ia_get')),'IA-LOBBY-SESSION-REQUIRED');
+  // Another server holds the same record and has not verified it.
+  await direct(server,'ia_open_explorer',{objective:'Change the floor builder'});
+  await direct(server,'ia_session');
+  const second=connect('Apps');
+  await second.ready;
+  assert.equal(refusedWith(await direct(second,'ia_scope')),'IA-LOBBY-ROUTE-STALE');
+  trust('Apps','Knowledge');
+  assert.ok(refusedWith(await direct(server,'ia_scope')));
+  rmSync(join(home,'ia-guard'),{recursive:true});
+  // Without a lobby or guard the door still receives root, as before.
+  assert.notEqual(refusedWith(await direct(server,'ia_session',{root:repos.Apps})),'IA-LOBBY-ROOT-OVERRIDE');
+});
+test('a guard registered without its records says how to finish the set-up',async t=>{
+  const {ask,home}=lobbyFixture(t);
+  rmSync(join(home,'ia-guard'),{recursive:true});
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-GUARD-SETUP');
+});
+test('many conversations keep working when idle doors close',async t=>{
+  const {connect}=lobbyFixture(t),server=connect('Apps');
+  for(let i=0;i<10;i++)await enter(server,'Change the floor builder','t'+i);
+  // The oldest door closed, so its conversation needs a new token and keeps its session.
+  assert.ok(!(await server.call('ia_scope',{},'t0')).isError);
+  assert.ok(!(await server.call('ia_scope',{},'t9')).isError);
+});
+test('an update from one release to the next names the old server and the old guard',async t=>{
+  const home=sandbox(t);
+  const {version}=JSON.parse(readFileSync(join(PLUGIN,'.codex-plugin','plugin.json'),'utf8'));
+  const cache=v=>join(home,'plugins','cache','inventarch','ia',v);
+  for(const v of [version,'99.0.0'])for(const part of ['scripts','config/workbench','.codex-plugin'])cpSync(join(PLUGIN,part),join(cache(v),part),{recursive:true});
+  const manifest=join(cache('99.0.0'),'.codex-plugin','plugin.json');
+  writeFileSync(manifest,JSON.stringify({...JSON.parse(readFileSync(manifest,'utf8')),version:'99.0.0'}));
+  writeFileSync(join(home,'hooks.json'),JSON.stringify({hooks:{PreToolUse:[{hooks:[{type:'command',command:'node '+join(cache(version),'scripts','codex-pre-tool.mjs')}]}]}}));
+  const {diagnoseInstallation}=await import(pathToFileURL(join(cache(version),'scripts','lib','lobby-diagnose.mjs')).href);
+  const codes=()=>diagnoseInstallation(home).problems.map(p=>p.code);
+  assert.ok(codes().includes('IA-LOBBY-SERVER-RESTART')&&codes().includes('IA-LOBBY-GUARD-MISMATCH'));
+  assert.equal(apply(home).applied,true);
+  assert.ok(!codes().includes('IA-LOBBY-GUARD-MISMATCH')&&codes().includes('IA-LOBBY-SERVER-RESTART'));
+  assert.equal(plan(home).steps.length,0);
+});
+test('a handoff is verified without a guard and is void after a redirect',async t=>{
+  const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const first=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
+  await enter(server,'Package the plugin');
+  assert.equal((await ask('mcp__codex_app__create_thread',first.create)).code,'IA-LOBBY-HANDOFF-REQUIRED');
+  rollout(home,randomUUID(),repos.Office,first.create.prompt);
+  assert.equal((await server.call('ia_lobby_handoff',{action:'verify'})).body.verified,true);
+});
+
 const packet={objective:'Integrate the workflow',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
 function rollout(home,id,cwd,prompt){
   const d=new Date(),dir=join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'));
@@ -208,6 +309,8 @@ test('P. packet text cannot add headings, unknown fields or credentials',()=>{
   assert.throws(()=>checkPacket({...packet,token:'x'}),/unsupported/);
   assert.throws(()=>checkPacket({...packet,acceptance:[]}),/acceptance/);
   assert.throws(()=>checkPacket({...packet,context:[['api','key'].join('_')+' = '+'a1'.repeat(6)]}),/credential/);
+  for(const text of [['DB','PASSWORD'].join('_')+'='+'a1'.repeat(6),['GITHUB','TOKEN'].join('_')+'='+'a1'.repeat(6),'Basic '+'a1'.repeat(8)])
+    assert.throws(()=>checkPacket({...packet,context:[text]}),/credential/,text);
   checkPacket({...packet,constraints:['Rotate the API key before release']});
 });
 
@@ -267,7 +370,7 @@ test('T. work in the launch repository needs no handoff',async t=>{
   const {session}=await enter(server,'Update the specs');
   assert.equal(session.body.root,repos.Knowledge);
   assert.equal((await ask('exec_command',{command:'dir'},'one','Knowledge')).denied,false);
-  assert.equal((await ask('exec_command',{command:'dir'},'other','Knowledge')).code,'IA-LOBBY-SESSION-REQUIRED');
+  assert.equal((await ask('exec_command',{command:'dir'},'other','Knowledge')).code,'IA-LOBBY-DESTINATION-UNRESOLVED');
 });
 
 test('a consulted source is not a destination, and an uncertain phrase stays ambiguous',()=>{
@@ -277,6 +380,9 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   assert.equal(read('Update the plugin based on the kb'),'Marketplace<Knowledge');
   for(const text of ['Update the plugin using kb guidance and update Office','Change the kb and the plugin','Move a rule from the kb to Office','Update the plugin using a note to change Office'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Do not change the plugin, fix the login page','Leave the office app alone and fix the login page','Using plugin rewrite office app copy so the kb links resolve'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
   assert.equal(read('Summarize using the kb'),'Knowledge<');
   assert.equal(read('Move a rule from the kb to Office','office'),'Office<Knowledge');
 });
@@ -292,8 +398,7 @@ test('repair previews first, changes only the registered guard and refuses unpub
   assert.ok(plan(home).steps.some(s=>s.apply==='guard'));
   assert.equal(readFileSync(file,'utf8'),text);
   appendFileSync(join(cache,'scripts','door.mjs'),'// local edit\n');
-  assert.equal(apply(home).applied,false);
-  assert.equal(readFileSync(file,'utf8'),text);
+  assert.equal(plan(home).unconfirmed,true);
   cpSync(join(snapshot,'scripts'),join(cache,'scripts'),{recursive:true});
   const done=apply(home);
   assert.equal(done.applied,true);
@@ -302,5 +407,15 @@ test('repair previews first, changes only the registered guard and refuses unpub
   assert.equal(keep.command,'keep me');
   assert.ok(guard.command.includes(version));
   assert.equal(plan(home).steps.length,0);
-  assert.throws(()=>{writeFileSync(file,'{');plan(home)});
+  assert.ok(existsSync(join(home,'ia-guard','enabled')));
+  const refused=(...hooks)=>{writeFileSync(file,'\uFEFF'+JSON.stringify({hooks:{PreToolUse:hooks}}));const p=plan(home);return !p.ok||p.steps.some(s=>s.apply==='guard')};
+  const hook={type:'command',command:guard.command};
+  assert.equal(refused({hooks:[hook]}),false);
+  assert.equal(refused({hooks:[hook]},{hooks:[hook]}),true);
+  assert.equal(refused({matcher:'^shell$',hooks:[hook]}),true);
+  assert.equal(refused({hooks:[{...hook,command:guard.command+' --trace'}]}),true);
+  // Another tool's hook with a similar name is never touched.
+  assert.equal(refused({hooks:[{type:'command',command:'node C:/tools/acme-codex-pre-tool.mjs'}]}),false);
+  writeFileSync(file,'{');
+  assert.equal(plan(home).ok,false);
 });

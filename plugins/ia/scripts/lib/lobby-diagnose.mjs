@@ -1,17 +1,19 @@
 // Read-only. Opens no door, runs no project code and writes nothing, so it can
 // answer when a session, a door or the whole installation cannot.
 import {existsSync,lstatSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
-import {join} from 'node:path';
+import {isAbsolute,join,resolve} from 'node:path';
 import {boundary,SelectionError} from './workbench-source.mjs';
 import {lookup,pinnedDoor,unresolved,verifyRoute} from './codex-route.mjs';
 import {temporaryDoor} from './temporary-door.mjs';
 import {inspect} from './codex-enrollment.mjs';
+import {readBindings} from './binding.mjs';
 import {unbound} from './codex-policy.mjs';
+import {registry} from './personal-lobby.mjs';
 import {readHandoff} from './codex-handoff.mjs';
-import {buildAt,CODES,CONTRACT,LOADED,LobbyError,PLUGIN,versionAt} from './lobby-contract.mjs';
+import {buildAt,CODES,CONTRACT,enrolled,LOADED,LobbyError,PLUGIN,versionAt} from './lobby-contract.mjs';
 import {PINNED} from './cli.mjs';
 
-const GUARD='codex-pre-tool.mjs';
+const GUARD=/[\\/]inventarch[\\/]ia[\\/](\d+\.\d+\.\d+)[\\/]scripts[\\/]codex-pre-tool\.mjs(?=[\"'\s]|$)/;
 export const cacheOf=home=>join(home,'plugins','cache','inventarch','ia');
 const order=(a,b)=>{const [x,y]=[a,b].map(v=>v.split('.').map(Number));return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
 export function installedVersions(home){
@@ -29,14 +31,21 @@ export function guardHooks(home){
   if(!existsSync(file))return [];
   const st=lstatSync(file);
   if(!st.isFile()||st.size>1048576)throw Error('Unverifiable hook file');
-  const groups=JSON.parse(readFileSync(file,'utf8')).hooks?.PreToolUse;
-  return (Array.isArray(groups)?groups:[]).flatMap(g=>Array.isArray(g?.hooks)?g.hooks:[])
-    .filter(h=>h?.type==='command'&&typeof h.command==='string'&&h.command.replace(/["']\s*$/,'').endsWith(GUARD));
+  const groups=JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,'')).hooks?.PreToolUse;
+  return (Array.isArray(groups)?groups:[]).flatMap(g=>Array.isArray(g?.hooks)?g.hooks.map(h=>({...h,matcher:g.matcher})):[])
+    .filter(h=>h?.type==='command'&&typeof h.command==='string'&&GUARD.test(h.command));
 }
-const guardFolder=(home,command)=>{
-  const version=/[\\/]cache[\\/]inventarch[\\/]ia[\\/](\d+\.\d+\.\d+)[\\/]scripts[\\/]codex-pre-tool\.mjs["']?\s*$/.exec(command)?.[1];
-  return version&&command.replaceAll('\\','/').toLowerCase().includes(join(cacheOf(home),version).replaceAll('\\','/').toLowerCase()+'/')?join(cacheOf(home),version):undefined;
-};
+// Accept only an executable that exists and one exact installed script, with
+// nothing after it and no matcher that would skip tools.
+export function guardFolder(home,{command,matcher}){
+  const parts=/^\s*(?:"([^"]+)"|(\S+))\s+(?:"([^"]+)"|(\S+))\s*$/.exec(command);
+  if(!parts||matcher!==undefined&&!['','*','.*'].includes(matcher))return;
+  const program=parts[1]??parts[2],script=parts[3]??parts[4];
+  if(isAbsolute(program)&&!existsSync(program))return;
+  const version=GUARD.exec(script)?.[1],folder=version&&join(cacheOf(home),version);
+  const same=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
+  return folder&&same(resolve(script),join(folder,'scripts','codex-pre-tool.mjs'))?folder:undefined;
+}
 export function diagnoseInstallation(home,plugin=PLUGIN){
   const problems=[];
   const add=(code,message)=>problems.push({code,message,next:CODES[code]});
@@ -48,21 +57,23 @@ export function diagnoseInstallation(home,plugin=PLUGIN){
     add('IA-LOBBY-SERVER-RESTART','The plugin files changed after this server started. It still runs the earlier code.');
   else if(inCache&&latest!==LOADED.version)
     add('IA-LOBBY-SERVER-RESTART','Release '+latest+' is installed, and this server runs '+LOADED.version+'.');
-  // Same version, different bytes: the installed copy is not the published one.
+  // Same version, different bytes: a local edit, or a catalogue checkout that is
+  // already ahead of its last release. The two look alike, so report and go on.
   const snapshot=join(home,'.tmp','marketplaces','inventarch','plugins','ia');
   const published=attempt(()=>describe(snapshot));
   const installed=latest?describe(join(cacheOf(home),latest)):undefined;
   if(installed&&published&&installed.version===published.version&&installed.build!==published.build)
-    add('IA-LOBBY-INSTALL-MODIFIED','The installed '+installed.version+' differs from the published '+published.version+'.');
+    add('IA-LOBBY-INSTALL-UNCONFIRMED','The installed '+installed.version+' differs from the catalogue copy with the same version. It was edited, or the catalogue holds unreleased changes.');
   const hooks=attempt(()=>guardHooks(home));
   const enabled=existsSync(join(home,'ia-guard','enabled'));
   let guard={registered:0,enabled};
   if(!hooks)add('IA-LOBBY-GUARD-MISMATCH','The Codex hook file cannot be read.');
   else{
-    const folder=hooks.length===1?guardFolder(home,hooks[0].command):undefined;
+    const folder=hooks.length===1?guardFolder(home,hooks[0]):undefined;
     guard={registered:hooks.length,enabled,...(folder?describe(folder):undefined)};
+    if(hooks.length&&!enrolled(home))add('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.');
     if(!hooks.length)add('IA-LOBBY-GUARD-ABSENT','No IA tool guard is registered in Codex.');
-    else if(hooks.length>1||!folder||!guard.build)add('IA-LOBBY-GUARD-MISMATCH','The registered guard does not name one installed release.');
+    else if(hooks.length>1||!folder||!guard.build)add('IA-LOBBY-GUARD-MISMATCH','The registered guard is not one plain command for one installed release, or it skips some tools.');
     else if(guard.version!==latest||guard.build!==installed?.build)
       add('IA-LOBBY-GUARD-MISMATCH','The registered guard runs '+guard.version+', and '+latest+' is installed.');
   }
@@ -78,7 +89,11 @@ function runtime(home,selection){
     temporaryDoor(home,{...selection,version})?'registry, with a verified temporary copy':'registry';
   return {package:'@inventarch/mcp-door@'+version,selectedBy:selection.kind==='source'?'language source release':'workspace pin or plugin default',from};
 }
-const bindings=root=>Object.fromEntries(['knowledge.structure','knowledge.find','delivery.change'].map(key=>[key,unbound(root,key)?'missing':'answered']));
+const binding=(root,key)=>{
+  if(unbound(root,key))return 'missing';
+  try{return readBindings(root)?'answered':'missing'}catch{return 'unreadable'}
+};
+const bindings=root=>Object.fromEntries(['knowledge.structure','knowledge.find','delivery.change'].map(key=>[key,binding(root,key)]));
 
 export function diagnose({home,cwd,authorize,thread,lobby}){
   const {problems,release,server}=diagnoseInstallation(home);
@@ -95,8 +110,8 @@ export function diagnose({home,cwd,authorize,thread,lobby}){
     add('IA-LOBBY-INSTALLATION',error instanceof SelectionError?error.message:'The launch workspace metadata cannot be verified.');
   }
   const state=attempt(()=>lobby?.snapshot());
-  if(!state&&trusted&&existsSync(join(home,'ia-guard','lobby.json')))
-    add('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify or does not list this project.');
+  if(trusted&&registry(home,cwd,authorize).broken)
+    add('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.');
   let destination=null,target,status='UNRESOLVED',route,unread=false;
   if(thread)try{
     route=lookup(home,thread);
@@ -149,13 +164,14 @@ export function diagnose({home,cwd,authorize,thread,lobby}){
   if(active){
     methods=attempt(()=>bindings(active.root))??null;
     for(const [key,standing] of Object.entries(methods??{}))if(standing==='missing')add('IA-LOBBY-BINDING-MISSING',key+' is not bound in the active workspace.');
+    if(Object.values(methods??{}).includes('unreadable'))add('IA-LOBBY-BINDINGS-UNREADABLE','The active workspace\'s bindings cannot be read.');
     try{doorway=runtime(home,active)}catch(error){add('IA-LOBBY-DESTINATION-UNADMITTED',error instanceof SelectionError?error.message:'The selected release cannot be verified.')}
   }
   let handoff=null;
   if(thread)try{const h=readHandoff(home,thread);if(h)handoff={handoffId:h.id,destination:h.name,state:h.state,threadId:h.threadId??null}}catch{add('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.')}
   const seen=new Set();
   const listed=problems.filter(p=>{const key=p.code+p.message;return !seen.has(key)&&seen.add(key)});
-  return {schema:'ia.lobby-diagnostic/1',state:status,ok:!listed.some(p=>!['IA-LOBBY-BINDING-MISSING','IA-LOBBY-COVERAGE','IA-LOBBY-GUARD-ABSENT'].includes(p.code)),
+  return {schema:'ia.lobby-diagnostic/1',state:status,ok:!listed.some(p=>!['IA-LOBBY-BINDING-MISSING','IA-LOBBY-COVERAGE','IA-LOBBY-INSTALL-UNCONFIRMED','IA-LOBBY-GUARD-ABSENT'].includes(p.code)),
     launch,lobby:{active:!!state,attached:state?.members.map(m=>({name:m.name,admission:m.selection.kind==='preview'?'preview':'installed'}))??[]},
     destination,execution,session,authorization,bindings:methods,door:doorway,handoff,release,server,problems:listed};
 }
