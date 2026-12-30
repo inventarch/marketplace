@@ -17,7 +17,7 @@
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
-      "sha256": "4257c42ae2b61cc0804442bbb7faa0f0f9ed17eda036372a261687c39be7dc2f"
+      "sha256": "d5baaf9631f009a4ada872970791f7d69b8022e117f2d4e6b7dd6d11e872f936"
     },
     {
       "path": "plugins/ia/.codex-plugin/plugin.json",
@@ -25,7 +25,7 @@
     },
     {
       "path": "plugins/ia/.mcp.json",
-      "sha256": "973ef0879b994a4d28d87e979743a167ed5abb44fcfe36465cc81a50a40b91ec"
+      "sha256": "b76187687db68d6b52f19e4899b2c34f78d532d2a79763bd026bc688736a287f"
     },
     {
       "path": "plugins/ia/CHANGELOG.md",
@@ -33,11 +33,11 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "341bf87e6c323400a980e63ff16153211b6350157d96ef414f01460787f5dc10"
+      "sha256": "d588bddb5f804b17a51e510d19ba2e29b60a5d697051aca44c7bb073b427e31e"
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "c5b600ce20b4da4c59ef65ec4c1b603a28941878f3d8c3217c84046aa972611f"
+      "sha256": "8e9ecaecb1e4927a1fe6d25315452da1ffc7d57d42eeae3a0d0f6d05b4527fea"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -357,7 +357,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/release.json",
-      "sha256": "5201cdf3cb9a6dc09ed41c14728f40665d27f20667f18b096a116c389fefa4db"
+      "sha256": "479a26b67521847e9a54e3bb18ec32e0d18254324bf200b50fd1caa32187a244"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/authoring-guides.ia",
@@ -365,19 +365,23 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/compliance.ia",
-      "sha256": "8afb7a85f9e495a1f3c425f2ea6212f243f4105c330868e7cf1e9e1b9f6e54c4"
+      "sha256": "4b5ed3f03c37b08ffb6d653b72cf42b49a8f758bbebb45a5a6fb0cb469725b50"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/conventions.ia",
-      "sha256": "b8c29672ee8cddbeed09fda161d88de79fc31083a7e7ed5f290cb24bec4bd380"
+      "sha256": "2ed46fcfec9879e738f04b9b5eff1821e0366846d68b0fcc99f6752420e4695c"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/distribution.ia",
-      "sha256": "3fab0ca5a10733c64ef0e5f23de0a87a50da083c04345e4700d75cbefed5dda3"
+      "sha256": "c085982420d562d37e45375d93308269e5ff665385779527f37dd537802b3b44"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/laws.ia",
-      "sha256": "4ab822366ed9072ce2187ecd771f945a79d9161363ba0a99dae727aca27cadaf"
+      "sha256": "596179443ad82054cfa0442fbc03e7e8699a6c571730a725a739f19b95f9f89e"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/records/procedures.ia",
+      "sha256": "db8ed3106456d75dd9a6152784dc04946ca3d88c4226d1f8bb1a14c1ae8374e8"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/schemas/design-token.schema.ia",
@@ -405,23 +409,39 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/systems/design-base-system/system.ia",
-      "sha256": "22428c434dfbd0ed6e3e2c53476b60b457f38eeee678b5fcc5eebc58340e3f9a"
+      "sha256": "41482c5068ef22f5a3f6c82c85ce50f0964d05258bb6e567dbfadd98c82737b4"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/.ia/src/workspace.ia",
-      "sha256": "1a0e71adbef5ee067e2d9c40017949c5799f5133b55cc129495d27a5bdc1a4f6"
+      "sha256": "cab738d2f3dc69820de82a151d872780d7bb1471a11bf5f36818d61ccb4c34d5"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/README.md",
-      "sha256": "07d6c049f9db6aa4d6d3b0fef07762d5f06dccc2d593ca833526617d74c5e221"
+      "sha256": "e1283784c64c4b53ddfc2d8724aca17c84ec435f556eb5a2fbafbecb767f5d4b"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/assets/design-vocabulary.md",
-      "sha256": "3a3c8e5bbb276d479b2c9d22bd73a1fba6d278c9cbf67794ec671c1d21f89278"
+      "sha256": "dce4f9192a8bfb80d78c157267995f9b57910decd394a8dc1cc4cf9bbc9ef0ae"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.example.json",
+      "sha256": "5219234fa9f7068a2568d2fc9e61d99848a7664390c2bc7751c0e024f9fc2d09"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/assets/ui-template.schema.json",
+      "sha256": "b638e76a99e581a0718460ebfdca296c921c29933275b6c94d4c95dbc42a045e"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/bindings.json",
+      "sha256": "454ba7364f57da7f988f42102f55e43efd396591dfa660645bf7945509d006e5"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/checks.json",
       "sha256": "858f34169d0df2f2f6402348132a1c290f584df3118eb4f0b02280e1eb0b8af6"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-design-base/delivery.json",
+      "sha256": "b2b5ae335fbd33c3a0aa1ccf75b820a6bff604ce17bc7db569bbe6e9d4383c17"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/releases/0.1.0.json",
@@ -452,8 +472,12 @@
       "sha256": "8879d3bd27548bec25b24b0fe69671185df45928abacc50b25fa33075be73337"
     },
     {
+      "path": "plugins/ia/config/kits/ia-design-base/releases/0.2.0.json",
+      "sha256": "99a0bf11b921072fcdf24d6700d75161c166abbf11067c3c3ee63453caaf977f"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-design-base/releases.json",
-      "sha256": "de36710d162c1759a729f264278aad7d69603d0919e2b17ea0e14d07bdf0317e"
+      "sha256": "a5e4349302ab9806c7eec9a4f3e9a07e8a25256d414a99d6aa744b1cddebd15f"
     },
     {
       "path": "plugins/ia/config/kits/ia-design-base/scripts/check-design-patterns.mjs",
@@ -1180,8 +1204,12 @@
       "sha256": "26c34723ae53b366b4f0ac9a8b0967fdebecbc6c3a6acc8ce721ce79af85fb92"
     },
     {
+      "path": "plugins/ia/config/office-catalog.json",
+      "sha256": "98f8af2fb314de014ffa670da31b74c44caf44d556af3772224e3b0e6e52b2ca"
+    },
+    {
       "path": "plugins/ia/config/public-kits.json",
-      "sha256": "3e99a0f2a3c195f5a3363b412d2793fce804ddc97d0023ac9529c7c20a8e5922"
+      "sha256": "4021e675cb0a7263262b8e3a1bc50ba8c9f13b49693a18fa8c9e5fa57057a926"
     },
     {
       "path": "plugins/ia/config/qualified-executors.json",
@@ -1301,7 +1329,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/account.mjs",
-      "sha256": "f79f7269fbe8d6c428ff326bcd912a10fb86e9d5b1a010d4c7f18b4ce6750444"
+      "sha256": "e7a06c48e6c250e319c116a453a7e024175f04b149037d86dce95de818832bf5"
     },
     {
       "path": "plugins/ia/scripts/lib/binding.mjs",
@@ -1377,7 +1405,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/method-closure.mjs",
-      "sha256": "e5d1b3b611e56465ee6821680f49623deb38ed138e4920db7cd569aff9e14c39"
+      "sha256": "de591bf24d1448c10a2217df096166e87664835f995ac3a02ca784fd97e87808"
     },
     {
       "path": "plugins/ia/scripts/lib/method-json.mjs",
@@ -1425,7 +1453,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/retained.mjs",
-      "sha256": "8bca10f7c6b9bf890733c048b8dd252502d747b5dd9d2a0e3b1b3932d64e4401"
+      "sha256": "1e8a91b787a78ddb87698e7988acb9aa7ef08b294283eb04fcf831d79c0be4bd"
     },
     {
       "path": "plugins/ia/scripts/lib/scratch.mjs",
@@ -1449,11 +1477,15 @@
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
-      "sha256": "2bd829bb0fdadeff7deddfa53e968e307996a47f18ae915be605aab4561cc4f5"
+      "sha256": "89ab2a7d748ae0744cb2e6f5ed65ecdc0c8991684a588f14886494314975fed9"
     },
     {
       "path": "plugins/ia/scripts/method-gate.mjs",
       "sha256": "4413808c0d7aad5c8fc5bcc4bb9f00e20d1239834b3899811bde2c92bf8b5993"
+    },
+    {
+      "path": "plugins/ia/scripts/office-status.mjs",
+      "sha256": "ee65222c002a3c23be8c6918f69e1b0ccf0652723ae2225ed186b26428b3c457"
     },
     {
       "path": "plugins/ia/scripts/on-write.mjs",
@@ -1493,7 +1525,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "454bf3a24dfda00a39aef0bea78fe464626726deb0e9d4facfc41990fdcc5e00"
+      "sha256": "5ec900f9f0b40a29cc123db1c95eafa4838fa6e3b6875c0b7840ebfc02c1132a"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",
