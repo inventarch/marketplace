@@ -4,7 +4,7 @@
   "repository": "https://github.com/inventarch/marketplace",
   "accountRequired": false,
   "cliVersion": "3.13.0",
-  "publicKitsPackage": "@inventarch/public-kits@1.10.0",
+  "publicKitsPackage": "@inventarch/public-kits@1.11.0",
   "spineStages": [
     "lobby",
     "design",
@@ -32,14 +32,14 @@
         "approval-check-validate",
         "check-seal"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-approval-kit --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-authoring-kit",
       "folder": "ia-authoring",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "title": "IA Authoring Kit",
       "summary": "Delivery lane default: author IA records, probe language admission, lower and qualify host plugins, and validate plugin catalogues.",
       "license": "Apache-2.0",
@@ -69,7 +69,7 @@
         "host-trigger-eval",
         "host-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-authoring-kit --install --apply",
       "accountRequired": false
     },
@@ -95,8 +95,31 @@
         "check-design-patterns",
         "design-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-design-base-kit --install --apply",
+      "accountRequired": false
+    },
+    {
+      "id": "inventarch/ia-dispatch-kit",
+      "folder": "ia-dispatch",
+      "version": "0.5.0",
+      "title": "IA Dispatch Base Kit",
+      "summary": "Pure-.ia checkpoint dispatch methodology (ia-dispatch, runsCode: false): acyclic milestone planning (work.dispatch), immutable attempt envelope coordination (work.dispatch-run), and strictly read-only independent verification (work.dispatch-verify).",
+      "license": "Apache-2.0",
+      "spineStage": "planning",
+      "capabilities": [
+        "checkpoint-dag-planning",
+        "attempt-envelope-coordination",
+        "independent-dispatch-verification"
+      ],
+      "offers": [
+        "work.dispatch",
+        "work.dispatch-run",
+        "work.dispatch-verify"
+      ],
+      "checks": [],
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-dispatch-kit --install --apply",
       "accountRequired": false
     },
     {
@@ -132,7 +155,7 @@
         "kb-check-task-locators",
         "kb-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-kb-kit --install --apply",
       "accountRequired": false
     },
@@ -185,7 +208,7 @@
         "work.workspace"
       ],
       "checks": [],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-method-kit --install --apply",
       "accountRequired": false
     },
@@ -208,7 +231,7 @@
         "check-prds",
         "product-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-product-base-kit --apply",
       "accountRequired": false
     },
@@ -232,7 +255,7 @@
         "check-layers",
         "repo-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-repo-kit --install --apply",
       "accountRequired": false
     },
@@ -254,7 +277,7 @@
       "checks": [
         "repo-law-check"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-repo-law-kit --apply",
       "accountRequired": false
     },
@@ -276,7 +299,7 @@
         "check-slack-channels",
         "slack-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.10.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs add inventarch/ia-slack-base-kit --apply",
       "accountRequired": false
     }

@@ -64,6 +64,8 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
 
   const rulesText = readFileSync(join(ROOT, 'hosts/antigravity/ia/rules/AGENTS.md'), 'utf8');
   assert.match(rulesText, /^---\ntrigger: always_on\n---\n/);
+  assert.match(rulesText, /\bcall_mcp_tool\b/);
+  assert.doesNotMatch(rulesText, /\bgrep_search\b|\bfind_by_name\b/);
 
   for (const skill of readdirSync(join(ROOT, 'hosts/antigravity/ia/skills'))) {
     const text = readFileSync(join(ROOT, 'hosts/antigravity/ia/skills', skill, 'SKILL.md'), 'utf8');
@@ -71,25 +73,36 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
     assert.doesNotMatch(text, /\.\.\/\.\.\/CODEX\.md/);
   }
 
-  for (const agentFile of readdirSync(join(ROOT, 'hosts/antigravity/ia/agents'))) {
+  const expectedAgyTools = {
+    'reader.md': ['read_file'],
+    'checker.md': ['read_file', 'run_command', 'manage_task'],
+    'worker.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
+    'upkeep.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
+  };
+  const agyAgentFiles = readdirSync(join(ROOT, 'hosts/antigravity/ia/agents')).sort();
+  assert.deepEqual(agyAgentFiles, Object.keys(expectedAgyTools).sort());
+  for (const agentFile of agyAgentFiles) {
     const text = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents', agentFile), 'utf8');
     assert.match(text, /^---\n[\s\S]*?\ninheritMcp: true\nsubagent: true\nmainAgent: false\ntools: \[[^\]]+\]\n---\n/);
     assert.doesNotMatch(text, /^model:/m);
     assert.doesNotMatch(text, /^maxTurns:/m);
-  }
-  const workerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/worker.md'), 'utf8');
-  for (const tool of ['read_file', 'grep_search', 'find_by_name', 'edit_file', 'write_file', 'run_command', 'manage_task']) {
-    assert.match(workerText, new RegExp(`\\b${tool}\\b`));
-  }
-  const readerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/reader.md'), 'utf8');
-  for (const tool of ['read_file', 'grep_search', 'find_by_name']) {
-    assert.match(readerText, new RegExp(`\\b${tool}\\b`));
-  }
-  // Ensure legacy IDE tool aliases do not collide with canonical Antigravity 2.0 tool names.
-  for (const agentFile of readdirSync(join(ROOT, 'hosts/antigravity/ia/agents'))) {
-    const frontmatter = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents', agentFile), 'utf8').split('\n---\n')[0];
-    for (const alias of ['view_file', 'replace_file_content', 'multi_replace_file_content', 'write_to_file']) {
-      assert.doesNotMatch(frontmatter, new RegExp(`\\b${alias}\\b`), `${agentFile} must not mix alias ${alias} with canonical tool names`);
+    const frontmatter = text.split('\n---\n')[0];
+    const toolsLine = /^tools: \[([^\]]*)\]$/m.exec(frontmatter);
+    assert.ok(toolsLine, `${agentFile} must declare a tools list`);
+    const tools = toolsLine[1].split(',').map(s => s.trim()).filter(Boolean);
+    assert.deepEqual(tools, expectedAgyTools[agentFile], `${agentFile} canonical Antigravity tools`);
+    // Ensure colliding legacy IDE aliases, unmapped retired tools, and non-registry call_mcp_tool
+    // (provisioned at runtime via inheritMcp: true) never appear in frontmatter tools:.
+    for (const forbidden of [
+      'view_file',
+      'replace_file_content',
+      'multi_replace_file_content',
+      'write_to_file',
+      'grep_search',
+      'find_by_name',
+      'call_mcp_tool',
+    ]) {
+      assert.doesNotMatch(frontmatter, new RegExp(`\\b${forbidden}\\b`), `${agentFile} must not emit ${forbidden}`);
     }
   }
 });

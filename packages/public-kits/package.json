@@ -1,6 +1,6 @@
 {
   "name": "@inventarch/public-kits",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "The public InventArch method kits as one package: each kit's IA archive and manifest, with its folder, for an IA engine to expand (contract C7b).",
   "license": "Apache-2.0",
   "repository": {
@@ -27,10 +27,10 @@
       },
       {
         "id": "inventarch/ia-authoring-kit",
-        "version": "0.1.9",
-        "archive": "98eed0eae3416001ae9db70b2a1c1932991cb5c0e7e359e9a2e2ba64024f0bf7",
-        "manifest": "598f0fff8fca4f5b97a84189b998568c77f7b8a35869cbfb382315952a25af74",
-        "sources": "6df702e7233de202273b36373579a8bae87e7a41befff44000fc171e20bfb569",
+        "version": "0.1.10",
+        "archive": "a5d3b3b3c8ff6d46b9355bb75b02b4b1c72dbfaa238d24805765344df688fa2f",
+        "manifest": "56eab170f7997fd1bf7ea6df8ef1c7654164d817d793e10659d83b9462c0afae",
+        "sources": "2ba531a833220450d527a871fde422e1a180c19efd857d88d1b12daa70ee1f2e",
         "folder": "ia-authoring"
       },
       {
@@ -40,6 +40,14 @@
         "manifest": "06d107a4366682aa400a8ba32fce9bfe050bf688eeb3ef15b02e2593ac7df12e",
         "sources": "d66347c4fe3d9742e6157bd6ad6cfd8352a612f57a43003383e3db7097837035",
         "folder": "ia-design-base"
+      },
+      {
+        "id": "inventarch/ia-dispatch-kit",
+        "version": "0.5.0",
+        "archive": "922de62fccf5d5d73a7ec7aa89678c46a117df1423dbf23295c0d19f3b40deaf",
+        "manifest": "9f1a948a54f03f7b45135c94152f4952165cc5f91f51fe3b57c7bd973219c151",
+        "sources": "81d6de881910db1dbb06b0dfe7488ea9418b67054b8265fe0ffae726d94f289d",
+        "folder": "ia-dispatch"
       },
       {
         "id": "inventarch/ia-kb-kit",

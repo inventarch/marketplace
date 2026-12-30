@@ -56,17 +56,17 @@ const MAX_SUPPORT_BYTES = 256 * 1024;
 const READ = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
 
 // Read a bounded regular file through one descriptor so symlinks, FIFOs, and mid-read swaps fail closed.
-function readRegular(path, label, limit, tooLarge) {
+function readRegular(path, label, limit, tooLarge, lstatFn = lstatSync) {
   let pre;
   try {
-    pre = lstatSync(path, { bigint: true });
+    pre = lstatFn(path, { bigint: true });
   } catch (error) {
     if (error?.code === 'ENOENT') fail(`core support input is missing: ${label}`);
     if (error?.code === 'ENOTDIR') fail(`core support input is not regular: ${label}`);
     throw error;
   }
   if (pre.isSymbolicLink() || !pre.isFile()) fail(`core support input is not regular: ${label}`);
-  if (pre.size > BigInt(limit)) fail(tooLarge);
+  if (BigInt(pre.size) > BigInt(limit)) fail(tooLarge);
 
   let fd;
   try {
@@ -93,12 +93,12 @@ function readRegular(path, label, limit, tooLarge) {
     const data = buf.subarray(0, total);
     let named;
     try {
-      named = lstatSync(path, { bigint: true });
+      named = lstatFn(path, { bigint: true });
     } catch (error) {
       if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') fail(`core support input changed while it was read: ${label}`);
       throw error;
     }
-    if (BigInt(data.length) !== opened.size || !named.isFile() || named.isSymbolicLink() || named.dev !== opened.dev || named.ino !== opened.ino) {
+    if (BigInt(data.length) !== opened.size || !named.isFile() || named.isSymbolicLink() || BigInt(named.dev) !== opened.dev || BigInt(named.ino) !== opened.ino) {
       fail(`core support input changed while it was read: ${label}`);
     }
     return data;
@@ -107,7 +107,7 @@ function readRegular(path, label, limit, tooLarge) {
   }
 }
 
-function readSupportPath(carrier, path) {
+function readSupportPath(carrier, path, lstatFn = lstatSync) {
   const parts = path.split('/');
   let current = carrier;
   for (const [index, part] of parts.entries()) {
@@ -115,7 +115,7 @@ function readSupportPath(carrier, path) {
     if (index < parts.length - 1) {
       let stat;
       try {
-        stat = lstatSync(current);
+        stat = lstatFn(current);
       } catch (error) {
         if (error?.code === 'ENOENT') fail(`core support input is missing: ${path}`);
         if (error?.code === 'ENOTDIR') fail(`core support input is not regular: ${path}`);
@@ -124,7 +124,7 @@ function readSupportPath(carrier, path) {
       if (stat.isSymbolicLink() || !stat.isDirectory()) fail(`core support input is not regular: ${path}`);
     }
   }
-  const data = readRegular(current, path, MAX_SUPPORT_BYTES, `core support input is too large: ${path}`);
+  const data = readRegular(current, path, MAX_SUPPORT_BYTES, `core support input is too large: ${path}`, lstatFn);
   return { path, sha256: sha(data), bytes: data.length, data };
 }
 
@@ -154,7 +154,7 @@ export function hasCarrierManifest(carrier, candidate, lstatFn = lstatSync) {
 export function readCarrierManifest(carrier = PLUGIN, { lstatFn = lstatSync } = {}) {
   const path = CARRIER_MANIFESTS.find(candidate => hasCarrierManifest(carrier, candidate, lstatFn));
   if (!path) fail(`core support input is missing: expected one of ${CARRIER_MANIFESTS.join(', ')}`);
-  const manifest = readSupportPath(carrier, path);
+  const manifest = readSupportPath(carrier, path, lstatFn);
   let parsed;
   try {
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(manifest.data));

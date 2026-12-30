@@ -50,7 +50,7 @@
 
 @spec marketplace-core-plugin
   meaning
-    says "The ia plugin: the Work, Knowledge and Delivery lanes, the init and doctor skills, the resolver over ia position, the reader, checker and worker profiles, the kit lookup, install and bind verbs, the read-only session and on-write hooks, and the bundled default kits."
+    says "The ia plugin: the Work, Knowledge and Delivery lanes, the init and doctor skills, the resolver over ia position, the reader, checker and worker profiles, the kit lookup, install and bind verbs, the session and on-write hooks, and the bundled default kits."
     answers "What does the ia plugin do, and how is it built?"
   work
     title "The ia plugin"
