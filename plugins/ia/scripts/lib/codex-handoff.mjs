@@ -39,8 +39,9 @@ export function checkPacket(packet,issued=[]){
   const values=[packet.objective,...lists.flatMap(k=>packet[k]??[])];
   const all=values.join('\n');
   if(all.length>48000)bad('The handoff packet is too long. Cite sources instead of copying them.');
-  if(credential(all)||[...issued].some(token=>token&&all.includes(token)))
-    throw new LobbyError('IA-LOBBY-HANDOFF-RESTRICTED','The packet contains a credential or a session or scope token.');
+  // Session ids and scope tokens are UUIDs. After a restart nothing else tells them apart.
+  if(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/i.test(all)||credential(all)||[...issued].some(token=>token&&all.includes(token)))
+    throw new LobbyError('IA-LOBBY-HANDOFF-RESTRICTED','The packet contains a credential or an identifier shaped like a session or scope token.');
 }
 function render(id,name,packet){
   // One value stays on one line, so packet text cannot add a heading of its own.

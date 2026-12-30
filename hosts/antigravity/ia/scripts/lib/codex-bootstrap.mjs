@@ -1,5 +1,5 @@
-// The complete set of operations available before a workspace has authorized
-// work. Each one is a named tool with a closed argument list. A shell, a file
+// The set-up operations available before a workspace has authorized work. The
+// one other call allowed then is the GitHub read in codex-recovery.mjs. Each one is a named tool with a closed argument list. A shell, a file
 // tool, an unknown tool or an extra argument is never one of them.
 const text=max=>v=>typeof v==='string'&&v.length<=max;
 // A claim or a parent changes coordination records, so it is not set-up.
@@ -14,7 +14,9 @@ const LOBBY={
   ia_lobby_handoff:{op:'handoff.prepare',args:{action:v=>['prepare','verify'].includes(v),projectId:text(4096),
     threadId:text(64),packet:v=>!!v&&typeof v==='object'&&!Array.isArray(v)}},
 };
-// Finding a tool and asking the person which destination they mean touch no project.
+// Finding a tool and asking the person which destination they mean touch no
+// project. Codex owns their arguments, so refuse what neither has a use for.
+const foreign=/^(?:root|path|cwd|workdir|cmd|command|script|env|file)$/i;
 const HOST={
   tool_search:{op:'host.tools'},
   tool_search_tool_regex:{op:'host.tools'},
@@ -32,8 +34,9 @@ export function bootstrapOperation(tool,input={}){
   const spec=own(LOBBY,name)??own(HOST,tool)??own(THREADS,tool);
   if(!spec)return;
   const result={op:spec.op,lobby:!!own(LOBBY,name)||!!own(HOST,tool)};
-  if(!spec.args)return result;
   if(input===null||typeof input!=='object'||Array.isArray(input))return {...result,invalid:'arguments'};
+  if(own(HOST,tool)&&(Object.keys(input).some(key=>foreign.test(key))||JSON.stringify(input).length>65536))return {...result,invalid:'arguments'};
+  if(!spec.args)return result;
   if(input.root!==undefined)return {...result,invalid:'root'};
   for(const [key,value] of Object.entries(input)){
     if(!Object.hasOwn(spec.args,key)||!spec.args[key](value))return {...result,invalid:'arguments'};

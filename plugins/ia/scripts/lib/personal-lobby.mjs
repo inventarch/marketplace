@@ -95,6 +95,11 @@ function verified(home,cwd,authorize){
 // and only inside its own clause. Anything less certain stays a destination.
 const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,2}) $/;
 const breaks=/ (?:rewrite|add|remove|move|copy|build|create|make|write|integrate|replace|delete|and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
+// A comparison or an origin says where something comes from, not where work goes.
+const compared=/ (?:like|matching|mirroring|from|as in|same as|similar to|compared (?:to|with)|modell?ed on|copied from)(?: \S+){0,2} $/;
+// A repository named by kind that is no member. The work may belong there.
+const kinds=/(?<= )(\S+)(?= (?:repo|repository|codebase|service|project|workspace|website) )/g;
+const plain=new Set('the this that a an our my your its their each every any new same other one whole current own single in to of for and or'.split(' '));
 function mentions(project,objective){
   const found=[];
   const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
@@ -111,10 +116,14 @@ function mentions(project,objective){
         }
       }
     }
+    for(const m of input.matchAll(kinds)){
+      const start=m.index-1,end=start+m[1].length+1;
+      if(!plain.has(m[1])&&!hits.some(h=>h.start<=end&&h.end>=start+1))found.foreign=true;
+    }
     // Prefer a whole phrase over its embedded word. Keep distinct destinations.
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
       const lead=consulted.exec(input.slice(0,h.start+1));
-      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:negated.test(input.slice(0,h.start+1))||barred.test(input.slice(h.end))});
+      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:compared.test(input.slice(0,h.start+1))||negated.test(input.slice(0,h.start+1))||barred.test(input.slice(h.end))});
     }
   }
   return found;
@@ -141,8 +150,9 @@ export function resolveIntent(project,objective,destination){
       return {targets:[...targets,member.name],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     return {targets:[member.name],sources:sources(member.name)};
   }
-  // What an exclusion covers is not certain, so the person names the destination.
-  if(found.some(m=>m.excluded))return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
+  // What an exclusion or a comparison covers is not certain, and an unknown
+  // repository is no member, so the person names the destination.
+  if(found.some(m=>m.excluded)||found.foreign&&all.length)return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
   if(targets.length===1)return {targets,sources:sources(targets[0])};
   // Only sources were named, so nothing says where the work belongs.
   if(all.length&&!targets.length)return {targets:[],sources:all,code:'IA-LOBBY-DESTINATION-UNRESOLVED'};

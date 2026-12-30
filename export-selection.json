@@ -1377,7 +1377,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-bootstrap.mjs",
-      "sha256": "115a63cc1778a97aa11a14fc2935e5dbcc8709b9274edde23bc06780dab54e52"
+      "sha256": "bb0bc32ea73fc229c9a8395c39274b5448196076525727deec5e2a1a5afe9f86"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-enrollment.mjs",
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-handoff.mjs",
-      "sha256": "476dc53ae3b5d257acaabe6b98000d135fadec2b4d1a940160048a23601ba398"
+      "sha256": "a6ec6e9cb3c189a29a66b3f11ade950226bf49b5db3dd5805cd452ba311b86d9"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
@@ -1397,7 +1397,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-route.mjs",
-      "sha256": "1fea4fa95821e6f8be61600ddbc080e8959ee0781b09f4bea26ed22dd054fe0d"
+      "sha256": "63ee8ffcd5bee38333039cfc752570c5e3a118700ea8dce3d6afd87476b34722"
     },
     {
       "path": "plugins/ia/scripts/lib/design-client.mjs",
@@ -1481,7 +1481,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "218a57a9ce7fd29c18a962bfce9bb2d9fd8b567ee2d8af0ab375de538c273a6f"
+      "sha256": "3fdf3cd21f23547abac3343061dc6591fe6cdc20060ffc5e1e507ad9e6306ffe"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",

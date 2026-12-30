@@ -145,6 +145,8 @@ test('N, O. diagnosis works with nothing selected while every other operation st
       assert.equal((await ask(tool)).denied,false,stage+' '+tool);
   }
   assert.equal(bootstrapOperation('constructor'),undefined);
+  for(const input of [{command:'dir'},{root:'x'},{query:'x'.repeat(70000)},[]])assert.ok(bootstrapOperation('tool_search',input).invalid);
+  assert.equal(bootstrapOperation('tool_search',{query:'threads',limit:5}).invalid,undefined);
 });
 
 test('a destination whose locked release was not restored says so and quotes no project text',async t=>{
@@ -358,6 +360,13 @@ test('a handoff never reports an earlier job, an altered prompt or a second thre
   assert.ok(next.create);
 });
 
+test('a handoff refuses identifiers that could be a session or scope token from an earlier server',()=>{
+  const id=randomUUID();
+  for(const text of [id,'Resume '+id.toUpperCase()])
+    assert.throws(()=>checkPacket({objective:text,deliverables:['x'],acceptance:['y']}),e=>e.code==='IA-LOBBY-HANDOFF-RESTRICTED');
+  checkPacket({objective:'Continue from commit '+'a1b2c3d4e5'.repeat(4),deliverables:['x'],acceptance:['y']});
+});
+
 const packet={objective:'Integrate the workflow',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
 function rollout(home,id,cwd,prompt){
   const d=new Date(),dir=join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'));
@@ -478,6 +487,10 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   assert.equal(read('Update Office using the kb refactor plugin'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
   for(const text of ['Fix the login page. No office app changes','Anything but the plugin needs fixing','Fix the login rather than the plugin','Instead of the plugin, fix the login','Office is off limits, fix the login'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Port the office app into the Website repo','Fix the Billing service like the plugin','Change the billing repo, matching the office app','Fix the billing service from the plugin','Make the login page the same as the office app'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  assert.equal(read('Fix this project in the Office repo'),'Office<');
+  assert.equal(read('Port the office app into the Website repo','Office'),'Office<');
   assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
   assert.equal(read('Summarize using the kb'),'IA-LOBBY-DESTINATION-UNRESOLVED');
   assert.equal(read('Fix the login page using the kb','Office'),'Office<Knowledge');
