@@ -4,7 +4,7 @@ description: "Use this agent when a packet-driven task needs its declared checks
 inheritMcp: true
 subagent: true
 mainAgent: false
-tools: [read_file, run_command, manage_task, call_mcp_tool]
+tools: [read_file, run_command, manage_task]
 ---
 
 # Checker

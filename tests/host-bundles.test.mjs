@@ -74,10 +74,10 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
   }
 
   const expectedAgyTools = {
-    'reader.md': ['read_file', 'call_mcp_tool'],
-    'checker.md': ['read_file', 'run_command', 'manage_task', 'call_mcp_tool'],
-    'worker.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task', 'call_mcp_tool'],
-    'upkeep.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task', 'call_mcp_tool'],
+    'reader.md': ['read_file'],
+    'checker.md': ['read_file', 'run_command', 'manage_task'],
+    'worker.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
+    'upkeep.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
   };
   const agyAgentFiles = readdirSync(join(ROOT, 'hosts/antigravity/ia/agents')).sort();
   assert.deepEqual(agyAgentFiles, Object.keys(expectedAgyTools).sort());
@@ -91,10 +91,8 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
     assert.ok(toolsLine, `${agentFile} must declare a tools list`);
     const tools = toolsLine[1].split(',').map(s => s.trim()).filter(Boolean);
     assert.deepEqual(tools, expectedAgyTools[agentFile], `${agentFile} canonical Antigravity tools`);
-    if (/^inheritMcp: true$/m.test(frontmatter)) {
-      assert.ok(tools.includes('call_mcp_tool'), `${agentFile} with inheritMcp must allow call_mcp_tool`);
-    }
-    // Ensure colliding legacy IDE aliases and unmapped retired tool names never appear.
+    // Ensure colliding legacy IDE aliases, unmapped retired tools, and non-registry call_mcp_tool
+    // (provisioned at runtime via inheritMcp: true) never appear in frontmatter tools:.
     for (const forbidden of [
       'view_file',
       'replace_file_content',
@@ -102,6 +100,7 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
       'write_to_file',
       'grep_search',
       'find_by_name',
+      'call_mcp_tool',
     ]) {
       assert.doesNotMatch(frontmatter, new RegExp(`\\b${forbidden}\\b`), `${agentFile} must not emit ${forbidden}`);
     }

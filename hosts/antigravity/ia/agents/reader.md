@@ -4,7 +4,7 @@ description: "Use this agent when a packet-driven task needs read-only evidence 
 inheritMcp: true
 subagent: true
 mainAgent: false
-tools: [read_file, call_mcp_tool]
+tools: [read_file]
 ---
 
 # Reader

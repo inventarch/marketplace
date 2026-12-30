@@ -17,9 +17,11 @@ const jsonText = value => `${JSON.stringify(value, null, 2)}\n`;
 // `multi_replace_file_content`, `write_to_file`) as aliases for its canonical
 // tools (`read_file`, `edit_file`, `write_file`), which causes duplicate tool-name
 // conflicts when mixed in one `tools:` allowlist. Retired/unmapped tool names
-// (`grep_search`, `find_by_name`) do not exist in Antigravity 2.x standard tools
-// and can prevent subagents from responding, so map `Grep`/`Glob` to `read_file`
-// (and IA door MCP tools to `call_mcp_tool` in `mapTools`).
+// (`grep_search`, `find_by_name`) do not exist in Antigravity 2.x standard tools,
+// and `call_mcp_tool` is rejected in frontmatter `tools:` (`unknown component:
+// tool "call_mcp_tool" not found in registry` on Antigravity 2.43.1); instead,
+// `inheritMcp: true` provisions `call_mcp_tool`, `list_resources`, and
+// `read_resource` automatically at runtime. Map `Grep`/`Glob` to `read_file`.
 const AGY_TOOL_MAP = {
   Read: ['read_file'],
   Grep: ['read_file'],
@@ -101,12 +103,7 @@ function mapTools(csv, table, host) {
   const out = [];
   for (const token of String(csv ?? '').split(',').map(s => s.trim()).filter(Boolean)) {
     const geminiDoorMatch = host === 'gemini' ? /^mcp__plugin_ia_ia__([A-Za-z0-9_]+)$/.exec(token) : null;
-    const agyDoorMatch = host === 'antigravity' && /^mcp__plugin_ia_ia__/.test(token);
-    const mappedList = geminiDoorMatch
-      ? [`mcp_ia_${geminiDoorMatch[1]}`]
-      : agyDoorMatch
-        ? ['call_mcp_tool']
-        : (table[token] ?? []);
+    const mappedList = geminiDoorMatch ? [`mcp_ia_${geminiDoorMatch[1]}`] : (table[token] ?? []);
     for (const mapped of mappedList) {
       if (!out.includes(mapped)) out.push(mapped);
     }
@@ -160,7 +157,7 @@ Resolve \`../../\` relative to the loaded \`SKILL.md\` file's containing directo
   - \`ia\`: launches \`scripts/door.mjs\` over stdio with \`IA_KITS_DIR\` pointed at the bundled \`config/kits\`.
   - \`inventarch\`: connects over Streamable HTTP to \`https://api.inventarch.dev/mcp\` using PKCE loopback OAuth Dynamic Client Registration.
 - **Lifecycle hooks (\`hooks.json\`):** \`scripts/agy-hook.mjs\` runs \`SessionStart\`, \`PreInvocation\`, \`PreToolUse\` (fail-closed in \`.ia/governance.json\` workspaces), \`PostToolUse\` (buffered into \`PLUGIN_DATA\`), \`PostInvocation\` (flushing buffered post-tool and \`.ia\` advisory context), and \`Stop\` (guarded by \`continuationActive\`, \`executionNum\`, and a one-continuation-per-turn cap).
-- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`read_file\` plus IA door MCP queries via \`call_mcp_tool\` (or \`run_command\` for search in command-capable agents), \`Edit\`/\`MultiEdit\` to \`edit_file\`, \`Write\` to \`write_file\`, \`Bash\`/\`PowerShell\` to \`run_command\` and \`manage_task\`, IA door \`mcp__plugin_ia_ia__*\` tools to \`call_mcp_tool\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
+- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`read_file\` plus IA door MCP queries via \`inheritMcp: true\` (which provisions \`call_mcp_tool\` at runtime; or \`run_command\` for search in command-capable agents), \`Edit\`/\`MultiEdit\` to \`edit_file\`, \`Write\` to \`write_file\`, \`Bash\`/\`PowerShell\` to \`run_command\` and \`manage_task\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
 - **Subagents (\`agents/*.md\`):** \`reader\`, \`checker\`, \`worker\` and \`upkeep\` ship with native Antigravity subagent frontmatter (\`subagent: true\`, \`mainAgent: false\`). Never report a check as verified without \`scripts/check.mjs\` output.
 - **CLI hygiene:** scripts resolve \`@inventarch/cli@3.13.0\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.13.0\`).
 `);
