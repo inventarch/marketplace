@@ -5,13 +5,16 @@
 //   node scripts/kit.mjs list                                       every kit: origin, latest release, versions, checks, whole
 //                                                                   capabilities, the keys it offers, what it resolves unbound
 //   node scripts/kit.mjs add <kit> [<repo>] [--apply]               install the kit's latest release into an IA workspace
-//   node scripts/kit.mjs add --from <folder|archive> [--apply]      validate a kit and install it into <IA home>/kits/<kit>/<version>/
+//   node scripts/kit.mjs add --from <folder|archive> [--apply]      validate a kit and install it into <IA home>/kits/<kit>/<version>/;
+//                                                                   the archive is one of a kit folder, or an IA distribution archive
+//                                                                   (*.ia.tgz)
 //   node scripts/kit.mjs bind <kit> [<repo>] [--install] [--apply]  add the keys the kit recommends that the repository does not bind;
 //                                                                   refuses a kit the lock does not install (previews too), and --install
 //                                                                   installs it first: ia install --package for the kits the public-kits
 //                                                                   package carries, add for the rest
 //   node scripts/kit.mjs bind <kit> [<repo>] --key <k> --capability <c> [--profile <p>] [--install] [--apply]   bind one key
-//   node scripts/kit.mjs upgrade [<kit>] [<repo>] [--apply]         installed kits against their latest release; adopt the newer
+//   node scripts/kit.mjs upgrade [<kit>] [<repo>] [--apply]         installed kits behind their latest release; forward only. A kit
+//                                                                   installed by the public-kits package moves with the whole package
 //   node scripts/kit.mjs repin --project <p> --task <t> [<repo>] [--apply]   move a task pin's keys to the kits now available
 //   node scripts/kit.mjs rebind <from-kit> <to-kit> [<repo>] [--keys a,b] [--apply]   move bound keys to another kit
 //   node scripts/kit.mjs check [<kit>]                              each kit's release, sources, records and sidecars agree
@@ -25,7 +28,7 @@ import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli } from './lib/cli.mjs';
-import { adopt, findKit, installedKit, kitBindings, readRoot } from './lib/kit.mjs';
+import { adopt, findKit, installedKit, kitBindings, lockDrift, readRoot } from './lib/kit.mjs';
 import { addFromOp, addOp, bindOp, checkOp, listOp, rebindOp, repinOp, upgradeOp } from './lib/kit-ops.mjs';
 import { parseArgs, printJson, refuse, UsageError } from './lib/workspace.mjs';
 
@@ -66,7 +69,8 @@ export function run(argv) {
       const root = resolve(positional[1] ?? '.');
       const locked = installedKit(root, kit.id);
       const latest = kit.latest;
-      return { root, kit: kit.id, installed: locked ? { version: locked.version, archive: locked.archive } : null, latest: latest ? { version: latest.version, archive: latest.archive } : null, current: Boolean(locked && latest && locked.archive === latest.archive) };
+      const drift = latest ? lockDrift(root, kit.id, latest.version) : null;
+      return { ...(drift ? { drift: drift.message } : {}), root, kit: kit.id, installed: locked ? { version: locked.version, archive: locked.archive } : null, latest: latest ? { version: latest.version, archive: latest.archive } : null, current: Boolean(locked && latest && locked.archive === latest.archive) };
     }
     default: {
       const kit = findKit(positional[0]);

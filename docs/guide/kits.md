@@ -121,9 +121,9 @@ Every verb that writes previews unless you pass `--apply`. The exception is `ado
 | `status <kit> [<repo>]` | Installed in this workspace or not, and which release |
 | `root <kit>` | A folder to pass as `--root` when reading a kit's records directly |
 | `add <kit> [<repo>]` | Installs the kit's latest release into the workspace (`vendor/ia/` and the lock) |
-| `add --from <folder or archive>` | Validates a kit and installs it into `<IA home>/kits/<kit>/<version>/`; never overwrites an installed version |
+| `add --from <folder or archive>` | Validates a kit and installs it into `<IA home>/kits/<kit>/<version>/`; never overwrites an installed version. The archive is one of a kit folder, or an IA distribution archive (`*.ia.tgz`), which is accepted only when the pinned CLI packs its content back to the same bytes |
 | `bind <kit> [--install]` | Writes the keys the kit recommends that the repository does not bind yet; `--key`, `--capability` and `--profile` bind one key |
-| `upgrade [<kit>]` | Installed kits behind their latest release; `--apply` adopts the newer one |
+| `upgrade [<kit>]` | Installed kits behind their latest release; `--apply` [upgrades them](#upgrading), forward only |
 | `repin --project <p> --task <t>` | Moves a task pin's keys to the kits now available |
 | `rebind <from-kit> <to-kit> [--keys a,b]` | Moves bound keys to another kit with the same capabilities, for a renamed or split kit |
 
@@ -166,6 +166,17 @@ node "<plugin root>/scripts/kit.mjs" bind inventarch/ia-method-kit --install --a
 node "<plugin root>/scripts/kit.mjs" bind inventarch/ia-kb-kit --install --apply
 node "<plugin root>/scripts/kit.mjs" bind inventarch/ia-authoring-kit --install --apply
 ```
+
+## Upgrading
+
+```sh
+node "<plugin root>/scripts/kit.mjs" upgrade            # preview: which kits move, from and to which versions
+node "<plugin root>/scripts/kit.mjs" upgrade --apply
+```
+
+A kit installed through `@inventarch/public-kits` moves with the package (`ia install --package`), so every kit in it moves together. A kit installed on its own is adopted at the version the plugin carries. Upgrade only goes forward: a newer kit or package in the lock is listed under `skipped` and stays.
+
+The resolver runs the copy of a kit that the plugin carries (or the one a task pin keeps), not the one in the lock. When the two versions differ, the packet's `missing` list (`kit-lock`), `kit.mjs status` and the session start say both.
 
 ## How the resolver reads a kit
 

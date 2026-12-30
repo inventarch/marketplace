@@ -10,6 +10,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourcesDigest } from '../../scripts/lib/kit.mjs';
 
+// No test reaches the network: the session-start update check (lib/updates.mjs) is off unless a test turns it on
+// with its own fetch.
+process.env.IA_NO_UPDATE_CHECK = '1';
+
 export const PLUGIN = fileURLToPath(new URL('../..', import.meta.url));
 export const SCRIPTS = join(PLUGIN, 'scripts');
 
@@ -45,7 +49,7 @@ if (command === 'install' && args.includes('--package')) {
     if (INSTALL !== 'norow') {
       const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
       const at = spec.lastIndexOf('@');
-      lock.entries = [...(lock.entries ?? []), { kind: 'package', name: spec.slice(0, at), version: spec.slice(at + 1), integrity: 'sha512-' + 'A'.repeat(86) + '==', kits: PACKAGE_KITS.map(k => ({ ...k, manifest: 'f'.repeat(64) })) }];
+      lock.entries = [...(lock.entries ?? []).filter(e => e.name !== spec.slice(0, at)), { kind: 'package', name: spec.slice(0, at), version: spec.slice(at + 1), integrity: 'sha512-' + 'A'.repeat(86) + '==', kits: PACKAGE_KITS.map(k => ({ ...k, manifest: 'f'.repeat(64) })) }];
       writeFileSync(lockPath, JSON.stringify(lock));
       mkdirSync(join(root, '.ia', 'distributions'), { recursive: true });
       writeFileSync(join(root, '.ia', 'distributions', 'active.json'), '{"installed":true}');
@@ -261,6 +265,7 @@ export function makeRepo(dir, { bindings, lock } = {}) {
 // kits folder, a private temp folder, and no inherited IA settings.
 export function envFor({ cli, kitsDir, temp, runRoot, extra = {} }) {
   const env = { ...process.env, IA_CLI_PATH: cli, IA_CORE_KITS_DIR: kitsDir, TMPDIR: temp, TEMP: temp, TMP: temp, IA_CORE_CLOSURES_DIR: join(temp, 'closures') };
+  env.IA_NO_UPDATE_CHECK = '1';
   for (const k of ['IA_METHOD_CLI', 'IA_CORE_RUN_ROOT', 'IA_CORE_HOST', 'IA_CORE_HOST_ENFORCES_CHECKS', 'IA_CORE_NO_NPX', 'CLAUDE_PLUGIN_ROOT']) delete env[k];
   Object.assign(env, extra);
   if (runRoot) env.IA_CORE_RUN_ROOT = runRoot;

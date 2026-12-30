@@ -31,6 +31,10 @@ claude plugin install ia@inventarch
 
 To pick up a new version, run `claude plugin marketplace update inventarch` and then `claude plugin update ia@inventarch`.
 
+To have Claude Code update it for you, open `/plugin`, choose **Marketplaces**, pick `inventarch` and turn on auto-update. A team turns it on for everyone with `"autoUpdate": true` in [the repository's settings](#offer-the-catalogue-in-a-team-repository).
+
+At session start the plugin also [says when an update is waiting](hooks-and-trust.md#the-update-notice). It never updates anything itself, and Codex, which runs no plugin hooks, gets no notice.
+
 ### Codex
 
 ```sh
@@ -208,6 +212,8 @@ Commit this to the repository's `.claude/settings.json` to have Claude Code offe
   }
 }
 ```
+
+Add `"autoUpdate": true` beside `"source"` in the `inventarch` entry to have Claude Code update the plugin for everyone who accepts it.
 
 Claude Code asks each person to trust the folder before it applies these settings. Nothing in this catalogue edits a person's own settings.
 

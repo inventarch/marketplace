@@ -181,7 +181,7 @@
     says "The SessionStart bootstrap (startup, resume and compact, scripts/bootstrap.mjs, 15 seconds) prints the workspace identity and the resolve instruction, makes the account offer at startup and the governance probe, re-injects the current task pin after a compaction, reads no credentials and never fetches. scripts/handlers.mjs runs the handlers installed kits declare, with one event argument: SessionStart for every source (60 seconds), UserPromptSubmit (30), PreToolUse (30) and PostToolUse (60) on Write, Edit, MultiEdit, NotebookEdit, Bash and PowerShell, and Stop (30). tools/validate.py pins all of them to exactly these events, matchers, commands and timeouts, and the Codex manifest keeps them off."
   work
     title "Pin the core's hooks"
-    status made
+    status superseded
     owner "InventArch maintainers"
     start "2026-10-30"
     ended "2026-10-30"
@@ -893,3 +893,21 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A plugins/ia/.codex-mcp.json declares both server ia (the workbench/door launcher) and server inventarch (type http, url https://api.inventarch.com/mcp, with no secret, token or custom headers; Codex handles Streamable HTTP OAuth natively). tools/validate.py pins that exact pair and refuses any alteration. plugins/ia/scripts/lib/retained.mjs and method-closure.mjs detect whichever host manifest exists on the active carrier (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) with fallback only for missing candidates, and fail closed if no regular host manifest exists."
     rationale "This supersedes the Codex exclusion in public-account-connector. Codex needs dynamic registration and live sign-in verification. Only the plugin scripts gain host manifest support here. Native ia_method depends on a separately released and pinned door with equivalent support for each host."
+
+@decision public-update-notice
+  meaning
+    says "The core's hooks stay as public-core-hooks pinned them: the SessionStart bootstrap (startup, resume and compact, scripts/bootstrap.mjs, 15 seconds) and scripts/handlers.mjs on the same events, matchers, commands and timeouts, held by tools/validate.py and off in Codex; the bootstrap changes nothing in the repository and reads no credentials. One thing changes: at source startup only, run as a host's hook, the bootstrap may make at most one GET in 24 hours of https://raw.githubusercontent.com/inventarch/marketplace/stable/releases/latest.json, with no headers or parameters of its own, no redirect, a 1.5 second abort and a 16 KiB cap, recording the attempt in the IA home before it fetches. It takes only a strict x.y.z ia version from the answer, prints fixed lines in systemMessage and never in the model's context, says when the plugin is behind (with the host's own update command) and when the repository's locked kits are behind what the plugin carries (kit.mjs upgrade), and never says to downgrade. Nothing is updated automatically and no lock is changed. It is off with 'updates': 'off' in <IA home>/config.json, IA_NO_UPDATE_CHECK=1 or a non-empty CI, and any failure is silent. Codex runs no plugin hooks, so it gets no notice."
+  work
+    title "Say at session start when a newer ia plugin or newer kits are waiting"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "May the session-start hook ask whether a newer version is published?"
+    options ["A keep the hook offline and rely on each host's auto-update", "B one bounded anonymous GET a day that only informs the person", "C update the plugin or the repository's lock automatically"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The core's hooks stay as public-core-hooks pinned them: the SessionStart bootstrap (startup, resume and compact, scripts/bootstrap.mjs, 15 seconds) and scripts/handlers.mjs on the same events, matchers, commands and timeouts, held by tools/validate.py and off in Codex; the bootstrap changes nothing in the repository and reads no credentials. One thing changes: at source startup only, run as a host's hook, the bootstrap may make at most one GET in 24 hours of https://raw.githubusercontent.com/inventarch/marketplace/stable/releases/latest.json, with no headers or parameters of its own, no redirect, a 1.5 second abort and a 16 KiB cap, recording the attempt in the IA home before it fetches. It takes only a strict x.y.z ia version from the answer, prints fixed lines in systemMessage and never in the model's context, says when the plugin is behind (with the host's own update command) and when the repository's locked kits are behind what the plugin carries (kit.mjs upgrade), and never says to downgrade. Nothing is updated automatically and no lock is changed. It is off with 'updates': 'off' in <IA home>/config.json, IA_NO_UPDATE_CHECK=1 or a non-empty CI, and any failure is silent. Codex runs no plugin hooks, so it gets no notice."
+    rationale "People stayed on old plugins and old kit locks without knowing it. The host updates a plugin only when asked or when auto-update is on, so the session start is where to say it. public-core-hooks said the bootstrap never fetches; this supersedes that one promise with a single, bounded, anonymous request that a person can switch off. Options considered: (1) Keep the hook offline and rely on each host's auto-update; (2) A daily bounded fetch of one small published file that only informs; (3) Update the plugin or the lock automatically. Chosen: (2)."
+  relationships
+    supersedes @decision public-core-hooks

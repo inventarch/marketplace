@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## The session bootstrap
 
-`scripts/bootstrap.mjs` is read-only. It never blocks, never fetches and reads no credentials. Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
+`scripts/bootstrap.mjs` never blocks, changes nothing in the repository and reads no credentials. Its one network request is [the update notice](#the-update-notice). Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>
@@ -95,6 +95,17 @@ flowchart TD
 </details>
 
 The account offer is turned off by `"accountOffer": false` in `~/.ia/config.json`, by `IA_NO_ACCOUNT_OFFER=1`, or whenever `CI` is set. It also stays quiet when it finds an account already configured: `INVENTARCH_DESIGN_BINDING` in the environment, or an `inventarch` server the person added by hand in Claude Code's or Codex's own configuration or the repository's `.mcp.json`. The plugin's own bundled connector does not count, because a sign-in to it lives with the host's credentials, which this code never opens. So after signing in through the bundled connector, the offer still shows once per session; ignore it or turn it off.
+
+## The update notice
+
+At session start (`startup` only), the bootstrap tells you, in one line each, when:
+
+- a newer `ia` plugin is published than the one the session runs, with your host's own update command;
+- the repository's lock installs older kits than the plugin carries: preview with `kit.mjs upgrade`, then add `--apply`.
+
+To know the published version it reads `https://raw.githubusercontent.com/inventarch/marketplace/stable/releases/latest.json`, at most once in 24 hours, with no headers or parameters of its own, no redirect, a 1.5 second limit and a 16 KiB cap. The answer is cached in the IA home (`update-check.json`). Only a version number is taken from it, the line goes to you and not to the agent, and every failure is silent. Nothing is updated automatically (decision `public-update-notice`).
+
+Turn it off with `{ "updates": "off" }` in `~/.ia/config.json`, or `IA_NO_UPDATE_CHECK=1`; it is off whenever `CI` is set. It runs in Claude Code, Google Antigravity and Gemini CLI. Codex runs no plugin hooks, so it gets no notice.
 
 ## Kit handlers
 

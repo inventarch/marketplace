@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The SessionStart bootstrap (startup|resume|compact, decision public-core-hooks):
-// read-only, never blocks, never fetches. At startup it may first show the
+// The SessionStart bootstrap (startup|resume|compact, decisions public-core-hooks and public-update-notice):
+// never blocks, changes nothing in the repository. At startup, as a host's hook, it may make one bounded GET a day of
+// the published versions and tell the person, in systemMessage only, of an update (lib/updates.mjs). At startup it may first show the
 // person two one-line notices (lib/account.mjs): the InventArch account offer
 // (once per session, suppressible) and, in a governed repository where no
 // installed kit declares governance handlers, that it is governed. After a
@@ -24,7 +25,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
-import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
+import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits, lockDrift } from './lib/kit.mjs';
+import { updateNotice } from './lib/updates.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 import { iaHome } from './lib/home.mjs';
@@ -113,6 +115,20 @@ function fit(text, max, marker) {
   return text.slice(0, cut > 0 ? cut : room) + marker;
 }
 
+// One line, at most NOTICE_LIMIT characters, for the installed kits of which this plugin runs another version.
+function driftNotice(root, kits, env) {
+  try {
+    const carried = new Map(listKits(kitsDir(env)).map(k => [k.id, k.latest?.version]));
+    const drifts = kits.map(k => lockDrift(root, k.id, carried.get(k.id))).filter(Boolean);
+    if (!drifts.length) return '';
+    const rows = drifts.map(d => `${d.kit}: lock ${d.installed}, this plugin runs ${d.running}`);
+    const behind = drifts.some(d => /kit\.mjs upgrade/.test(d.message));
+    const tail = behind ? '; run kit.mjs upgrade (preview), then --apply.' : '; update the ia plugin.';
+    const line = `Lock and running kit versions differ: ${rows.join(', ')}${tail}`;
+    return line.length <= NOTICE_LIMIT ? line : `${line.slice(0, NOTICE_LIMIT - tail.length - 4)} ...${tail}`;
+  } catch { return ''; }
+}
+
 // The ids of the kits this plugin can resolve (its own and the IA home's), or null when that cannot be read.
 function carriedKitIds(env) {
   try { return new Set([...listKits(kitsDir(env)), ...homeKits(homeKitsDir(env))].map(k => k.id)); } catch { return null; }
@@ -174,7 +190,7 @@ export function context(root, env = process.env, extras = []) {
   // The not-installed notice is reserved too: it follows the head and the optional lines, and nothing cuts it.
   const unlocked = bindings ? unlockedBoundKits(root, bindings) : [];
   const notice = notInstalledNotice(unlocked, unlocked.filter(id => installRoute(id, root) === 'add'));
-  const notices = [refusal, notice].filter(Boolean).join('\n');
+  const notices = [refusal, notice, driftNotice(root, kits, env)].filter(Boolean).join('\n');
   const noticeCost = notices ? notices.length + 1 : 0;
   const reserved = BOOTSTRAP_SENTENCE.length + BOOTSTRAP_MARKER.length + 3 + noticeCost;
   const resolveLine = resolveInstruction(plugin, reserved, LIMIT);
@@ -264,8 +280,15 @@ export function payload(hook, env = process.env) {
   return { ...(notice ? { systemMessage: notice } : {}), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: root ? context(root, env, extras) : extras.join('\n') } };
 }
 
-function main() {
-  const answer = payload(input());
+async function main() {
+  const hook = input();
+  let answer = payload(hook);
+  // Only as a Claude Code hook, which sets CLAUDE_PLUGIN_ROOT: run by hand (as under Codex) nothing is checked.
+  if (process.env.CLAUDE_PLUGIN_ROOT) {
+    const cwd = typeof hook.cwd === 'string' && hook.cwd ? hook.cwd : process.cwd();
+    const update = await updateNotice({ env: process.env, source: hook.source, host: 'claude', root: findWorkspace(cwd) });
+    if (update) answer = { ...answer, systemMessage: [answer?.systemMessage, update].filter(Boolean).join('\n') };
+  }
   if (answer) process.stdout.write(JSON.stringify(answer) + '\n');
 }
 
@@ -273,6 +296,6 @@ const invokedDirectly = process.argv[1] && resolve(process.argv[1]).replace(/\\/
 if (invokedDirectly) {
   const guard = setTimeout(() => process.exit(0), 10_000);
   guard.unref();
-  try { main(); } catch { /* a bootstrap never blocks a session */ }
-  process.exit(0);
+  // No process.exit: ending while a fetch's handles close aborts Node on Windows; the guard above still bounds the hook.
+  main().catch(() => { /* a bootstrap never blocks a session */ });
 }

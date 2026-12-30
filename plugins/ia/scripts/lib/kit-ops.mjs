@@ -8,14 +8,16 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindingsBytes, ENTRIES, readBindings, writeBindings } from './binding.mjs';
-import { adopt, declaredAssets, findKit, homeKitsDir, installedKits, installForBind, installRemedy, KitError, kitBindings, kitInstallation, kitChecks, kitDelivery, kitDependencies, listKits, readDescriptor, readReleases, releaseRecords, sourcesDigest } from './kit.mjs';
+import { adopt, declaredAssets, findKit, homeKitsDir, installedKits, installForBind, installKitsPackage, installRemedy, KitError, kitBindings, kitInstallation, kitChecks, kitDelivery, kitDependencies, listKits, packageCarries, packageEntryOf, packageMove, publicKitsPackage, readDescriptor, readLock, readReleases, releaseRecords, sourcesDigest } from './kit.mjs';
+import { materializeDistribution, readDistributionArchive } from './dist-archive.mjs';
 import { kitHandlers } from './handlers.mjs';
 import { kitTrust } from './trust.mjs';
-import { isVersion } from './releases.mjs';
+import { compareVersions, isVersion } from './releases.mjs';
 import { kitUpdate, pinRootFor, readPin } from './pin.mjs';
 import { readMethodPin } from './method-pin.mjs';
 import { kitRecordNames } from './records.mjs';
 import { findWorkspace, UsageError } from './workspace.mjs';
+import { resolveCli } from './cli.mjs';
 
 const KEY = new RegExp(`^(?:${ENTRIES.join('|')})\\.(?:[a-z][a-z0-9-]*|\\*)$`);
 const same = (a, b) => a.kit === b.kit && a.capability === b.capability && (a.profile ?? null) === (b.profile ?? null);
@@ -96,13 +98,15 @@ export function checkOp(ref) {
   return { status: rows.every(r => r.problems.length === 0) ? 'passed' : 'refused', kits: rows };
 }
 
-// A kit folder from --from: the folder itself, or an archive tar extracts
-// into a temporary folder (cleanup() removes it).
+// A kit folder from --from: the folder itself, an archive of one that tar extracts, or an IA distribution archive
+// (*.ia.tgz) materialized as one (lib/dist-archive.mjs), in a temporary folder (cleanup() removes it).
 function source(from) {
   const path = resolve(from);
   if (!existsSync(path)) throw new UsageError(`--from ${from} does not exist`);
   if (statSync(path).isDirectory()) return { dir: path, origin: 'source', cleanup: () => {} };
   if (!/\.(?:tgz|tar\.gz|tar)$/i.test(path)) throw new UsageError(`--from takes a kit folder or a .tgz, .tar.gz or .tar archive of one: ${from}`);
+  const distribution = /\.ia\.tgz$/i.test(path) ? readDistributionArchive(path) : null;
+  if (distribution) return { ...materializeDistribution(distribution, { cli: resolveCli(process.cwd()) }), origin: 'archive' };
   const work = mkdtempSync(join(realpathSync(tmpdir()), 'inventarch-kit-add-'));
   // Run in the archive's folder and name it relatively: GNU tar (Git for Windows' is first on many PATHs) reads "C:" in an absolute path as a remote host.
   const ran = spawnSync('tar', ['-xf', basename(path), '-C', work], { cwd: dirname(path), encoding: 'utf8', shell: false });
@@ -196,7 +200,7 @@ export function addFromOp(from, { apply = false, home = homeKitsDir() } = {}) {
     const row = p => ({ kit: p.kit.id, version: p.version, target: p.target, ...(p.already ? { already: true } : apply ? { installed: true } : { wouldInstall: true }) });
     const applied = apply && plans.some(plan => !plan.already);
     if (apply) for (const plan of plans) if (!plan.already) install(plan);
-    const result = { kit: kit.id, version: self.version, target: self.target, dependencies, alongside: alongside.map(row) };
+    const result = { kit: kit.id, version: self.version, archive: latest.archive, target: self.target, dependencies, alongside: alongside.map(row) };
     if (self.already) return { ...result, already: true, applied };
     if (!apply) return { ...result, wouldInstall: true, applied: false };
     return { ...result, installed: true, applied: true };
@@ -245,7 +249,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   if (kitInstallation(root, kit.id) === null) {
     if (!install) throw new KitError(`kit ${kit.id} is not installed by this repository's lock, so a binding to it could not run; ${installRemedy(kit.id, process.env, root)}`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: kit.id });
     installation = installForBind(root, kit, { apply });
-  } else if (install) installation = { kit: kit.id, already: true, route: 'installed', added: [], commands: [], applied: false };
+  } else if (install) installation = installForBind(root, kit, { apply });
   const installed = installation ? { install: installation } : {};
   if (keyed) {
     const binding = keyed;
@@ -301,18 +305,50 @@ export function rebindOp(fromRef, toRef, repo, { keys, apply = false } = {}) {
   return { root, from, to: target.id, [apply ? 'moved' : 'wouldMove']: moved, refused, path, applied: apply && moved.length > 0 };
 }
 
-// Installed kits against the latest release each carries; adopts the newer.
+// Installed kits against the latest release each carries, forward only. A kit the public-kits package entry installs
+// moves with the package (ia install --package, every kit in it); a direct row is adopted. What is newer than this
+// plugin, or other bytes of the same version, stays and is named under skipped.
 export function upgradeOp(ref, repo, { apply = false } = {}) {
   const root = workspaceRoot(repo);
-  const installed = installedKits(root);
-  const targets = ref ? [findKit(ref)] : installed.map(i => { try { return findKit(i.id); } catch { return null; } }).filter(Boolean);
+  const targets = ref ? [findKit(ref)] : installedKits(root).map(i => { try { return findKit(i.id); } catch { return null; } }).filter(Boolean);
+  const pkg = publicKitsPackage();
+  const move = packageMove(root);
+  const skipped = [];
   const plan = targets.map(kit => {
-    const current = installed.find(i => i.id === kit.id) ?? null;
-    return { kit: kit.id, installed: current ? { version: current.version, archive: current.archive } : null, latest: kit.latest ? { version: kit.latest.version, archive: kit.latest.archive } : null, behind: Boolean(kit.latest && current?.archive !== kit.latest.archive), dir: kit.dir };
+    const current = kitInstallation(root, kit.id), latest = kit.latest;
+    const route = current?.via === 'entry' || (!current && move && packageCarries(kit.id)) ? 'package' : 'add';
+    let behind = false, reason = null;
+    if (!latest) reason = 'this plugin carries no release of it';
+    else if (route === 'package') {
+      if (!move || (current && !move.ids.includes(kit.id))) reason = 'installed by another kits package; upgrade it with ia install --package <that package>@<version>';
+      else if (move.behind) behind = true;
+      else if (current && current.version !== latest.version) reason = `${move.name} ${move.from} in the lock is not older than the ${move.to} this plugin names; nothing is downgraded (update the ia plugin)`;
+    } else if (!current) behind = true;
+    else {
+      const order = compareVersions(current.version, latest.version);
+      if (order < 0) behind = true;
+      else if (order > 0) reason = `the lock installs ${current.version}, newer than the ${latest.version} this plugin carries; nothing is downgraded (update the ia plugin)`;
+      else if (current.archive !== latest.archive) reason = `the lock installs other bytes of ${latest.version}; the same version is not an upgrade`;
+    }
+    if (reason) skipped.push({ kit: kit.id, reason });
+    return { kit: kit.id, installed: current ? { version: current.version, archive: current.archive } : null, latest: latest ? { version: latest.version, archive: latest.archive } : null, behind, route };
   });
-  const results = [];
-  if (apply) for (const row of plan.filter(r => r.behind)) results.push(adopt(root, findKit(row.kit)));
-  return { root, plan: plan.map(({ dir, ...r }) => r), [apply ? 'upgraded' : 'wouldUpgrade']: apply ? results.map(r => ({ kit: r.kit, version: r.version })) : plan.filter(r => r.behind).map(r => r.kit), next: { repin: 'kit.mjs repin --project <p> --task <t>', rebind: 'kit.mjs bind <kit> (new keys)' }, applied: apply };
+  const viaPackage = Boolean(move?.behind) && (!ref || plan.some(r => r.route === 'package' && r.behind));
+  const direct = plan.filter(r => r.behind && r.route === 'add').map(r => r.kit);
+  const upgraded = [];
+  if (apply && viaPackage) {
+    installKitsPackage(root, pkg, { id: ref ? plan[0].kit : move.ids[0], again: 'kit.mjs upgrade' });
+    const lock = readLock(root);
+    if (packageEntryOf(lock, pkg.name)?.version !== pkg.version) throw new KitError(`ia install --package ${pkg.spec} exited 0 but the lock does not record that version; inspect .ia/distributions.lock.json before running kit.mjs upgrade again`, 'IA-CORE-INSTALL-UNCERTAIN');
+    for (const row of move.kits) {
+      const now = kitInstallation(root, row.kit);
+      if (now) upgraded.push({ kit: row.kit, version: now.version });
+    }
+  }
+  if (apply) for (const id of direct) { const done = adopt(root, findKit(id)); upgraded.push({ kit: done.kit, version: done.version }); }
+  const moving = viaPackage ? { package: { name: move.name, from: move.from, to: move.to, kits: move.kits } } : {};
+  const would = [...new Set([...(viaPackage ? move.kits.map(k => k.kit) : []), ...direct])];
+  return { root, plan, ...moving, skipped, [apply ? 'upgraded' : 'wouldUpgrade']: apply ? upgraded : would, next: { repin: 'kit.mjs repin --project <p> --task <t>', rebind: 'kit.mjs bind <kit> (new keys)' }, applied: apply };
 }
 
 // A task's pin against the kits now available: which keys would move. With

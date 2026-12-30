@@ -24,6 +24,8 @@ import {
   normalizeHookInput,
   recordStopContinuation,
 } from './lib/host-hook.mjs';
+import { updateNotice } from './lib/updates.mjs';
+import { findWorkspace } from './lib/workspace.mjs';
 import { killRunning } from './lib/hygiene.mjs';
 import { kitsDir, listKits } from './lib/kit.mjs';
 
@@ -42,7 +44,7 @@ function injectStep(systemMessage, userMarkdown = null) {
   };
 }
 
-export async function runAgyHook(phase, rawText, { env = process.env, kits } = {}) {
+export async function runAgyHook(phase, rawText, { env = process.env, kits, fetch } = {}) {
   const effectiveEnv = {
     ...env,
     CLAUDE_PLUGIN_ROOT: env.PLUGIN_ROOT || env.CLAUDE_PLUGIN_ROOT || PLUGIN_ROOT,
@@ -67,7 +69,8 @@ export async function runAgyHook(phase, rawText, { env = process.env, kits } = {
       boot?.hookSpecificOutput?.additionalContext,
       handlers?.hookSpecificOutput?.additionalContext,
     ].filter(s => typeof s === 'string' && s.trim());
-    const userNotice = typeof boot?.systemMessage === 'string' && boot.systemMessage.trim() ? boot.systemMessage.trim() : null;
+    const update = await updateNotice({ env: effectiveEnv, source: normalized.source, host: 'antigravity', root: findWorkspace(normalized.cwd), fetch });
+    const userNotice = [boot?.systemMessage?.trim(), update].filter(Boolean).join('\n') || null;
     if (!parts.length && !userNotice) return {};
     return injectStep(parts.join('\n\n'), userNotice);
   }
