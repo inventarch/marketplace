@@ -530,6 +530,264 @@ function rollout(home,id,cwd,prompt,rows=[{type:'event_msg',payload:{type:'user_
   mkdirSync(dir,{recursive:true});
   writeFileSync(join(dir,'rollout-x-'+id+'.jsonl'),[{type:'session_meta',payload:{id,cwd}},...rows].map(r=>JSON.stringify(r)).join('\n')+'\n');
 }
+// Desktop emits the opening delegation twice. Either copy may be the only
+// complete one in the bounded transcript prefix.
+function delegation(id,prompt,source='one'){
+  const output='<codex_delegation>\n  <source_thread_id>'+source+'</source_thread_id>\n  <input>'+prompt+'</input>\n</codex_delegation>';
+  const tool={namespace:'codex_app',name:'create_thread',output};
+  return [{type:'response_item',payload:{type:'function_call_output',...tool}},
+    {type:'event_msg',payload:{type:'item_completed',thread_id:id,item:{type:'FunctionCallOutput',kind:'delegation',...tool}}}];
+}
+
+function linkLobby(home,projectId){
+  const file=join(home,'ia-guard','lobby.json');
+  const pointer=JSON.parse(readFileSync(file,'utf8'));
+  writeFileSync(file,JSON.stringify({...pointer,codexProjectId:projectId}));
+  return pointer.folder;
+}
+
+function registerPersonal(home,repos){
+  const folder=linkLobby(home,'personal');
+  cpSync(join(repos.Apps,'.ia','distributions.lock.json'),join(folder,'.ia','distributions.lock.json'));
+  appendFileSync(join(home,'config.toml'),'\n[projects.'+JSON.stringify(folder)+']\ntrust_level = "trusted"\n');
+  return folder;
+}
+
+test('Desktop opening delegation must match the parent, child, tool and complete prompt',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const first=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
+  const id=randomUUID(),prompt=first.create.prompt;
+  const [sent,completed]=delegation(id,prompt);
+  const other=delegation(id,prompt,'another');
+  const wrongTool=structuredClone(sent);
+  wrongTool.payload.namespace='other';
+  const replay={type:'event_msg',payload:{type:'user_message',message:prompt}};
+  const cases=[
+    [[completed],true],[[sent,completed],true],[[sent],true],
+    [[delegation(randomUUID(),prompt)[1]],false],[[wrongTool],false],[other,false],
+    [[...other,replay],false],[[wrongTool,replay],false],
+    [[...delegation(id,prompt+'\nExtra instructions')],false],
+    [[{type:'event_msg',payload:{type:'user_message',message:'Earlier request'}},sent],false],
+  ];
+  for(const [rows,want] of cases){
+    const copy=sandbox(t,'opening-');
+    cpSync(join(home,'ia-guard'),join(copy,'ia-guard'),{recursive:true});
+    rollout(copy,id,repos.Office,'',rows);
+    assert.equal(verifyHandoff(copy,'one',id).verified,want,JSON.stringify(rows.map(r=>r.payload.type)));
+  }
+});
+
+test('one existing delegation can be reconciled to the registered personal project without rewriting its original destination',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const prepare={action:'prepare',projectId:'personal',packet};
+  const first=(await server.call('ia_lobby_handoff',prepare)).body;
+  const file=join(home,'ia-guard','handoffs',digest('one')+'.json');
+  const saved=()=>JSON.parse(readFileSync(file,'utf8'));
+  const legacy=saved();
+  delete legacy.kind;
+  writeFileSync(file,JSON.stringify(legacy));
+  const folder=registerPersonal(home,repos),id=randomUUID();
+  const context={type:'response_item',payload:{type:'message',role:'user',content:[{text:'# AGENTS.md instructions\n'},{text:'<environment_context>\n'}]}};
+  rollout(home,id,folder,'',[context,...delegation(id,first.create.prompt)]);
+  const verify=async()=> (await server.call('ia_lobby_handoff',{action:'verify',threadId:id})).body;
+  const done=await verify();
+  assert.deepEqual([done.verified,done.root,done.destination,done.threadId,done.handoffId],
+    [true,folder,'Personal Lobby',id,first.handoffId]);
+  assert.equal((await verify()).verified,true);
+  assert.equal(saved().target,repos.Office);
+  for(const key of ['id','thread','job','prompt','projectId','at'])assert.equal(saved()[key],legacy[key]);
+  assert.equal(saved().personalRoot,folder);
+  await enter(server,'Change the floor builder');
+  const again=(await server.call('ia_lobby_handoff',{...prepare,personalLobby:true})).body;
+  assert.equal(again.threadId,id);
+  assert.equal(again.create,undefined);
+  await enter(server,'Package the plugin');
+  const redirected=(await server.call('ia_lobby_handoff',{...prepare,personalLobby:true})).body;
+  assert.equal(redirected.threadId,id);
+  assert.equal(redirected.create,undefined);
+  assert.equal((await server.call('ia_lobby_diagnose')).body.handoff.destination,'Personal Lobby');
+  linkLobby(home,'other');
+  assert.equal((await verify()).verified,false);
+});
+
+test('a personal handoff requires both an explicit request and a trusted pinned project',async t=>{
+  const {connect,home,repos,ask}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos);
+  await enter(server,'Change the floor builder');
+  const prepare={action:'prepare',projectId:'personal',packet,personalLobby:true};
+  const send=args=>server.call('ia_lobby_handoff',args);
+  assert.equal((await send({action:'prepare',projectId:'personal',packet})).refused,'IA-LOBBY-HANDOFF-MISMATCH');
+  assert.equal((await send({...prepare,projectId:'other'})).refused,'IA-LOBBY-HANDOFF-MISMATCH');
+  assert.equal((await send({...prepare,root:folder})).refused,'IA-LOBBY-ROOT-OVERRIDE');
+  const first=(await send(prepare)).body;
+  assert.equal(first.destination,'Personal Lobby');
+  assert.ok(!first.create.prompt.includes(folder));
+  assert.equal((await ask('mcp__codex_app__create_thread',first.create)).denied,false);
+  const id=randomUUID();
+  rollout(home,id,folder,'',delegation(id,first.create.prompt));
+  const verify=async()=> (await send({action:'verify',threadId:id})).body;
+  assert.equal((await verify()).root,folder);
+  assert.equal((await send(prepare)).body.create,undefined);
+  assert.equal((await server.call('ia_lobby_diagnose')).body.execution.root,repos.Office);
+  writeFileSync(join(home,'prefs.json'),JSON.stringify({personal_lobby_folder:repos.Office}));
+  assert.equal((await verify()).verified,false);
+  writeFileSync(join(home,'prefs.json'),JSON.stringify({personal_lobby_folder:folder}));
+  assert.equal((await verify()).verified,true);
+  const conf=join(home,'config.toml');
+  writeFileSync(conf,readFileSync(conf,'utf8').replace(/trusted"\s*$/,'untrusted"\n'));
+  assert.equal((await verify()).verified,false);
+});
+
+test('registration changes only hold a handoff with an outstanding request',async t=>{
+  const {connect,home,repos,ask}=lobbyFixture(t),server=connect('Apps');
+  registerPersonal(home,repos);
+  const request={action:'prepare',packet,personalLobby:true,projectId:'personal'};
+  for(const state of ['prepared','requested','misrooted','absent']){
+    linkLobby(home,'personal');
+    await enter(server,'Change the floor builder',state);
+    const send=args=>server.call('ia_lobby_handoff',args,state);
+    const first=(await send(request)).body;
+    if(state!=='prepared')assert.equal((await ask('mcp__codex_app__create_thread',first.create,state)).denied,false);
+    if(state==='misrooted'){
+      const id=randomUUID();
+      rollout(home,id,repos.Office,'',delegation(id,first.create.prompt,state));
+      assert.equal((await send({action:'verify',threadId:id})).body.state,'misrooted');
+    }
+    if(state==='absent')assert.equal(release(home,first.handoffId),true);
+    linkLobby(home,'replacement');
+    await enter(server,'Change the floor builder',state);
+    assert.equal((await send({action:'verify'})).body.verified,false);
+    const next={action:'prepare',projectId:'ordinary',packet};
+    if(state==='requested'){
+      assert.equal((await send(next)).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
+      assert.equal(release(home,first.handoffId),true);
+    }
+    const retry=(await send(state==='absent'?{...request,projectId:'replacement'}:next)).body;
+    assert.equal(retry.state,'prepared',state);
+    assert.notEqual(retry.handoffId,first.handoffId);
+  }
+});
+
+test('lobby verification uses the canonical folder and the exact saved registration',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos);
+  const alias=join(home,'alias');
+  symlinkSync(folder,alias,process.platform==='win32'?'junction':'dir');
+  for(const [source,cwd] of [['slash',folder+'/'],['alias',alias]]){
+    await enter(server,'Change the floor builder',source);
+    const send=async args=>(await server.call('ia_lobby_handoff',args,source)).body;
+    const input={action:'prepare',packet,projectId:'personal',personalLobby:true};
+    const first=await send(input),id=randomUUID();
+    assert.match(first.create.prompt,/match the personal lobby/);
+    rollout(home,id,cwd,'',delegation(id,'\n'+first.create.prompt+'\n',source));
+    const done=await send({action:'verify',threadId:id});
+    assert.deepEqual([done.verified,done.root],[true,folder]);
+    assert.deepEqual(await send(input),done);
+    const file=join(home,'ia-guard','handoffs',digest(source)+'.json');
+    const saved=JSON.parse(readFileSync(file,'utf8'));
+    writeFileSync(file,JSON.stringify({...saved,personalRoot:repos.Office}));
+    assert.equal((await send({action:'verify',threadId:id})).verified,false);
+  }
+});
+
+test('legacy personal prompts retain their id until the delegation appears, even after release or a wrong-root report',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  for(const source of ['prepared','absent','misrooted']){
+    linkLobby(home,'unlinked');
+    await enter(server,'Change the floor builder',source);
+    const send=async args=>(await server.call('ia_lobby_handoff',args,source)).body;
+    const input={action:'prepare',projectId:'personal',packet};
+    const first=await send(input),id=randomUUID();
+    const file=join(home,'ia-guard','handoffs',digest(source)+'.json');
+    const saved=JSON.parse(readFileSync(file,'utf8'));
+    delete saved.kind;
+    if(source==='misrooted')Object.assign(saved,{state:source,threadId:id});
+    writeFileSync(file,JSON.stringify(saved));
+    if(source==='absent')assert.equal(release(home,first.handoffId),true);
+    const folder=source==='prepared'?registerPersonal(home,repos):linkLobby(home,'personal');
+    await enter(server,'Change the floor builder',source);
+    if(source==='prepared'){
+      const pending=await send({...input,personalLobby:true});
+      assert.equal(pending.handoffId,first.handoffId);
+      assert.equal(pending.create,undefined);
+    }
+    rollout(home,id,folder,'',delegation(id,first.create.prompt,source));
+    const done=await send({action:'verify',threadId:id});
+    assert.equal(done.verified,true,source);
+    assert.match(done.message,/original packet/i);
+    assert.deepEqual(await send({action:'verify',threadId:id}),done);
+  }
+});
+
+test('personal preparation explains the repository selection, trust and supported lock requirements',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=linkLobby(home,'personal');
+  const refusal=async()=> (await server.call('ia_lobby_handoff',{action:'prepare',packet,projectId:'personal',personalLobby:true})).body.error;
+  assert.match((await refusal()).message,/guard.*selection/i);
+  await server.call('ia_open_explorer',{objective:'Plan my week'});
+  assert.match((await refusal()).message,/guard.*selection/i);
+  await enter(server,'Change the floor builder');
+  const trust=await refusal();
+  assert.match(trust.message,/not trusted/i);
+  assert.doesNotMatch(trust.next,/prepare again/);
+  appendFileSync(join(home,'config.toml'),'\n[projects.'+JSON.stringify(folder)+']\ntrust_level = "trusted"\n');
+  await enter(server,'Change the floor builder');
+  const lock=await refusal();
+  assert.match(lock.message,/distributions\.lock\.json/);
+  assert.doesNotMatch(lock.next,/prepare again/);
+  cpSync(join(repos.Apps,'.ia','distributions.lock.json'),join(folder,'.ia','distributions.lock.json'));
+  await enter(server,'Change the floor builder');
+  assert.equal(await refusal(),undefined);
+});
+
+test('a folder used as a Codex project id must identify the registered destination',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos);
+  const send=projectId=>server.call('ia_lobby_handoff',{action:'prepare',packet,projectId,personalLobby:true});
+  linkLobby(home,repos.Office);
+  await enter(server,'Change the floor builder');
+  assert.equal((await send(repos.Office)).refused,'IA-LOBBY-HANDOFF-MISMATCH');
+  linkLobby(home,folder);
+  await enter(server,'Change the floor builder');
+  assert.equal((await server.call('ia_lobby_handoff',{action:'prepare',packet,projectId:repos.Apps})).refused,'IA-LOBBY-HANDOFF-MISMATCH');
+  const first=(await send(folder)).body;
+  assert.equal(first.destination,'Personal Lobby');
+  assert.equal(first.create.target.projectId,folder);
+  const id=randomUUID();
+  rollout(home,id,folder,'',delegation(id,first.create.prompt));
+  const done=(await server.call('ia_lobby_handoff',{action:'verify',threadId:id})).body;
+  assert.equal(done.verified,true);
+  assert.equal(done.root,folder);
+});
+
+test('a personal root never substitutes for an ordinary repository, pasted text, or a wrong project',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos);
+  for(const [source,projectId,legacy,mode] of [
+    ['normal','other',false,'right'],['legacy','other',true,'right'],
+    ['copied','personal',true,'paste'],['foreign','personal',true,'foreign'],
+    ['wrong-folder','personal',true,'product'],['pinned-later','later',false,'right']
+  ]){
+    await enter(server,'Change the floor builder',source);
+    const first=(await server.call('ia_lobby_handoff',{action:'prepare',packet,projectId,
+      ...(projectId==='personal'?{personalLobby:true}:{})},source)).body;
+    const file=join(home,'ia-guard','handoffs',digest(source)+'.json');
+    if(legacy){
+      const data=JSON.parse(readFileSync(file,'utf8'));
+      delete data.kind;delete data.personalRoot;
+      writeFileSync(file,JSON.stringify(data));
+    }
+    if(source==='pinned-later')linkLobby(home,projectId);
+    const id=randomUUID(),{prompt}=first.create;
+    rollout(home,id,mode==='product'?repos.Office:folder,prompt,mode==='paste'?undefined:
+      delegation(id,prompt,mode==='foreign'?'another':source));
+    const done=(await server.call('ia_lobby_handoff',{action:'verify',threadId:id},source)).body;
+    assert.equal(done.verified,false,source);
+  }
+});
+
 test('P. a prepared handoff reaches only its destination and is verified from the created thread',async t=>{
   const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
   const create='mcp__codex_app__create_thread';

@@ -81,9 +81,10 @@ const lobbyTools=[
   {name:'ia_lobby_diagnose',description:'Explain why a lobby destination, session or operation is not available. Reports the installed and running releases, the selected destination, the session, bindings and mandates, with a code and one corrective step for each problem. Reads only. Works without a session.',
     inputSchema:{type:'object',properties:{},additionalProperties:false},
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}},
-  {name:'ia_lobby_handoff',description:'Hand the selected destination an objective in its own Codex thread. Use only when the person asked for work in that repository and this conversation cannot do it. action prepare checks the packet and returns the exact prompt and target for create_thread. action verify confirms the created thread exists and is rooted in the destination, or reconciles an uncertain result. Never include credentials, tokens, reviewer instructions or restricted evidence. A handoff grants no authority.',
+  {name:'ia_lobby_handoff',description:'Hand an objective to the selected repository or the registered personal lobby in its own Codex thread. Use only for requested work this conversation cannot do. Preparation requires a different attached repository selected for the task, even for personalLobby: true. action prepare checks the packet and returns the exact prompt and target for create_thread. action verify checks the existing thread and its folder without requiring a new selection. Never include credentials, tokens, reviewer instructions or restricted evidence. A handoff grants no authority.',
     inputSchema:{type:'object',additionalProperties:false,required:['action'],properties:{action:{enum:['prepare','verify']},
       projectId:{type:'string',maxLength:4096,description:'The destination project from list_projects.'},
+      personalLobby:{const:true,description:'On prepare only, send to the owner-registered personal lobby project. Omit for a repository.'},
       threadId:{type:'string',maxLength:64},packet:packetSchema}},
     annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}},
 ];
@@ -353,15 +354,19 @@ export async function start(host,home){
       if(name==='ia_lobby_handoff'){
         if(!tracked)throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','A handoff needs a Codex conversation and a selected destination.');
         const {action,...input}=args;
-        const allowed=action==='prepare'?['packet','projectId']:action==='verify'?['threadId']:[];
-        if(!allowed.length||Object.keys(input).some(k=>!allowed.includes(k)))throw new LobbyError('IA-LOBBY-ARGUMENTS','Use action prepare with packet and projectId, or action verify with an optional threadId.');
+        const allowed=action==='prepare'?['packet','projectId','personalLobby']:action==='verify'?['threadId']:[];
+        if(!allowed.length||Object.keys(input).some(k=>!allowed.includes(k))||('personalLobby' in input&&input.personalLobby!==true))
+          throw new LobbyError('IA-LOBBY-ARGUMENTS','Use prepare with packet, projectId and optionally personalLobby: true, or verify with an optional threadId.');
         let answer;
-        if(action==='verify')answer=verify(home,sessionKey,input.threadId);
+        const state=lobby?.snapshot();
+        if(action==='verify')answer=verify(home,sessionKey,input.threadId,Date.now(),state);
         else{
-          const target=routes.current(sessionKey);
           const saved=lookup(home,sessionKey);
+          if(input.personalLobby&&(!saved?.target||saved.target===authorize(cwd)))
+            throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','First select another attached repository for this task. The guard uses that selection to validate a personal handoff.');
+          const target=routes.current(sessionKey);
           if(!target||target.root===authorize(cwd))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','Select another attached repository before a handoff.');
-          answer=prepare(home,sessionKey,saved,saved.name,input,issued);
+          answer=prepare(home,sessionKey,saved,saved.name,input,issued,Date.now(),state);
         }
         return ok({_meta:{},isError:false,structuredContent:answer,content:[{type:'text',text:JSON.stringify(answer)}]});
       }

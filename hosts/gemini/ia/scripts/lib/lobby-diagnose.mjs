@@ -188,7 +188,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
     try{doorway=runtime(home,active)}catch(error){add('IA-LOBBY-DESTINATION-UNADMITTED',error instanceof SelectionError?error.message:'The selected release cannot be verified.')}
   }
   let handoff=null;
-  if(thread)try{const h=readHandoff(home,thread);if(h)handoff={handoffId:h.id,destination:h.name,state:h.state,threadId:h.threadId??null}}catch{add('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.')}
+  if(thread)try{const h=readHandoff(home,thread);if(h)handoff={handoffId:h.id,destination:h.personalRoot?'Personal Lobby':h.name,state:h.state,threadId:h.threadId??null}}catch{add('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.')}
   const seen=new Set();
   const listed=problems.filter(p=>{const key=p.code+p.message;return !seen.has(key)&&seen.add(key)});
   return {schema:'ia.lobby-diagnostic/1',state:status,ok:!listed.some(p=>!['IA-LOBBY-BINDING-MISSING','IA-LOBBY-COVERAGE','IA-LOBBY-INSTALL-UNCONFIRMED','IA-LOBBY-GUARD-ABSENT'].includes(p.code)),
