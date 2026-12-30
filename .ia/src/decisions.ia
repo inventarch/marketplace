@@ -926,3 +926,20 @@
     rationale "The address was fixed in the plugin, so trying a staging or local server meant editing shipped files or setting a system variable. A person should choose it where they connect. A fixed list keeps the sign-in away from an address nobody reviewed. The kit registry follows because kits and account should come from one server. The servers refuse the earlier fixed client claude-code. Limits: with Production, kits still come from api.inventarch.dev, the registry built into the pinned CLI, until a CLI release changes it; a computer that tried that client keeps it until claude mcp logout; Gemini CLI and Google Antigravity publish no identity the servers admit, so they cannot sign in yet; the list needs Claude Code 2.1.271 or later, and an older one cannot load the plugin; the host shows the addresses, since an option carries no separate label. This supersedes public-account-connector. Options considered: (1) Keep the fixed address and use a system variable; (2) A Server option with a fixed list; (3) A free address field. Chosen: (2)."
   relationships
     supersedes @decision public-account-connector
+
+@decision public-staging-default
+  meaning
+    says "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Codex, Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces only the default that public-server-choice names; its list and everything else in it stay. The kit registry moves only for Staging or Local that the person picked and the host passes on; by default the CLI's built-in registry applies, as with Production, because no kits are published on Staging yet. When Production runs, one change makes it the default again and supersedes this record."
+  work
+    title "Use Staging as the default server until Production runs"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "Which server does the plugin use by default while Production does not run?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Codex, Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces only the default that public-server-choice names; its list and everything else in it stay. The kit registry moves only for Staging or Local that the person picked and the host passes on; by default the CLI's built-in registry applies, as with Production, because no kits are published on Staging yet. When Production runs, one change makes it the default again and supersedes this record."
+    rationale "New installs take main, and api.inventarch.com had no deployment on 2026-12-30, so a new user could not sign in or connect a project. Pointing that name at Staging in DNS does not help: Staging holds no certificate for it, does not route it, and names itself by its own address at sign-in. Limits: a project connected and a sign-in made now belong to Staging, so people do both again when the default returns. Options considered: (1) Leave Production as the default; (2) Undo the Server option; (3) Point api.inventarch.com at Staging; (4) Make Staging the default for now. Chosen: (4)."
+  relationships
+    cites @decision public-server-choice

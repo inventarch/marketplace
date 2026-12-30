@@ -27,11 +27,12 @@ function place(t) {
   };
 }
 
-test('the manifest offers exactly the servers the scripts know, Production by default', () => {
+test('the manifest offers exactly the servers the scripts know, Staging by default for now', () => {
   const { server } = json(join(plugin, '.claude-plugin', 'plugin.json')).userConfig;
   assert.deepEqual(server.options, Object.values(SERVERS));
   assert.equal(server.default, DEFAULT_SERVER);
-  assert.equal(DEFAULT_SERVER, SERVERS.production);
+  assert.equal(DEFAULT_SERVER, SERVERS.staging);
+  assert.equal(json(join(plugin, '.codex-mcp.json')).mcpServers.inventarch.url, `${DEFAULT_SERVER}/mcp`);
   assert.equal(json(join(plugin, '.mcp.json')).mcpServers.inventarch.url, '${user_config.server}/mcp');
 });
 
@@ -40,14 +41,14 @@ test('every server is recognised by its MCP address, and nothing else is', () =>
   for (const url of ['https://example.com/mcp', 'https://api.inventarch.com', 'https://api.inventarch.com.example.com/mcp', undefined, 7]) assert.equal(isServerMcpUrl(url), false);
 });
 
-test('the choice is read from the hook environment, else the user settings, else Production', t => {
+test('the choice is read from the hook environment, else the user settings, else the default', t => {
   const { env: outside } = place(t);
   const env = { ...outside, CLAUDECODE: '1' };
   assert.equal(chosenServer({ env }), DEFAULT_SERVER);
   const settings = join(env.CLAUDE_CONFIG_DIR, 'settings.json');
   const choose = server => writeFileSync(settings, JSON.stringify({ pluginConfigs: { 'ia@inventarch': { options: { server } } } }));
-  choose(SERVERS.staging);
-  assert.equal(chosenServer({ env }), SERVERS.staging);
+  choose(SERVERS.production);
+  assert.equal(chosenServer({ env }), SERVERS.production);
   assert.equal(chosenServer({ env: outside }), DEFAULT_SERVER, 'another host does not take over the choice made in Claude Code');
   assert.equal(chosenServer({ env: { ...env, CLAUDE_PLUGIN_OPTION_SERVER: SERVERS.local } }), SERVERS.local);
   choose('https://example.com');
@@ -67,14 +68,14 @@ test('the user registry file is where the CLI looks for it', () => {
   assert.throws(() => at('linux', { IA_CONFIG_HOME: 'relative' }), /absolute/);
 });
 
-test('Production writes nothing, chosen or by default', t => {
+test('Production writes nothing, and neither does the default', t => {
   const { env, pick } = place(t);
   assert.equal(pick(), null);
   assert.equal(pick(SERVERS.production), null);
   assert.deepEqual([...readdirSync(env.IA_HOME), ...readdirSync(env.IA_CONFIG_HOME)], []);
 });
 
-test('the registry follows Staging and Local, keeps the other entries, and goes back with Production', t => {
+test('the registry follows Staging and Local, keeps the other entries, and goes back without a choice', t => {
   const { pick, save, registries, record, env } = place(t);
   save({ '*': 'https://kits.example.com', other: 'https://other.example.com' });
   const others = registries();
@@ -198,9 +199,9 @@ test('the session start applies the choice and says so once, outside a workspace
   assert.equal(json(file).registries.inventarch, registryUrl(SERVERS.staging));
 });
 
-test('the connector status reports the chosen server in Claude Code and Production elsewhere', async t => {
+test('the connector status reports the chosen server in Claude Code and the default elsewhere', async t => {
   const { dir, env } = place(t);
-  writeFileSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), JSON.stringify({ pluginConfigs: { 'ia@inventarch': { options: { server: SERVERS.staging } } } }));
-  assert.equal((await probeConnector({ env: { ...env, CLAUDECODE: '1' }, home: dir })).url, `${SERVERS.staging}/mcp`);
-  assert.equal((await probeConnector({ env, home: dir })).url, `${SERVERS.production}/mcp`);
+  writeFileSync(join(env.CLAUDE_CONFIG_DIR, 'settings.json'), JSON.stringify({ pluginConfigs: { 'ia@inventarch': { options: { server: SERVERS.production } } } }));
+  assert.equal((await probeConnector({ env: { ...env, CLAUDECODE: '1' }, home: dir })).url, `${SERVERS.production}/mcp`);
+  assert.equal((await probeConnector({ env, home: dir })).url, `${DEFAULT_SERVER}/mcp`);
 });

@@ -42,7 +42,7 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
   const mcp = readJson('hosts/antigravity/ia/mcp_config.json');
   assert.deepEqual(Object.keys(mcp.mcpServers).sort(), ['ia', 'inventarch']);
   assert.equal(mcp.mcpServers.ia.command, 'node');
-  assert.equal(mcp.mcpServers.inventarch.url, 'https://api.inventarch.com/mcp');
+  assert.equal(mcp.mcpServers.inventarch.url, 'https://api.staging.inventarch.com/mcp');
   assert.equal(mcp.variables, undefined, 'no setup variables that would ship the plugin disabled');
 
   const hooks = readJson('hosts/antigravity/ia/hooks.json')['ia-core'];
@@ -115,7 +115,7 @@ test('Gemini CLI bundle obeys gemini-extension.json, millisecond hooks/hooks.jso
   assert.equal(ext.contextFileName, 'GEMINI.md');
   assert.deepEqual(Object.keys(ext.mcpServers).sort(), ['ia', 'inventarch']);
   assert.deepEqual(ext.mcpServers.inventarch, {
-    httpUrl: 'https://api.inventarch.com/mcp',
+    httpUrl: 'https://api.staging.inventarch.com/mcp',
     oauth: { enabled: true, clientId: 'gemini-cli' },
   });
 

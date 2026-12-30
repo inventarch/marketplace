@@ -14,7 +14,7 @@
       }
     },
     "inventarch": {
-      "httpUrl": "https://api.inventarch.com/mcp",
+      "httpUrl": "https://api.staging.inventarch.com/mcp",
       "oauth": {
         "enabled": true,
         "clientId": "gemini-cli"

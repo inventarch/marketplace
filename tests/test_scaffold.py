@@ -409,7 +409,7 @@ class ScaffoldTests(unittest.TestCase):
             'remote server': lambda v: v['mcpServers'].update(ia={'type': 'http', 'url': 'https://example.com/mcp'}),
             'connector dropped': lambda v: v['mcpServers'].pop('inventarch'),
             'connector elsewhere': lambda v: connector(v).update(url='https://example.com/mcp'),
-            'connector fixed to one server': lambda v: connector(v).update(url='https://api.inventarch.com/mcp'),
+            'connector fixed to one server': lambda v: connector(v).update(url='https://api.staging.inventarch.com/mcp'),
             'connector with a client': lambda v: connector(v).update(oauth={'clientId': 'claude-code', 'callbackPort': 43822}),
             'connector with a secret': lambda v: connector(v).update(oauth={'clientSecret': 'x'}),
             'connector with a header': lambda v: connector(v).update(headers={'Authorization': 'Bearer x'}),
@@ -450,7 +450,7 @@ class ScaffoldTests(unittest.TestCase):
         expected = qualified_codex_mcp()
         self.assertNotIn('cwd', expected['mcpServers']['ia'])
         self.assertIn('workbench-server.mjs', expected['mcpServers']['ia']['args'][1])
-        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.inventarch.com/mcp'})
+        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.staging.inventarch.com/mcp'})
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_codex_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.codex-mcp.json')), canonical(expected))

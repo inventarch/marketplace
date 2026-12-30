@@ -3,7 +3,7 @@
 // The person picks it in Claude Code, in the plugin's Server option
 // (/plugin configure ia@inventarch, or /config). The option's values are the
 // origins below, and .mcp.json puts the chosen one in the account connector's
-// address. The other hosts have no such option and use Production.
+// address. The other hosts have no such option and use DEFAULT_SERVER.
 //
 // Claude Code gives hooks the choice as CLAUDE_PLUGIN_OPTION_SERVER, and only
 // once the person has picked: a default is not passed. Scripts that are not
@@ -27,7 +27,9 @@ export const SERVERS = Object.freeze({
   staging: 'https://api.staging.inventarch.com',
   local: 'https://api.localhost',
 });
-export const DEFAULT_SERVER = SERVERS.production;
+// Staging until Production runs (decision public-staging-default). Going back is this line, its copies in
+// plugin.json, .codex-mcp.json, tools/validate.py and tools/build-host-plugins.mjs, and the documents.
+export const DEFAULT_SERVER = SERVERS.staging;
 export const mcpUrl = origin => `${origin}/mcp`;
 export const registryUrl = origin => `${origin}/registry`;
 
@@ -46,7 +48,7 @@ export function isServerMcpUrl(url) {
   return Object.values(SERVERS).some(origin => mcpUrl(origin) === given);
 }
 
-// The chosen server's origin; Production when nothing, or nothing known, is chosen, and in every other host.
+// The chosen server's origin; DEFAULT_SERVER when nothing, or nothing known, is chosen, and in every other host.
 export function chosenServer({ env = process.env, home = homedir() } = {}) {
   if (env.CLAUDE_PLUGIN_OPTION_SERVER) return known(env.CLAUDE_PLUGIN_OPTION_SERVER) ?? DEFAULT_SERVER;
   if (!CLAUDE_SESSION_ENVS.some(name => env[name])) return DEFAULT_SERVER;
@@ -104,10 +106,11 @@ function recorded(path, file) {
 export function syncRegistry({ env = process.env, home = homedir(), platform = process.platform } = {}) {
   let file = 'registries.json';
   try {
-    const origin = known(env.CLAUDE_PLUGIN_OPTION_SERVER) ?? DEFAULT_SERVER;
-    const wanted = origin === DEFAULT_SERVER ? null : registryUrl(origin);
+    // Only a picked server moves the registry. Without a pick, and with Production, the CLI's built-in one applies.
+    const origin = known(env.CLAUDE_PLUGIN_OPTION_SERVER);
+    const wanted = !origin || origin === SERVERS.production ? null : registryUrl(origin);
     const record = join(iaHome(env, home), 'server-registry.json');
-    // The usual case, Production with nothing written before, touches no other file.
+    // The usual case, nothing wanted and nothing written before, touches no other file.
     if (!wanted && read(record) === null) return null;
     file = userRegistriesFile({ env, home, platform });
     const ours = recorded(record, file);

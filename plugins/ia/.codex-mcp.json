@@ -14,7 +14,7 @@
     },
     "inventarch": {
       "type": "http",
-      "url": "https://api.inventarch.com/mcp"
+      "url": "https://api.staging.inventarch.com/mcp"
     }
   }
 }

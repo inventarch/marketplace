@@ -166,7 +166,7 @@ test('a failed local kit install resumes the approved account and preserves an e
 		);
 		assert.equal(saved.organization, 'org_fixture');
 		assert.deepEqual(await setup({ root, status: true }, ops), {
-			origin: 'https://api.inventarch.com',
+			origin: 'https://api.staging.inventarch.com',
 			organization: 'org_fixture',
 			workspace: 'workspace-private',
 		});
@@ -255,7 +255,7 @@ test('setup follows the Server option, --environment wins for one run, and it st
 	try {
 		await go({}, 'https://api.staging.inventarch.com');
 		await go({ environment: 'local' }, 'https://api.staging.inventarch.com');
-		await go({});
+		await go({}, 'https://api.inventarch.com');
 		assert.deepEqual(seen, [
 			'https://api.staging.inventarch.com',
 			'https://api.localhost',

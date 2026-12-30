@@ -29,7 +29,7 @@ claude plugin marketplace add inventarch/marketplace
 claude plugin install ia@inventarch
 ```
 
-The plugin needs Claude Code 2.1.271 or later. It connects to the Production server unless you [choose another](account-and-services.md#choose-the-server).
+The plugin needs Claude Code 2.1.271 or later. It connects to the Staging server for now, because Production does not run yet, unless you [choose another](account-and-services.md#choose-the-server).
 
 To pick up a new version, run `claude plugin marketplace update inventarch` and then `claude plugin update ia@inventarch`.
 
