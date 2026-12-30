@@ -2,11 +2,13 @@
 // server is long-lived and the guard is a new process for every tool call, so
 // a plugin folder that changes under a running server leaves two builds in one
 // conversation. A version label cannot show that. The bytes can.
-import {lstatSync,readdirSync,readFileSync} from 'node:fs';
+import {existsSync,lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {digest,SelectionError} from './workbench-source.mjs';
 
 export const CONTRACT=2;
+// The operator opted in, with a lobby or with the guard. Nobody else is affected.
+export const enrolled=home=>['enabled','lobby.json'].some(f=>existsSync(join(home,'ia-guard',f)));
 export const PLUGIN=dirname(dirname(import.meta.dirname));
 
 // Every module that takes part in routing, admission or a refusal.
@@ -34,7 +36,7 @@ export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:buildAt(PLUGI
 // Each code names one missing prerequisite and the supported operation that
 // resolves it. None of them suggests a bypass.
 const RESTART='Restart Codex so the server loads the installed release, then call ia_open_explorer again.';
-const REOPEN='Call ia_open_explorer with the objective, adding destination when more than one repository is named.';
+const REOPEN='Call ia_open_explorer with the objective and set destination to the label of one attached repository.';
 const SESSION='Call ia_session without arguments.';
 const OWNER='The workspace owner must change its records. Nothing in the lobby can grant this.';
 export const CODES={
@@ -53,7 +55,7 @@ export const CODES={
   'IA-LOBBY-SESSION-REQUIRED':SESSION,
   'IA-LOBBY-SESSION-STALE':'Call ia_open_explorer with the objective, then ia_session without arguments.',
   'IA-LOBBY-SESSION-EXPIRED':'Call ia_open_explorer with the objective, then ia_session without arguments.',
-  'IA-LOBBY-SERVER-STALE':'Call ia_open_explorer again. If this repeats, the running server predates the installed release: restart Codex.',
+  'IA-LOBBY-SERVER-STALE':'Call ia_open_explorer with the objective. If this repeats, preview scripts/lobby-repair.mjs outside the conversation to update the registered guard, then restart Codex.',
   'IA-LOBBY-INSTALLATION':'Call ia_lobby_diagnose. If that tool is missing, restart Codex.',
   'IA-LOBBY-DESK-UNRESOLVED':'Call ia_open_explorer again and name one declared desk or work item in the objective.',
   'IA-LOBBY-MANDATE-MISSING':OWNER,
@@ -70,7 +72,9 @@ export const CODES={
   'IA-LOBBY-HANDOFF-MISMATCH':'Call ia_lobby_handoff with action prepare again and pass its result unchanged.',
   'IA-LOBBY-HANDOFF-UNCERTAIN':'Call ia_lobby_handoff with action verify before any retry.',
   'IA-LOBBY-HANDOFF-RESTRICTED':'Remove the credential or token. The destination establishes its own.',
-  'IA-LOBBY-INSTALL-MODIFIED':'Reinstall the published release: codex plugin marketplace upgrade inventarch, then codex plugin add ia@inventarch.',
+  'IA-LOBBY-INSTALL-UNCONFIRMED':'If nobody edited the plugin folder, nothing is needed. Otherwise reinstall it: codex plugin marketplace upgrade inventarch, then codex plugin add ia@inventarch.',
+  'IA-LOBBY-GUARD-SETUP':'Outside the conversation, preview scripts/lobby-repair.mjs --register, then run it with --apply.',
+  'IA-LOBBY-BINDINGS-UNREADABLE':'The workspace owner repairs .ia/bindings.json. The ia:doctor skill names the fault.',
   'IA-LOBBY-GUARD-MISMATCH':'Preview scripts/lobby-repair.mjs outside the conversation, then run it with --apply.',
   'IA-LOBBY-GUARD-ABSENT':'The guard is optional. To register it, preview scripts/lobby-repair.mjs outside the conversation.',
   'IA-LOBBY-SERVER-RESTART':RESTART,

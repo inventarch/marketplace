@@ -34,8 +34,15 @@ const normalize=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')??
 
 // The private pointer pins the selected Office folder. Neither a checkout nor
 // a tool argument can add a member. Office removal invalidates existing cards.
-export function membership(home,cwd,authorize){
-  try{
+export const membership=(home,cwd,authorize)=>registry(home,cwd,authorize).state;
+// broken: a lobby is configured and cannot be verified. That is different from
+// a project that no verified registry lists.
+export function registry(home,cwd,authorize){
+  if(!lstatSync(join(home,'ia-guard','lobby.json'),{throwIfNoEntry:false}))return {};
+  try{const state=verified(home,cwd,authorize);return state===false?{}:state?{state}:{broken:true}}
+  catch{return {broken:true}}
+}
+function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
     if(pointer.version!==1||!exact(pointer.folder))return;
     const folder=resolve(pointer.folder);
@@ -45,12 +52,14 @@ export function membership(home,cwd,authorize){
       if(inside(resolve(base),folder))return;
     }
     const root=authorize(cwd);
-    if(!root||!inside(root,cwd)||boundary(cwd,root).root!==root)return;
+    if(!root||!inside(root,cwd))return false;
+    try{if(boundary(cwd,root).root!==root)return false}catch{return false}
     if(!assistant(folder,pointer))return;
     const file=join(folder,'.ia','office','projects.json');
     const index=read(file);
     if(index.version!==1||digest(JSON.stringify(index))!==pointer.digest)return;
     const matches=index.projects.filter(p=>p.members.some(m=>m.root===root));
+    if(!matches.length)return false;
     if(matches.length!==1)return;
     const [project]=matches;
     if(!label(project.name)||project.members.length>32)return;
@@ -70,15 +79,15 @@ export function membership(home,cwd,authorize){
     }
     if(!members.some(m=>m.root===root))return;
     return {project,root,members,version:digest(JSON.stringify([pointer,root,members]))};
-  }catch{return}
 }
 
 // A consulted source is not a destination. Only an explicit phrase makes it one,
 // and only inside its own clause. Anything less certain stays a destination.
 const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,4}) $/;
-const breaks=/ (?:and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
+const breaks=/ (?:rewrite|add|remove|move|copy|build|create|make|write|integrate|replace|delete|and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
 function mentions(project,objective){
   const found=[];
+  const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip) /;
   for(const clause of String(objective).split(/[.;:,!?]+(?=\s|$)|[\r\n]+/)){
     const input=' '+normalize(clause)+' ';
     const hits=[];
@@ -94,7 +103,7 @@ function mentions(project,objective){
     // Prefer a whole phrase over its embedded word. Keep distinct destinations.
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
       const lead=consulted.exec(input.slice(0,h.start+1));
-      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' ')});
+      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:negated.test(input.slice(0,h.start+1))});
     }
   }
   return found;
@@ -116,8 +125,13 @@ export function resolveIntent(project,objective,destination){
     if(!member)return {targets:[],sources:[],code:'IA-LOBBY-DESTINATION-UNKNOWN'};
     if(targets.length===1&&targets[0]!==member.name)
       return {targets:[...new Set([targets[0],member.name])],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
+    // A label the objective never mentions, next to ones it does, is a contradiction.
+    if(all.length&&!all.includes(member.name))
+      return {targets:[...all,member.name],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     return {targets:[member.name],sources:sources(member.name)};
   }
+  // What an exclusion covers is not certain, so the person names the destination.
+  if(found.some(m=>m.excluded))return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
   if(targets.length===1)return {targets,sources:sources(targets[0])};
   if(all.length===1)return {targets:all,sources:[]};
   return {targets:all,sources:[],code:all.length?'IA-LOBBY-DESTINATION-AMBIGUOUS':'IA-LOBBY-DESTINATION-UNRESOLVED'};

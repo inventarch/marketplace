@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { digest } from './workbench-source.mjs';
 import { lookup } from './codex-route.mjs';
-import { CONTRACT, LOADED } from './lobby-contract.mjs';
+import { CONTRACT,enrolled, LOADED } from './lobby-contract.mjs';
 import { temporaryDoor,temporaryEvidence } from './temporary-door.mjs';
 
 // Local coordination evidence, never an authorization credential. The operator
@@ -66,7 +66,7 @@ export function checked(...args){return !!current(...args)}
 export function enrollment(home){
   const scopes=new Map();
   return function observe(thread,selection,name,result,before){
-    if(!thread || !existsSync(join(home,'ia-guard','enabled')))return;
+    if(!thread || !enrolled(home))return;
     const {dir,file,version,hasDesks,generation}=location(home,thread,selection);
     if(before&&before!==version)result=undefined;
     const packet=result?.isError?undefined:result?.structuredContent;

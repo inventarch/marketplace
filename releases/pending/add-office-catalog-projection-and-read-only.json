@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Add Office catalog projection and read-only connector status probe",
+  "summary": "Ship config/office-catalog.json (ia.marketplace-catalog/1) with lifecycle spine stages and zero-account install metadata for all nine public kits, and add scripts/office-status.mjs (ia.local-connector-status/1) for read-only local inventarch connector and opt-in harness dock presence checks without emitting credentials or mutating the IA home.",
+  "plugins": [
+    "ia"
+  ]
+}

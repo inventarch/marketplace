@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {digest,SelectionError} from './workbench-source.mjs';
 import {fingerprint} from './codex-policy.mjs';
 import {membership,resolveIntent} from './personal-lobby.mjs';
-import {CONTRACT,LOADED,LobbyError} from './lobby-contract.mjs';
+import {CONTRACT,enrolled,LOADED,LobbyError} from './lobby-contract.mjs';
 
 // The operator can stage an exact private cohort before the registry has it.
 // Never execute the checkout, an unpinned version, or a path supplied by a tool.
@@ -72,7 +72,7 @@ export function verifyRoute(home,route,authorize){
 export function routing(home,cwd,lobby,authorize){
   const active=new Map();
   function begin(thread,objective,destination){
-    if(!thread||!lobby||!existsSync(join(home,'ia-guard','enabled')))return;
+    if(!thread||!lobby||!enrolled(home))return;
     const state=lobby.snapshot();
     // A new objective can replace corrupt JSON, but browsing cannot repair
     // or silently redirect a route. Never follow a link when replacing it.
@@ -81,7 +81,11 @@ export function routing(home,cwd,lobby,authorize){
     if(previous&&!previous.isFile())throw new SelectionError('Invalid IA route registration.');
     if(!state&&!previous)return;
     const nonce=randomUUID();
-    const pending={origin:cwd,nonce,thread:digest(thread),build:LOADED.build,contract:CONTRACT};
+    // Once a conversation selects another repository it stays a lobby
+    // conversation. An unreadable earlier record counts as one.
+    let crossed=false;
+    if(previous)try{crossed=JSON.parse(readFileSync(pathFor(home,thread),'utf8')).crossed===true}catch{crossed=true}
+    const pending={origin:cwd,nonce,thread:digest(thread),build:LOADED.build,contract:CONTRACT,crossed};
     // Revoke first. Every early return below leaves a reason and no target.
     const blocked=(code,candidates=[])=>{save(home,thread,{...pending,code,candidates})};
     active.delete(thread);
@@ -94,6 +98,7 @@ export function routing(home,cwd,lobby,authorize){
     if(!member)return blocked('IA-LOBBY-DESTINATION-UNAVAILABLE',[name]);
     if(member.selection.kind==='preview')return blocked('IA-LOBBY-DESTINATION-PREVIEW',[name]);
     const route={...pending,name,target:member.root,version:state.version};
+    if(member.root!==state.root)route.crossed=pending.crossed=true;
     const selection=verifyRoute(home,route,authorize);
     // A unique verified member can answer repository diagnostics while
     // admission is pending. It is never a native execution target.

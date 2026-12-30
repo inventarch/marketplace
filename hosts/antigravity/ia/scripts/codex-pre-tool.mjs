@@ -7,9 +7,10 @@ import { bootstrapOperation } from './lib/codex-bootstrap.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
-import { refusal } from './lib/codex-policy.mjs';
+import { confined, refusal } from './lib/codex-policy.mjs';
+import { registry } from './lib/personal-lobby.mjs';
 import { inspect } from './lib/codex-enrollment.mjs';
-import { CODES, codeOf, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
+import { CODES, codeOf, enrolled, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
 
 const output=fields=>({hookSpecificOutput:{hookEventName:'PreToolUse',...fields}});
 const words={
@@ -58,7 +59,17 @@ export async function guard(event,home){
     if(!(error instanceof LobbyError))return refuse(say('IA-LOBBY-INSTALLATION','The local IA installation needs repair.'));
     return refuse(say(error.code,error.message),{state:'BLOCKED'});
   }
-  if(!route&&!selected)return;
+  const recovery=!!selected&&!route&&recoveryRead(event,selected);
+  if(selected&&!route&&!recovery&&!enrolled(home))
+    return refuse(say('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.'));
+  if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>projectTrust(home,dir)).state)
+    return refuse(say('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.'));
+  if(!route&&!selected){
+    // A preview member has no session to ask for. Keep it inside its folder.
+    const lobby=trusted&&registry(home,cwd,dir=>projectTrust(home,dir));
+    const why=lobby?.state&&operation?.op!=='handoff.discover'&&confined({...event,cwd},lobby.state.root);
+    return why?refuse(why):undefined;
+  }
   if(operation?.op==='handoff.discover')
     return operation.invalid?refuse(say('IA-LOBBY-ARGUMENTS','list_projects takes no arguments.')):undefined;
   if(!route?.target||pending&&operation){
@@ -81,7 +92,7 @@ export async function guard(event,home){
     return refuse(say(evidence.code,pending?unresolved(route):words[evidence.code]));
   }
   if(record)facts.state=record.method?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
-  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer});
+  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed});
   if(reason)return refuse(reason);
   if(existsSync(join(selected.root,'.ia','governance.json'))){
     const {answer}=await import('./handlers.mjs');

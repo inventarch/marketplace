@@ -115,7 +115,7 @@ function covered(root,cwd,path,groups){
   const abs=resolve(cwd,path);
   const name=relative(root,abs).split(sep).join('/');
   if(escape(relative(root,abs))||!groups.length||!groups.every(group=>group.some(prefix=>
-    prefix.endsWith('/')?name.startsWith(prefix):name===prefix)))return false;
+    prefix==='**'||(prefix.endsWith('/')?name.startsWith(prefix):name===prefix))))return false;
   let next=root;
   for(const part of name.split('/')){
     next=join(next,part);
@@ -140,6 +140,26 @@ export function unbound(root,key){
   try{selectBinding(readBindings(root),...key.split('.'));return false}
   catch(error){return error.code==='IA-CORE-NO-METHOD'}
 }
+// A lobby repository without its own method keeps the host's behavior, inside
+// its own folder. This is not a sandbox: a shell command is bounded only by the
+// host's own sandbox. The exemption ends when the conversation goes elsewhere.
+export function confined(event,root){
+  const {tool_name:tool,tool_input:input={}}=event;
+  const outside=()=>say('IA-LOBBY-COVERAGE','This conversation may change only its own repository here.');
+  if(tool.startsWith('mcp__codex_app__'))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
+  for(const key of ['workdir','cwd'])if(input?.[key]!==undefined){
+    try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
+    catch{return outside()}
+  }
+  if(!['apply_patch','Write','Edit'].includes(tool))return;
+  if(typeof input?.command!=='string')return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
+  const prefix=root.split(sep).join('/')+'/';
+  const headers=input.command.split(/\r?\n/).filter(line=>/^\s*\*\*\* (?:Add File|Update File|Delete File|Move to):/.test(line));
+  if(!headers.length||!headers.every(line=>{
+    const path=line.slice(line.indexOf(':')+1).trim().split(sep).join('/');
+    return path.startsWith(prefix)?covered(root,root,path.slice(prefix.length),[['**']]):covered(root,event.cwd,path,[['**']]);
+  }))return outside();
+}
 export function refusal(event,selection,record){
   const {root}=selection;
   const tool=event.tool_name;
@@ -149,7 +169,7 @@ export function refusal(event,selection,record){
   if(control.has(ia))return;
   // A language-only checkout has no desk or kit to select. Keep the
   // session and normal governance checks, including for pre-upgrade clients.
-  if(record.languageOnly&&!record.peer)return;
+  if(record.languageOnly&&!record.peer&&!record.crossed)return record.lobby?confined(event,root):undefined;
   const {policy:p,method:m}=record;
   const read=graph.has(ia)||knowledge.has(ia);
   const patch=['apply_patch','Write','Edit'].includes(tool);
