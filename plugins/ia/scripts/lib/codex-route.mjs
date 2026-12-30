@@ -96,9 +96,11 @@ export function routing(home,cwd,lobby,authorize){
     const [name]=intent.targets;
     const member=state.members.find(m=>m.name===name);
     if(!member)return blocked('IA-LOBBY-DESTINATION-UNAVAILABLE',[name]);
+    if(member.root!==state.root)pending.crossed=true;
+    // A preview repository may name itself. It still gets no session.
+    else if(member.selection.kind==='preview')pending.home=true;
     if(member.selection.kind==='preview')return blocked('IA-LOBBY-DESTINATION-PREVIEW',[name]);
     const route={...pending,name,target:member.root,version:state.version};
-    if(member.root!==state.root)route.crossed=pending.crossed=true;
     const selection=verifyRoute(home,route,authorize);
     // A unique verified member can answer repository diagnostics while
     // admission is pending. It is never a native execution target.

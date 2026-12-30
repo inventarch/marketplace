@@ -18,8 +18,12 @@ export const packetSchema={type:'object',additionalProperties:false,required:['o
 // restricted prose, so the tool description also tells the caller to leave it out.
 const secrets=[/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bbearer\s+[a-z0-9._~+/=-]{16,}/i,/\bgh[pousr]_[A-Za-z0-9]{20,}/,/\bgithub_pat_\w{20,}/,
   /\bsk-[A-Za-z0-9_-]{16,}/,/\bxox[abeoprs]-[A-Za-z0-9-]{10,}/,/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/,/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./,
-  /\bAIza[A-Za-z0-9_-]{30,}/,/\bnpm_[A-Za-z0-9]{30,}/,/:\/\/[^\s/:@]+:[^\s/@]+@/,/\bbasic\s+[a-z0-9+/]{8,}={0,2}/i,
-  /[a-z0-9_-]*(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)[a-z0-9_-]*["']?\s*[:=]\s*["']?[^\s"']{6,}/i];
+  /\bAIza[A-Za-z0-9_-]{30,}/,/\bnpm_[A-Za-z0-9]{30,}/,/:\/\/[^\s/:@]+:[^\s/@]+@/];
+const named=/(?:password|passwd|pwd|secret|token|(?:api|access|private)[_-]?key)["']?\s{0,3}[:=]\s{0,3}["']?([^\s"']{8,200})/gi;
+const header=/\bauthorization["']?\s{0,3}[:=]\s{0,3}["']?(?:basic|bearer|token)\s{1,3}\S{8}/i;
+// A named value counts when it looks generated. "token: string" does not.
+const credential=text=>secrets.some(rule=>rule.test(text))||header.test(text)||
+  [...text.matchAll(named)].some(([,value])=>/\d/.test(value)&&/[a-z]/i.test(value)||/[^\w.,;:()/-]/.test(value));
 
 export function checkPacket(packet,issued=[]){
   const bad=message=>{throw new LobbyError('IA-LOBBY-ARGUMENTS',message)};
@@ -35,7 +39,7 @@ export function checkPacket(packet,issued=[]){
   const values=[packet.objective,...lists.flatMap(k=>packet[k]??[])];
   const all=values.join('\n');
   if(all.length>48000)bad('The handoff packet is too long. Cite sources instead of copying them.');
-  if(secrets.some(rule=>rule.test(all))||[...issued].some(token=>token&&all.includes(token)))
+  if(credential(all)||[...issued].some(token=>token&&all.includes(token)))
     throw new LobbyError('IA-LOBBY-HANDOFF-RESTRICTED','The packet contains a credential or a session or scope token.');
 }
 function render(id,name,packet){
@@ -48,6 +52,7 @@ function render(id,name,packet){
     ...lists.filter(k=>packet[k]?.length).flatMap(k=>['','## '+headings[k],...packet[k].map(v=>'- '+flat(v))])].join('\n');
 }
 
+const claimFor=(home,thread,id)=>fileFor(home,thread)+'.'+id+'.claim';
 const fileFor=(home,thread)=>join(home,'ia-guard','handoffs',digest(thread)+'.json');
 export function readHandoff(home,thread){
   const file=fileFor(home,thread);
@@ -58,7 +63,13 @@ export function readHandoff(home,thread){
   try{record=JSON.parse(readFileSync(file,'utf8'))}catch{ /* reported below */ }
   if(record?.thread!==digest(thread)||typeof record.id!=='string'||typeof record.target!=='string')
     throw new LobbyError('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.');
-  return record;
+  // The claim comes first, so it also covers a guard that stopped in between.
+  const claim=record.state==='prepared'&&lstatSync(claimFor(home,thread,record.id),{throwIfNoEntry:false});
+  return claim?{...record,state:'requested',requested:claim.mtimeMs}:record;
+}
+function claimOnce(home,thread,id){
+  try{writeFileSync(claimFor(home,thread,id),'',{flag:'wx',mode:0o600})}
+  catch{throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','This handoff was already requested.')}
 }
 function write(home,thread,record){
   const file=fileFor(home,thread);
@@ -76,6 +87,8 @@ export function prepare(home,thread,route,name,{packet,projectId},issued,now=Dat
   checkPacket(packet,issued);
   const previous=readHandoff(home,thread);
   if(previous?.state==='requested'||previous?.state==='prepared'&&verify(home,thread).threadId)throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','An earlier thread request has no confirmed outcome.');
+  // Retire the earlier prompt, unless a guard just let it through.
+  if(previous?.state==='prepared')claimOnce(home,thread,previous.id);
   const id=randomUUID();
   const prompt=render(id,name,packet);
   write(home,thread,{id,thread:digest(thread),target:route.target,name,generation:route.nonce,projectId,prompt:digest(prompt),state:'prepared',at:now});
@@ -95,8 +108,7 @@ export function claimCreate(home,thread,route,input,now=Date.now()){
     typeof input.prompt!=='string'||digest(input.prompt)!==record.prompt)
     throw new LobbyError('IA-LOBBY-HANDOFF-MISMATCH','The thread request differs from the prepared handoff.');
   // Two guards can read the same prepared record. Only one can create this file.
-  try{writeFileSync(fileFor(home,thread)+'.'+record.id+'.claim','',{flag:'wx',mode:0o600})}
-  catch{throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','This handoff was already requested.')}
+  claimOnce(home,thread,record.id);
   write(home,thread,{...record,state:'requested',requested:now});
 }
 

@@ -177,24 +177,43 @@ test('a launch repository without a method is confined, and loses the exemption 
   const from=(tool,input)=>ask(tool,input,'one','Knowledge');
   await enter(server,'Update the specs');
   assert.equal((await from('apply_patch',patch('notes.md'))).denied,false);
-  for(const path of [office,'../x.txt','sub/../../x'])assert.equal((await from('apply_patch',patch(path))).code,'IA-LOBBY-COVERAGE');
+  for(const path of [office,'../x.txt','sub/../../x','.codex/config.toml','.git/config'])assert.equal((await from('apply_patch',patch(path))).code,'IA-LOBBY-COVERAGE');
   assert.equal((await from('exec_command',{command:'dir',workdir:repos.Office})).denied,true);
   assert.equal((await from('mcp__codex_app__create_thread',{prompt:'x'})).denied,true);
   await enter(server,'Change the floor builder');
   await enter(server,'Update the specs');
   for(const [tool,input] of [['exec_command',{command:'dir'}],['apply_patch',patch('notes.md')],['spawn_agent',{}]])
     assert.equal((await from(tool,input)).denied,true,tool);
+  // A parser that trims more than this one would read these as headers.
+  for(const lead of ['\u0085',' ','\u00a0','\u200b','\r'])
+    assert.equal((await ask('apply_patch',{command:'*** Begin Patch\n*** Add File: notes.md\n+x\n'+lead+'*** Add File: '+office+'\n+x\n*** End Patch'},'other','Drafts')).denied,true);
   // A preview member never opened the lobby.
   const plain=(tool,input)=>ask(tool,input,'other','Drafts');
   assert.equal((await plain('apply_patch',patch(office))).denied,true);
   assert.equal((await plain('exec_command',{command:'dir',workdir:repos.Office})).denied,true);
   assert.equal((await plain('apply_patch',patch('notes.md'))).denied,false);
+  // Naming itself changes nothing. Naming another repository ends it.
+  const drafts=connect('Drafts');
+  await drafts.call('ia_open_explorer',{objective:'Write the drafts'},'other');
+  assert.equal((await plain('apply_patch',patch('notes.md'))).denied,false);
+  assert.equal((await plain('apply_patch',patch(office))).denied,true);
+  assert.equal((await drafts.call('ia_session',{},'other')).refused,'IA-LOBBY-DESTINATION-PREVIEW');
+  await drafts.call('ia_open_explorer',{objective:'Change the floor builder'},'other');
+  await drafts.call('ia_open_explorer',{objective:'Write the drafts'},'other');
+  assert.equal((await plain('exec_command',{command:'dir'})).denied,true);
 });
 test('a broken registry never becomes a launch session, and an unlisted project is unaffected',async t=>{
-  const {connect,home}=lobbyFixture(t),server=connect('Apps');
+  const {connect,home,ask,repos}=lobbyFixture(t),server=connect('Apps');
   const pointer=join(home,'ia-guard','lobby.json');
   writeFileSync(pointer,JSON.stringify({...JSON.parse(readFileSync(pointer,'utf8')),digest:'x'}));
   assert.equal((await enter(server,'Change the floor builder')).session.refused,'IA-LOBBY-REGISTRY');
+  // The guard is as strict: no session, and a preview member stays confined.
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-REGISTRY');
+  const office=join(repos.Office,'evil.txt').replaceAll('\\','/');
+  assert.equal((await ask('apply_patch',patch(office),'two','Drafts')).denied,true);
+  const other=sandbox(t),config=join(home,'config.toml');
+  appendFileSync(config,'\n[projects.'+JSON.stringify(other)+']\ntrust_level = "trusted"\n');
+  assert.equal((await ask('exec_command',{},'two','Apps',other)).denied,false);
 });
 test('only one of several simultaneous thread requests is allowed',async t=>{
   const {connect,ask,home}=lobbyFixture(t),server=connect('Apps');
@@ -312,8 +331,13 @@ test('P. packet text cannot add headings, unknown fields or credentials',()=>{
   assert.throws(()=>checkPacket({...packet,token:'x'}),/unsupported/);
   assert.throws(()=>checkPacket({...packet,acceptance:[]}),/acceptance/);
   assert.throws(()=>checkPacket({...packet,context:[['api','key'].join('_')+' = '+'a1'.repeat(6)]}),/credential/);
-  for(const text of [['DB','PASSWORD'].join('_')+'='+'a1'.repeat(6),['GITHUB','TOKEN'].join('_')+'='+'a1'.repeat(6),'Basic '+'a1'.repeat(8)])
+  for(const text of [['DB','PASSWORD'].join('_')+'='+'a1'.repeat(6),['GITHUB','TOKEN'].join('_')+'='+'a1'.repeat(6),'Authorization: Basic '+'a1'.repeat(8),['PRIVATE','KEY'].join('_')+'='+'a1'.repeat(6)])
     assert.throws(()=>checkPacket({...packet,context:[text]}),/credential/,text);
+  for(const text of ['Add basic validation to the form','Set max_tokens=200000 in config','The field is token: string','tokenizer: tiktoken','secretary: Margaret'])
+    checkPacket({...packet,context:[text]});
+  const start=Date.now();
+  checkPacket({...packet,context:Array.from({length:23},()=>'token'.repeat(400))});
+  assert.ok(Date.now()-start<1000);
   checkPacket({...packet,constraints:['Rotate the API key before release']});
 });
 
@@ -384,6 +408,8 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   for(const text of ['Update the plugin using kb guidance and update Office','Change the kb and the plugin','Move a rule from the kb to Office','Update the plugin using a note to change Office'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   for(const text of ['Do not change the plugin, fix the login page','Leave the office app alone and fix the login page','Using plugin rewrite office app copy so the kb links resolve'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Anything but the plugin needs fixing','Fix the login rather than the plugin','Instead of the plugin, fix the login','Office is off limits, fix the login'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
   assert.equal(read('Summarize using the kb'),'Knowledge<');

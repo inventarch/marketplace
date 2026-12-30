@@ -39,8 +39,15 @@ export const membership=(home,cwd,authorize)=>registry(home,cwd,authorize).state
 // a project that no verified registry lists.
 export function registry(home,cwd,authorize){
   if(!lstatSync(join(home,'ia-guard','lobby.json'),{throwIfNoEntry:false}))return {};
-  try{const state=verified(home,cwd,authorize);return state===false?{}:state?{state}:{broken:true}}
-  catch{return {broken:true}}
+  try{const state=verified(home,cwd,authorize);if(state)return {state};if(state===false)return {}}
+  catch{ /* told apart below */ }
+  // A project that even the unverified registry does not list is not affected.
+  try{
+    const root=authorize(cwd),pointer=read(join(home,'ia-guard','lobby.json'));
+    const index=read(join(resolve(pointer.folder),'.ia','office','projects.json'));
+    if(!root||!index.projects.some(p=>p.members.some(m=>m.root===root)))return {};
+  }catch{ /* unreadable, so nothing shows that it is not affected */ }
+  return {broken:true};
 }
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
@@ -81,13 +88,16 @@ function verified(home,cwd,authorize){
     return {project,root,members,version:digest(JSON.stringify([pointer,root,members]))};
 }
 
+// These rules only read a sentence. They pick no authority: the destination's own
+// records still decide what is allowed there.
 // A consulted source is not a destination. Only an explicit phrase makes it one,
 // and only inside its own clause. Anything less certain stays a destination.
 const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,4}) $/;
 const breaks=/ (?:rewrite|add|remove|move|copy|build|create|make|write|integrate|replace|delete|and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
 function mentions(project,objective){
   const found=[];
-  const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip) /;
+  const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but|no changes?) /;
+  const barred=/ (?:off limits|out of scope|untouched|alone|unchanged) /;
   for(const clause of String(objective).split(/[.;:,!?]+(?=\s|$)|[\r\n]+/)){
     const input=' '+normalize(clause)+' ';
     const hits=[];
@@ -103,7 +113,7 @@ function mentions(project,objective){
     // Prefer a whole phrase over its embedded word. Keep distinct destinations.
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
       const lead=consulted.exec(input.slice(0,h.start+1));
-      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:negated.test(input.slice(0,h.start+1))});
+      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:negated.test(input.slice(0,h.start+1))||barred.test(input.slice(h.end))});
     }
   }
   return found;
