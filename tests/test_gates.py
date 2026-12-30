@@ -109,10 +109,10 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.text = (ROOT / '.github' / 'workflows' / 'publish-public-kits.yml').read_text(encoding='utf-8')
 
     def test_only_a_dispatch_starts_it_from_main(self):
-        self.assertRegex(self.text, r'\non:\n  workflow_dispatch:\n    inputs:\n      sha:\n(?: {8}.*\n)+\npermissions:')
-        self.assertIn('git merge-base --is-ancestor "$SHA" origin/main', self.text)
-        # npm records the run's own commit as the source, so nothing else may be checked out.
-        self.assertIn('git diff --quiet "$SHA" HEAD -- packages/public-kits kits plugins/ia/config/kits', self.text)
+        on = self.text[self.text.index('\non:\n'):self.text.index('\npermissions:')]
+        inputs = ''.join(rf'      {name}:\n        description: .+\n        required: false\n        type: string\n'
+                         for name in ('sha', 'tag'))
+        self.assertRegex(on, r'^\non:\n  workflow_dispatch:\n    inputs:\n' + inputs + '$')
         self.assertNotRegex(self.text, r'git (switch|checkout)')
         for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run'):
             self.assertNotIn(trigger, self.text)
@@ -133,6 +133,8 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.assertEqual(runs[-1], 'npm publish --provenance --access public')
         # What waited for the package is released from a second job, which has no npm identity.
         self.assertIn('    needs: publish\n', release)
+        # The package of an earlier plugin release starts no release.
+        self.assertIn('    if: ${{ !inputs.tag }}\n', release)
         self.assertIn('    permissions:\n      actions: write\n', release)
         self.assertIn('gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main', release)
         self.assertNotIn('actions: write', publish)
@@ -140,12 +142,74 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
 
     def test_checks_refuse_and_build_before_publishing(self):
         runs = re.findall(r'^ +run: (.*)$', self.text, re.MULTILINE)
-        order = ['npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
-                 'node tools/kit.mjs package --check', 'node tools/kit.mjs package --build',
+        order = ['|', '|', 'npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
+                 'node tools/kit.mjs package --check', '|', 'node tools/kit.mjs package --build',
                  'node tools/kit.mjs package --check --built', 'npm pack --dry-run --json',
-                 'npm publish --provenance --access public']
+                 'npm publish --provenance --access public', '|']
         self.assertEqual([r for r in runs if r in order], order)
         self.assertIn('is already published', self.text)
+
+    def test_an_older_release_needs_its_tag_on_main_and_never_becomes_latest(self):
+        self.assertIn("ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}", self.text)
+        # Unset without a tag: npm refuses to move `latest` back only while nobody names a tag.
+        self.assertIn("NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || '' }}", self.text)
+        # The inputs reach a shell only through the environment.
+        self.assertIn('        env:\n          TAG: ${{ inputs.tag }}\n          SHA: ${{ inputs.sha }}\n        run: |\n', self.step(self.TAG_GUARD))
+        self.assertIn('        env:\n          SHA: ${{ inputs.sha }}\n        run: |\n', self.step(self.SHA_GUARD))
+        for name in (self.TAG_GUARD, self.SHA_GUARD):
+            self.assertNotIn('${{', self.step(name).split('run: |\n')[1])
+
+    TAG_GUARD = 'Accept only a plugin release that main contains'
+    SHA_GUARD = 'Refuse a package other than the one the release qualified'
+
+    def step(self, name):
+        return re.split(r'(?m)^      - ', self.text.split(f'      - name: {name}\n')[1])[0]
+
+    @unittest.skipUnless(BASH, 'the publish job runs on ubuntu-latest under bash')
+    def test_the_guards_accept_only_what_main_contains(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'repo'
+            root.mkdir()
+
+            def git(*args):
+                return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
+                                      cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+            def commit(file):
+                (root / file).parent.mkdir(parents=True, exist_ok=True)
+                (root / file).write_text(file, encoding='utf-8')
+                git('add', '.')
+                git('commit', '--quiet', '-m', file)
+                return git('rev-parse', 'HEAD')
+
+            def accepts(name, tag='', sha=''):
+                script = Path(folder) / 'guard.sh'
+                script.write_text(textwrap.dedent(self.step(name).split('run: |\n')[1]), encoding='utf-8')
+                done = subprocess.run(['bash', '--noprofile', '--norc', '-eo', 'pipefail', str(script)], cwd=root,
+                                      env={**os.environ, 'TAG': tag, 'SHA': sha}, capture_output=True, text=True)
+                return done.returncode == 0
+
+            git('init', '--quiet')
+            before = commit('packages/public-kits/package.json')
+            qualified = commit('kits/ia-kb/README.md')
+            main = commit('docs/unrelated.md')
+            git('update-ref', 'refs/remotes/origin/main', main)
+            self.assertTrue(accepts(self.TAG_GUARD, tag='ia-v1.10.2'))
+            self.assertTrue(accepts(self.TAG_GUARD))
+            self.assertTrue(accepts(self.TAG_GUARD, sha=main))
+            self.assertFalse(accepts(self.TAG_GUARD, tag='ia-v1.10.2', sha=main))
+            for name in ('main', 'v1.10.2', 'ia-v1.10', 'ia-v1.10.2-rc.1', 'ia-v1.10.2;true', 'x\nia-v1.10.2'):
+                self.assertFalse(accepts(self.TAG_GUARD, tag=name), name)
+            self.assertTrue(accepts(self.SHA_GUARD))
+            self.assertTrue(accepts(self.SHA_GUARD, sha=main))
+            self.assertTrue(accepts(self.SHA_GUARD, sha=qualified), 'main changed, but not the package')
+            self.assertFalse(accepts(self.SHA_GUARD, sha=before), 'main changed the package since')
+            self.assertFalse(accepts(self.SHA_GUARD, sha=main[:12]))
+            outside = commit('docs/not-on-main.md')
+            self.assertFalse(accepts(self.TAG_GUARD, tag='ia-v1.10.2'))
+            self.assertFalse(accepts(self.SHA_GUARD, sha=outside))
+
+    def test_pins_its_tools(self):
         self.assertIn("node-version: '22.22.2'", self.text)
         self.assertNotRegex(self.text, r'(?m)^ +registry-url:')
         self.assertIn('npm@12.2.0', self.text)

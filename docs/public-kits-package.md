@@ -44,7 +44,7 @@ node tools/kit.mjs package --check --built    # the same check, requiring the bu
 
 ## Publishing (the operator's step)
 
-`.github/workflows/publish-public-kits.yml` publishes the package. It has no trigger except `workflow_dispatch`, so only an operator starts it: from the Actions tab, or with `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main`. Its job runs in the `npm` environment, which GitHub deploys only from `main`. It asks no reviewer: the owner took that approval off on 2026-12-30, so the review of a kit change on its way to `main` is the publication checkpoint. In order, it:
+`.github/workflows/publish-public-kits.yml` publishes the package. It has no trigger except `workflow_dispatch`, so the [Release workflow](../releases/README.md) starts it when a release names a version npm does not have, or an operator does: from the Actions tab, or with `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main`. Its job runs in the `npm` environment, which GitHub deploys only from `main`. It asks no reviewer since 2026-12-30, so starting the run publishes, and npm never lets a version be used again. The review of a kit change on its way to `main` is the publication checkpoint. In order, it:
 
 1. refuses any ref but `main`;
 2. installs the root dependencies with `--ignore-scripts` on Node 22.22.2;
@@ -63,5 +63,7 @@ npm adds a trusted publisher only to a name that exists, and `@inventarch/public
 3. Dispatch the workflow within two days. A trusted publisher that sees no publish in its first two days expires, and must be deleted and made again.
 
 Every version, the first included, is published by the workflow, so each one carries a provenance attestation.
+
+A released plugin installs its kits from the exact version it names, so a version that npm never received is still needed after `main` moves on. To publish one, name its release: `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main -f tag=ia-v1.10.2`. The run accepts only a plugin release tag that `main` contains, builds from that tag with the same checks, and publishes under the npm tag `previous`, so `latest` does not move back. It starts no plugin release afterwards. The attestation of such a version names the `main` commit that ran the workflow; the run's log and the package's `gitHead` name the release it was built from.
 
 After a publish, record the integrity the workflow printed, which `npm view @inventarch/public-kits@<version> dist.integrity` also returns. That is the npm integrity a repository's lock entry carries. A local `npm pack` can give a different integrity if its npm version compresses differently, so the published value is the one that counts.
