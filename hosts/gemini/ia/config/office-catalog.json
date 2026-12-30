@@ -39,7 +39,7 @@
     {
       "id": "inventarch/ia-authoring-kit",
       "folder": "ia-authoring",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "title": "IA Authoring Kit",
       "summary": "Delivery lane default: author IA records, probe language admission, lower and qualify host plugins, and validate plugin catalogues.",
       "license": "Apache-2.0",

@@ -27,10 +27,10 @@
       },
       {
         "id": "inventarch/ia-authoring-kit",
-        "version": "0.1.9",
-        "archive": "98eed0eae3416001ae9db70b2a1c1932991cb5c0e7e359e9a2e2ba64024f0bf7",
-        "manifest": "598f0fff8fca4f5b97a84189b998568c77f7b8a35869cbfb382315952a25af74",
-        "sources": "6df702e7233de202273b36373579a8bae87e7a41befff44000fc171e20bfb569",
+        "version": "0.1.10",
+        "archive": "a5d3b3b3c8ff6d46b9355bb75b02b4b1c72dbfaa238d24805765344df688fa2f",
+        "manifest": "56eab170f7997fd1bf7ea6df8ef1c7654164d817d793e10659d83b9462c0afae",
+        "sources": "2ba531a833220450d527a871fde422e1a180c19efd857d88d1b12daa70ee1f2e",
         "folder": "ia-authoring"
       },
       {
