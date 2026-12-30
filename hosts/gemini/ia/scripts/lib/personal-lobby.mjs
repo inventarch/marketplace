@@ -125,25 +125,26 @@ const plain=new Set('the this that a an our my your its their each every any new
 // subject that needs the work. Anything else is a question for the person.
 const aims=new Set('add adjust audit build change check clean continue correct create debug describe diagnose deploy document edit explain explore extend finish fix implement improve inspect install integrate investigate make migrate modify open optimize package plan polish publish read rebuild redesign refactor release remove rename repair replace resume review rework rewrite ship simplify start summarize test tidy update upgrade validate write in into inside within to on at'.split(' '));
 const stops=new Set('a an the our my your its this that these those new native existing current whole main own'.split(' '));
+const joins=new Set('using per with of from and or by like than which for about as is are out off via between match against'.split(' '));
+const subject=/^ (?:needs?|requires?|must|should|has to) (?!(?:not|never|no|nothing|stay|remain|keep|be (?:left|kept)) )/;
 function aimed(before,after){
-  const words=before.trim().split(' ').filter(Boolean);
-  if(!words.length)return !after.trim()||/^ (?:needs?|requires?|must|should|has to) /.test(after);
-  // At most two describing words may stand between them.
-  for(let extra=0;words.length;){
-    const word=words.pop();
-    if(aims.has(word))return true;
-    if(!stops.has(word)&&(/^(?:using|per|with|of|from|and|or|by|like|than|which|for|about|as|is|are|out|off|via|between)$/.test(word)||++extra>2))return false;
-  }
-  // Only a short topic, such as "canvas guide".
-  return !after.trim();
+  const words=before.trim().split(' ').filter(Boolean),count=words.length;
+  while(stops.has(words.at(-1)))words.pop();
+  if(!words.length)return !after.trim()||subject.test(after);
+  // Or a short topic, such as "canvas guide".
+  return aims.has(words.at(-1))||count===1&&!joins.has(words[0])&&!after.trim();
 }
 function mentions(project,objective){
   const found=[];
-  const negated=/ (?:not|don t|dont|never|without|except|avoid|out of|away from|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
+  const negated=/ (?:not|don t|dont|never|without|except|avoid|(?:stay|stays|keep|keeps) (?:out of|away from)|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
   // "X's screen into the storefront": the work goes to something else.
   const known=project.members.flatMap(m=>[m.name,...m.terms].map(normalize)).filter(Boolean);
   const elsewhere=rest=>[...rest.matchAll(/(?<= (?:into|onto|to) (?:the|a|an|our|my) )(.+)/g)].some(([,place])=>!known.some(term=>(' '+place+' ').includes(' '+term+' ')));
-  const barred=/ (?:is fine|off limits|out of scope|untouched|alone|unchanged|forbidden|frozen|read only|closed) /;
+  // "Is frozen" is a rule only as a statement about the repository itself. "Make
+  // the settings screen read only" is ordinary work.
+  const barred=/ (?:is fine|off limits|out of scope|untouched|alone|unchanged) |^(?: (?:repo|repository|codebase|project|workspace))?(?: (?:is|are|stays?|remains?|(?:must|should|has to) (?:be|stay|remain))(?: (?!not |never )\S+)? (?:forbidden|frozen|read only|closed)| (?:must|should|may|can|mustn t|shouldn t|can t|cannot)(?: not| never)? (?<=(?:not|never|n t|cannot) )(?:change|be (?:changed|touched|modified|edited))) /;
+  // Past a comma it may be about anything, so it only asks.
+  const doubtful=/ (?:forbidden|frozen|read only|closed) /;
   // A rule can govern the rest of its sentence, past a comma or a colon.
   const clauses=String(objective).split(/[.;!?]+(?=\s|$)|[\r\n]+/).flatMap(sentence=>{
     const parts=sentence.split(/([:,])(?=\s|$)/);
@@ -175,8 +176,8 @@ function mentions(project,objective){
       const lead=consulted.exec(input.slice(0,h.start+1));
       found.push({name:h.member.name,direct:aimed(input.slice(0,h.start+1),input.slice(h.end+1)),source:!!lead&&!breaks.test(lead[1]+' '),
         // Clearly ruled out, against only possibly so.
-        barred:negated.test(governed.trimEnd()+input.slice(0,h.start+1))||barred.test(input.slice(h.end)),
-        excluded:compared.test(input.slice(0,h.start+1))||negated.test(before)||barred.test(after)||elsewhere(input.slice(h.end))});
+        barred:negated.test(governed.trimEnd()+input.slice(0,h.start+1))||barred.test(input.slice(h.end+1)),
+        excluded:compared.test(input.slice(0,h.start+1))||negated.test(before)||barred.test(after)||doubtful.test(after)||elsewhere(input.slice(h.end))});
     }
   }
   return found;

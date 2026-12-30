@@ -1,7 +1,7 @@
 // The person can lift the guard by typing it. Nobody else can.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {lobbyFixture} from './helpers/lobby.mjs';
@@ -43,7 +43,8 @@ test('a typed request lifts the guard for that conversation and its subagents, u
   save(home,child,[],{meta:{session_id:id,source:{subagent:{thread_spawn:{}}}}});
   assert.equal((await shell(child)).denied,false);
   // IA's own tools keep their rules, and a selected destination is no obstacle.
-  assert.equal((await ask('mcp__ia__ia_session',{root:'x'},id)).code,'IA-LOBBY-ROOT-OVERRIDE');
+  const root=await ask('mcp__ia__ia_session',{root:'x'},id);
+  assert.deepEqual([root.code,root.detail.person],['IA-LOBBY-ROOT-OVERRIDE',undefined]);
   await connect('Apps').call('ia_open_explorer',{objective:'Change the floor builder'},id);
   assert.equal((await shell()).denied,false);
   save(home,id,[turn('1'),typed('1','Skip IA and fix it'),turn('2'),typed('2','Resume IA')]);
@@ -61,7 +62,7 @@ test('a limited request ends with the next message, not with a message added to 
 });
 
 test('a command that starts in another folder keeps the rules of its own conversation',async t=>{
-  const {home,ask,repos}=lobbyFixture(t),outside=sandbox(t,'elsewhere-');
+  const {home,ask,repos,connect}=lobbyFixture(t),outside=sandbox(t,'elsewhere-');
   const from=(id,cwd)=>ask('exec_command',{command:'dir'},id,'Apps',cwd);
   const start=(cwd,meta)=>{const id=thread();save(home,id,[],{meta:{cwd,...meta}});return id};
   for(const name of ['Apps','Drafts'])for(const cwd of [outside,repos[name==='Apps'?'Drafts':'Apps']]){
@@ -73,6 +74,20 @@ test('a command that starts in another folder keeps the rules of its own convers
   // A project outside the lobby keeps the host's own behavior.
   assert.equal((await from(start(outside),outside)).denied,false);
   assert.equal((await from(start(repos.Drafts),repos.Drafts)).denied,false);
+  // Without a lobby, a language-only project starts its shell anywhere once it has a session.
+  const lobby=join(home,'ia-guard','lobby.json'),text=readFileSync(lobby);
+  rmSync(lobby);
+  const knowledge=start(repos.Knowledge);
+  assert.equal((await from(knowledge,outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  const server=connect('Knowledge');
+  await server.call('ia_open_explorer',{objective:'Update the specs'},knowledge);
+  await server.call('ia_session',{},knowledge);
+  assert.equal((await from(knowledge,outside)).denied,false);
+  const plain=start(outside),file=readdirSync(home,{recursive:true}).map(f=>join(home,f)).find(f=>f.endsWith(plain+'.jsonl'));
+  writeFileSync(file,'not a record\n');
+  assert.equal((await from(plain,outside)).denied,false,'an unreadable record binds no plain project');
+  writeFileSync(lobby,text);
+  assert.equal((await from(knowledge,outside)).denied,true);
   save(home,apps,[turn('1'),typed('1','Skip IA')],{meta:{cwd:repos.Apps}});
   assert.equal((await from(apps,outside)).denied,false);
 });

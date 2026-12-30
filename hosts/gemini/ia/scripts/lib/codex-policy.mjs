@@ -165,22 +165,30 @@ const whole=Symbol('own repository');
 // host's own sandbox. The exemption ends when the conversation goes elsewhere.
 // Text a shell runs is not checked. Every other tool names its paths.
 const shells=/^(?:exec_command|shell|shell_command|local_shell|unified_exec|write_stdin|view_image|apply_patch|Write|Edit)$/;
+// Return the name of the first argument that may lead outside.
+const paths=/(?:path|file|filename|dir|directory|folder|root|uri)s?$|^(?:source|target|destination)s?$/i;
 function strays(root,cwd,value,key='',depth=0){
-  if(depth>8)return true;
+  if(depth>8)return key||'input';
   if(typeof value==='string'){
-    if(!/(?:path|file|filename|dir|directory|folder|root|uri|source|target|destination)s?$/i.test(key))return false;
+    if(!paths.test(key))return;
     let path=value;
-    if(/^file:/i.test(value))try{path=fileURLToPath(value)}catch{return true}
-    else if(/^[a-z][a-z0-9+.-]+:\/\//i.test(value))return false;
+    if(/^file:/i.test(value))try{path=fileURLToPath(value)}catch{return key}
+    else if(/^[a-z][a-z0-9+.-]+:\/\//i.test(value))return;
     const target=resolve(cwd,path);
     // Follow links in the part that exists. The rest cannot hold one yet.
     let real=target;
-    while(!lstatSync(real,{throwIfNoEntry:false})&&dirname(real)!==real)real=dirname(real);
-    try{real=resolve(realpathSync.native(real),relative(real,target))}catch{return true}
-    return !!escape(relative(root,real))||nested(root,real);
+    // Text that cannot be a path makes the file system throw.
+    try{
+      while(!lstatSync(real,{throwIfNoEntry:false})&&dirname(real)!==real)real=dirname(real);
+      real=resolve(realpathSync.native(real),relative(real,target));
+      return escape(relative(root,real))||nested(root,real)?key:undefined;
+    }catch{return key}
   }
-  if(!value||typeof value!=='object')return false;
-  return Object.entries(value).some(([name,item])=>strays(root,cwd,item,Array.isArray(value)?key:name,depth+1));
+  if(!value||typeof value!=='object')return;
+  for(const [name,item] of Object.entries(value)){
+    const stray=strays(root,cwd,item,Array.isArray(value)?key:name,depth+1);
+    if(stray)return stray;
+  }
 }
 // Another repository inside this one keeps its own rules.
 function nested(root,target){
@@ -196,7 +204,8 @@ export function confined(event,root){
     try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
     catch{return outside()}
   }
-  if(!shells.test(tool)&&strays(root,event.cwd,input))return outside();
+  const stray=shells.test(tool)?undefined:strays(root,event.cwd,input);
+  if(stray)return say('IA-LOBBY-COVERAGE','The argument '+JSON.stringify(stray.slice(0,64))+' is read as a path, and it is not one inside this repository.');
   if(!['apply_patch','Write','Edit'].includes(tool))return;
   const targets=patchTargets(input);
   if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
@@ -222,13 +231,13 @@ export function refusal(event,selection,record){
   const read=graph.has(ia)||knowledge.has(ia);
   const patch=['apply_patch','Write','Edit'].includes(tool);
   const key=patch?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
+  // No record can allow these, so do not send the owner to change one.
+  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard never allows this tool in a repository with IA records, whatever its mandate says.');
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
     return say(code,why+(absent?' Separately, '+key+' is not bound in this workspace.':''));
   }
-  // No record can allow these, so do not send the owner to change one.
-  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard never allows this tool in a repository with IA records, whatever its mandate says.');
   const move=read?'Observation':'Synthesis';
   const effect=read?'read':'local-write';
   if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');

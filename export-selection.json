@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "b1303b20c529160538b956bd9a6fbdd618807cc89683e1e3538b7072eaad6446"
+      "sha256": "4edde406fa8fa50a5f032f79cae35b020fe8696b4aa0078b258a8df122a9d346"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "plugins/ia/scripts/codex-pre-tool.mjs",
-      "sha256": "432c2751e217f094ed096434fee270458bfca4f60982836cddbd08ace75978b7"
+      "sha256": "dea2d90ac36f26fb0adb56320cfe66223ca8c3e81ebbea33bb165f903b4ec090"
     },
     {
       "path": "plugins/ia/scripts/delegate.mjs",
@@ -1397,7 +1397,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "58b616feb0f3c2a4ac18699b86fc4ecd4c96474b31ad1d9afb8c658b39f0dced"
+      "sha256": "71054d2ac4bf5e9741ddc27ce74862e00997cc81c339d79e54d47e7ac2a9e3bb"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1449,7 +1449,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
-      "sha256": "27b3d5fffdd5a9d0b6cc0ce6bfe48a96d5d932a158208698c28417cea927b5b1"
+      "sha256": "ce82547e614cdf1880aa9c6c75f7ade8fb8cee088dd8f79678cd07807a57c347"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "708ee3103be13d53c4e2672a724db5de01856d3897c0b310359e55769a2f5c08"
+      "sha256": "36b429245b0b44f726e03a2f14fead41b1dbcf5974a8433ebb60c8eca9613ede"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",

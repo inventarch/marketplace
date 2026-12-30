@@ -12,6 +12,7 @@ import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
 import {digest} from '../scripts/lib/workbench-source.mjs';
 import {registry,resolveIntent} from '../scripts/lib/personal-lobby.mjs';
 import {diagnoseInstallation} from '../scripts/lib/lobby-diagnose.mjs';
+import {fingerprint} from '../scripts/lib/codex-policy.mjs';
 import {bootstrapOperation} from '../scripts/lib/codex-bootstrap.mjs';
 import {checkPacket,release,verify as verifyHandoff} from '../scripts/lib/codex-handoff.mjs';
 import {apply,plan} from '../scripts/lobby-repair.mjs';
@@ -449,7 +450,9 @@ test('an exempt repository keeps other tools out of members, nested repositories
   symlinkSync(repos.Office,join(repos.Drafts,'link'),'junction');
   for(const input of [...['filename','uri','destination','source','target'].map(k=>({[k]:join(repos.Office,'x')})),{uri:pathToFileURL(join(repos.Office,'x')).href},{path:'link/x'},{path:'sub/a.md'}])
     assert.equal((await from('mcp__files__write_file',input)).code,'IA-LOBBY-COVERAGE',JSON.stringify(input));
-  for(const input of [{path:'src/new/a.md'},{uri:'https://example.com/a'},{source:'main'}])
+  const long=await from('mcp__files__write_file',{path:'a.js',source:'x'.repeat(520)});
+  if(long.denied)assert.match(long.code+long.reason,/COVERAGE.*"source"/s);
+  for(const input of [{path:'src/new/a.md'},{uri:'https://example.com/a'},{source:'main'},{path:'a.js',new_source:'// load the rows'}])
     assert.equal((await from('mcp__files__write_file',input)).denied,false,JSON.stringify(input));
 });
 test('a lobby that cannot be verified leaves projects it never listed alone',async t=>{
@@ -488,6 +491,20 @@ test('repair keeps the file mode, skips an empty group and changes nothing it ca
   assert.equal(apply(home).applied,true);
   assert.equal(statSync(file).mode,mode);
   assert.equal(diagnoseInstallation(home).problems.some(p=>/^IA-LOBBY-GUARD-(?:GONE|MISMATCH)$/.test(p.code)),false);
+});
+test('the diagnostic and the guard agree when a kit only offers checks',async t=>{
+  const {connect,home}=lobbyFixture(t),server=connect('Knowledge'),kitRoot=sandbox(t,'kit-');
+  await enter(server,'Update the specs');
+  writeFileSync(join(kitRoot,'kit.txt'),'x');
+  const dir=join(home,'ia-guard','sessions'),file=readdirSync(dir).map(f=>join(dir,f)).find(f=>JSON.parse(readFileSync(f,'utf8')).admitted);
+  const saved=JSON.parse(readFileSync(file,'utf8'));
+  const state=async change=>{
+    writeFileSync(file,JSON.stringify({...saved,policy:{status:'scoped',desk:'d',owner:'o',revision:'r',mandates:[],moves:['Synthesis'],effects:['local-write'],covers:[['docs/']]},
+      method:{key:'delivery.change',kit:'k',version:'1',capability:'c',digest:'d',required:[],runner:['lint'],conditional:false,kitRoot,material:fingerprint(kitRoot),...change}}));
+    return (await server.call('ia_lobby_diagnose')).body.state;
+  };
+  assert.equal(await state({}),'AUTHORIZED');
+  assert.equal(await state({required:['lint']}),'METHOD_RESOLVED');
 });
 test('a stopped server ends its sessions for the guard',async t=>{
   const {connect,ask}=lobbyFixture(t),server=connect('Knowledge');
@@ -637,6 +654,13 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   // The name alone is not enough. It must be what the work aims at.
   for(const text of ['Fix the login page using the platform kb and the plugin','Fix the login page using the design tokens of the plugin','Fix the login page, stay out of the plugin','The plugin is frozen','Ask about the plugin'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Office must not change. Fix the login bug','Office should stay as it is. Fix the login bug','Office needs no change, fix the login bug','Fix the header to match the plugin','Match the plugin','Check the totals against the kb','Office, as agreed, is frozen'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['The plugin needs a new field','The plugin must load faster','Update our own plugin'])assert.equal(read(text),'Marketplace<',text);
+  for(const text of ['Fix the out of memory error in Office','Make the Office settings screen read only','Office should not crash on an empty file','Reopen the Office page that is closed'])
+    assert.equal(read(text,'Office'),'Office<',text);
+  for(const text of ['Fix the login, Office is currently frozen','The Office repo stays read only','Stay out of Office','Office must not be changed'])
+    assert.equal(read(text,'Office'),'IA-LOBBY-DESTINATION-CONFLICT',text);
   // An explicit label settles an unknown service or a plain mention.
   assert.equal(read('Fix the login service','Office'),'Office<');
   assert.equal(read('Fix the header with a note about the plugin','Office'),'Office<Marketplace');

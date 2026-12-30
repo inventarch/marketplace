@@ -22,19 +22,20 @@ const words={
 };
 // The refusal is also the diagnostic of last resort. It works with a missing
 // server, a stale server and no session, and it needs no exempt command.
-export function deny(reason,facts={}){
+function denied(reason,facts={}){
   const code=codeOf(reason)??'IA-LOBBY-INSTALLATION';
-  const detail={code,...facts,guard:{version:LOADED.version,build:LOADED.build.slice(0,12)},next:CODES[code],
-    person:'Only the person can lift this, by typing "Skip IA" in this conversation.'};
+  const detail={code,...facts,guard:{version:LOADED.version,build:LOADED.build.slice(0,12)},next:CODES[code]};
   return output({permissionDecision:'deny',permissionDecisionReason:reason+'\n'+JSON.stringify(detail)});
 }
 
+// IA's own tools keep their argument and session rules, so no hint there.
+const own=event=>String(event.tool_name).startsWith('mcp__ia__');
+const hint=event=>own(event)?{}:{person:'Only the person can lift this, by typing "Skip IA" in this conversation.'};
 export async function guard(event,home){
   let result;
   try{result=await evaluate(event,home)}
-  catch{result=deny(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.'))}
-  // IA's own tools keep their argument and session rules.
-  if(result?.hookSpecificOutput?.permissionDecision!=='deny'||String(event.tool_name).startsWith('mcp__ia__'))return result;
+  catch{result=denied(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.'),hint(event))}
+  if(result?.hookSpecificOutput?.permissionDecision!=='deny'||own(event))return result;
   let lifted;
   try{lifted=bypass(home,event.session_id)}catch{ /* an unreadable transcript lifts nothing */ }
   return lifted?output({additionalContext:'The person lifted the IA guard in this conversation, until '+lifted.until+'. Stay within the limits they stated and within the request itself. This is no IA authorization: do not report the work as done under IA.'}):result;
@@ -44,17 +45,24 @@ export async function guard(event,home){
 // conversation's own record shows whose rules apply.
 function elsewhere(home,event,cwd){
   if(!enrolled(home))return false;
-  const known=conversation(home,event.session_id)?.meta.cwd;
+  let known;
+  // An unreadable record shows as little as a missing one.
+  try{known=conversation(home,event.session_id)?.meta.cwd}catch{return false}
   if(typeof known!=='string'||!isAbsolute(known)||!existsSync(known))return false;
   const from=realpathSync.native(known),project=projectTrust(home,from);
   if(!project)return false;
   const path=relative(project,cwd);
   if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep))return false;
-  try{if(automaticSelection(from,()=>project))return true}catch{return true}
   const lobby=registry(home,from,dir=>projectTrust(home,dir));
-  return !!(lobby.state||lobby.broken);
+  if(lobby.state||lobby.broken)return true;
+  try{
+    const selected=automaticSelection(from,()=>project);
+    // Without a lobby, a language-only project with a session keeps its shell.
+    return !!selected&&!inspect(home,event.session_id,selected).record?.languageOnly;
+  }catch{return true}
 }
 async function evaluate(event,home){
+  const deny=(reason,facts)=>denied(reason,{...facts,...hint(event)});
   if(event.hook_event_name!=='PreToolUse'||!isAbsolute(event.cwd))return deny(say('IA-LOBBY-INSTALLATION','IA could not determine the tool context.'));
   if(process.env.IA_WORKBENCH_DISABLED==='1')return;
   const cwd=realpathSync.native(event.cwd);
@@ -150,7 +158,7 @@ async function evaluate(event,home){
 // would run nothing and allow everything.
 if(process.argv[1]&&pathToFileURL(realpathSync.native(process.argv[1])).href===pathToFileURL(realpathSync.native(import.meta.filename)).href){
   const finish=value=>{if(value)process.stdout.write(JSON.stringify(value)+'\n',()=>process.exit(0));else process.exit(0)};
-  const failed=()=>finish(deny(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.')));
+  const failed=()=>finish(denied(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.')));
   const timer=setTimeout(failed,27000);
   try{
     const result=await guard(JSON.parse(readFileSync(0,'utf8')),process.env.CODEX_HOME||join(homedir(),'.codex'));
