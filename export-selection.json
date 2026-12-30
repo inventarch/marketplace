@@ -13,11 +13,11 @@
     },
     {
       "path": "plugins/ia/.claude-plugin/plugin.json",
-      "sha256": "f2622c84623a7d0b45300822cff156bded9f39428c2540514b6b0589bfdfa0b9"
+      "sha256": "d4c704e4d897670c0b4e118dfdb4ee753967c099f4e4408c19d527579c217082"
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
-      "sha256": "d5baaf9631f009a4ada872970791f7d69b8022e117f2d4e6b7dd6d11e872f936"
+      "sha256": "8dfdbc529f119044a428e50ec67e1704dc73b11e8595277589b61e25f886830b"
     },
     {
       "path": "plugins/ia/.codex-plugin/plugin.json",
@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "4416c0cfac9b1b36dac4b2b36e2d9d8e359cb7c47f4f211384db45402977c7bb"
+      "sha256": "dc05d90a6ccc404331f9b985bc1e4ee36fb762e30458d43b7ca91b8821a9ee4c"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1361,7 +1361,7 @@
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
-      "sha256": "5e2852b061aa1380838d0412cd92d9dcb19ccea6b837df350a8dbdededa674f5"
+      "sha256": "ece5f2d6d8bfd9937db442a502d9e5f3058678e20ca8f355ba665645c619e723"
     },
     {
       "path": "plugins/ia/scripts/ceiling.mjs",
@@ -1541,7 +1541,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/server.mjs",
-      "sha256": "3ee8fec4c303771a27466cf2327786221ba52f0a2d6effe5f6e3baef67a62c79"
+      "sha256": "dba0d2cc0501b5a64706dc19713e4cdeedb5fbcd1f26e8eed94468cc280ba28f"
     },
     {
       "path": "plugins/ia/scripts/lib/trust.mjs",
@@ -1609,7 +1609,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "18af6a52a98c6dacbe82d17f2cbae243c1cf7ef80aac233d126749fcf91b90d6"
+      "sha256": "81ffdafec12b13b5610a1a893c3a5918861d8af6ee1f28097de377fb315635ec"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

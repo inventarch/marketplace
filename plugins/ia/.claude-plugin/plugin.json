@@ -29,7 +29,7 @@
         "https://api.staging.inventarch.com",
         "https://api.localhost"
       ],
-      "default": "https://api.inventarch.com"
+      "default": "https://api.staging.inventarch.com"
     }
   }
 }

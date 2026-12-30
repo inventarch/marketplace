@@ -271,7 +271,7 @@ export function payload(hook, env = process.env, server = null) {
 function main() {
   const hook = input();
   // Only the host's own session start knows the option. A run by hand (CODEX.md, ia:init) does not get it, and would read
-  // that as Production. A compaction is not a start: the registry was matched when the session began.
+  // that as no choice. A compaction is not a start: the registry was matched when the session began.
   const starts = hook.hook_event_name === 'SessionStart' && hook.source !== 'compact';
   const answer = payload(hook, process.env, starts ? syncRegistry() : null);
   if (answer) process.stdout.write(JSON.stringify(answer) + '\n');
