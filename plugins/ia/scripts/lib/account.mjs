@@ -28,7 +28,7 @@ import { join } from 'node:path';
 import { alteredGates, declaresGovernance, gateRemedy, governanceKits, handlerKits } from './handlers.mjs';
 import { iaHome } from './home.mjs';
 
-export const MCP_URL = 'https://api.inventarch.dev/mcp';
+export const MCP_URL = 'https://api.inventarch.com/mcp';
 
 const readJson = path => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return null; } };
 const readText = path => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
