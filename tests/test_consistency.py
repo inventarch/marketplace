@@ -276,7 +276,7 @@ class ConsistencyTests(unittest.TestCase):
             'summary': 'What a user sees.', 'plugins': list(plugins)}, indent=2) + '\n')
 
     def test_a_new_release_note_stands_in_for_the_bump(self):
-        # decision public-release-notes: the release pull request bumps; an ordinary one adds a note.
+        # decision public-automatic-releases: the Release workflow bumps; a pull request adds a note.
         self.init_history()
         self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
         self.rehash()

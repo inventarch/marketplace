@@ -15,7 +15,7 @@ validate.py guards what ships. This guards the rest of the repository and the fa
   so a squash or rebase merge cannot leave a published archive's source unreachable (issue #81);
 - with --base <ref>: each plugin whose selected bytes changed since its merge base with <ref> has a higher version or
   a release note under releases/pending/ that is new or changed since that base and names it (decision
-  public-release-notes; tools/release.mjs check holds the notes' shape), and every release a kits/ or plugins/ releases.json recorded at that merge base is still there, unchanged, compared
+  public-automatic-releases; tools/release.mjs check holds the notes' shape), and every release a kits/ or plugins/ releases.json recorded at that merge base is still there, unchanged, compared
   through one expand() (format 1 passes through; format 2 reads releases/<version>.json), and no releases/<version>.json
   present at the base was removed or changed, and packages/public-kits/package.json, when its ia.kits changed since
   the base, has a higher version (decision public-kits-package).

@@ -1,9 +1,10 @@
-# Publishes @inventarch/public-kits (decision public-kits-package, docs/public-kits-package.md). Only an operator starts
-# it, by hand: there is no other trigger. It checks the package against its sources, refuses a version npm already has,
-# builds the package with the pinned CLI (every archive must be its kit's recorded release), and publishes it with npm
-# provenance through OIDC trusted publishing: no token is stored or passed. The job runs in the npm environment, which
-# GitHub deploys only from main and only after its required reviewer approves; npm trusts this workflow only in that
-# environment, so a copy of this file edited on another branch cannot publish. tests/test_gates.py holds its shape.
+# Publishes @inventarch/public-kits (decisions public-kits-package and public-automatic-releases,
+# docs/public-kits-package.md). The Release workflow dispatches it when a release names a version npm does not have; an
+# operator may too. It checks the package against its sources, refuses a version npm already has, builds the package with
+# the pinned CLI (every archive must be its kit's recorded release), publishes it with npm provenance through OIDC
+# trusted publishing (no token is stored or passed), and then dispatches the release that waited for it. The publish job
+# runs in the npm environment, which GitHub deploys only from main; npm trusts this workflow only in that environment,
+# so a copy of this file edited on another branch cannot publish. tests/test_gates.py holds its shape.
 name: Publish public kits
 
 on:
@@ -70,3 +71,17 @@ jobs:
       - name: Publish with provenance (OIDC, no token)
         run: npm publish --provenance --access public
         working-directory: packages/public-kits
+
+  # Its own job, so the write token and the npm identity are never in one place.
+  release:
+    name: Release what waited for this package
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the Release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main
