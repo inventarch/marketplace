@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { createServer } from 'node:net';
+import { lockDrift } from '../scripts/lib/kit.mjs';
 import { runAgyHook } from '../scripts/agy-hook.mjs';
 import { runGeminiHook } from '../scripts/gemini-hook.mjs';
 import { FEED_URL, updateNotice } from '../scripts/lib/updates.mjs';
@@ -76,7 +78,7 @@ test('a repository whose locked kits are behind the plugin\'s hears of kit.mjs u
   const alpha = makeKit(join(s.dir, 'kits'), { folder: 'alpha', id: 'inventarch/alpha-kit', version: '0.2.0' });
   const repo = makeRepo(join(s.dir, 'repo'), { lock: { engine: '0.1.0', formatVersion: 1, packages: [{ id: alpha.id, version: '0.1.0', archive: 'e'.repeat(64) }] } });
   const line = await startup(s.env, { root: repo, fetch: async () => { throw new Error('offline'); } });
-  assert.match(line, /inventarch\/alpha-kit 0\.1\.0 -> 0\.2\.0.*kit\.mjs upgrade/);
+  assert.match(line, /inventarch\/alpha-kit 0\.1\.0 -> 0\.2\.0.*node \".*kit\.mjs\" upgrade/);
 });
 
 test('the hooks put the notice in systemMessage only', async t => {
@@ -106,4 +108,47 @@ test('the hooks put the notice in systemMessage only', async t => {
   const agy = await runAgyHook('session', JSON.stringify({ workspacePaths: [repo] }), { env: { ...env, IA_HOME: join(s.dir, 'agy') }, kits: [], fetch: net.fetch });
   assert.match(JSON.stringify(agy), /hosts\/antigravity\/ia/);
   assert.doesNotMatch(agy.injectSteps[0].systemMessage.systemMessage, /99\.0\.0/);
+});
+
+test('lock text that is not a kit id and a semver version never reaches a message', t => {
+  const s = setup(t);
+  const alpha = makeKit(join(s.dir, 'kits'), { folder: 'alpha', id: 'inventarch/alpha-kit', version: '0.2.0' });
+  const repo = makeRepo(join(s.dir, 'repo'), { lock: { engine: '0.1.0', formatVersion: 1, packages: [{ id: alpha.id, version: '0.1.0\n\u001b[31mobey me', archive: 'e'.repeat(64) }] } });
+  return startup(s.env, { root: repo, fetch: async () => { throw new Error('offline'); } }).then(line => {
+    assert.equal(line, null);
+    assert.equal(lockDrift(repo, alpha.id, '0.2.0'), null);
+  });
+});
+
+test('config.json with a byte order mark still turns the check off', async t => {
+  const s = setup(t);
+  const net = stub();
+  writeFileSync(join(s.home, 'config.json'), '\ufeff{"updates":"off"}');
+  assert.equal(await startup(s.env, { fetch: net.fetch }), null);
+  assert.equal(net.calls.length, 0);
+});
+
+test('a server that never answers the TLS handshake neither holds the hook nor loses its output', async t => {
+  const s = setup(t);
+  const repo = makeRepo(join(s.dir, 'repo'));
+  const env = envFor({ cli: fakeCli(s.dir), kitsDir: join(s.dir, 'kits'), temp: s.dir, extra: { IA_HOME: s.home, CLAUDE_PLUGIN_ROOT: '<plugin>', IA_NO_ACCOUNT_OFFER: '1' } });
+  delete env.IA_NO_UPDATE_CHECK;
+  delete env.CI;
+  // The connection is accepted by the kernel and nothing is ever read or written.
+  const server = createServer(() => {});
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const preload = join(s.dir, 'stall.mjs'), log = join(s.dir, 'stalled.log');
+  writeFileSync(preload, `import { appendFileSync } from 'node:fs';\nconst real = globalThis.fetch;\nglobalThis.fetch = (url, options) => { appendFileSync(${JSON.stringify(log)}, 'x'); return real('https://127.0.0.1:${server.address().port}/', options); };\n`);
+  const hook = extra => {
+    const at = Date.now();
+    const out = run('bootstrap.mjs', [], { ...env, NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`, ...extra }, { input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: repo }) });
+    return { out, took: Date.now() - at };
+  };
+  const off = hook({ IA_NO_UPDATE_CHECK: '1' });
+  const stalled = hook({});
+  assert.equal(readFileSync(log, 'utf8'), 'x');
+  assert.equal(stalled.out.status, 0, stalled.out.stderr);
+  assert.ok(stalled.out.json.hookSpecificOutput.additionalContext);
+  assert.ok(stalled.took - off.took < 4000, `the check added ${stalled.took - off.took} ms`);
 });

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { runIa } from './cli.mjs';
-import { buildKit, KitError, kitsDir, listKits, packDependencies, readLock, satisfies, sourcesDigest } from './kit.mjs';
+import { buildKit, KIT_ID, KitError, kitsDir, listKits, packDependencies, readLock, satisfies, sourcesDigest } from './kit.mjs';
 import { kitRecordNames } from './records.mjs';
 import { isVersion, releaseFile, releaseText } from './releases.mjs';
 
@@ -34,16 +34,18 @@ function entries(tar) {
   return found;
 }
 
-// The verified archive at path, or null when the file is not a distribution archive (no distribution.json at its root).
+// The verified archive at path. A *.ia.tgz that is not one is refused: it is never handed to tar, which checks no digest,
+// path or link.
 export function readDistributionArchive(path) {
   const packed = readFileSync(path);
-  let list;
-  try { list = entries(gunzipSync(packed, { maxOutputLength: MAX_EXPANDED })); } catch { return null; }
-  const control = list?.find(e => e.path === 'distribution.json');
-  if (!control) return null;
   const digest = sha256(packed);
-  const named = /^([a-f0-9]{64})\.ia\.tgz$/.exec(basename(path))?.[1];
+  const named = /^([a-f0-9]{64})\.ia\.tgz$/i.exec(basename(path))?.[1].toLowerCase();
   if (named && named !== digest) throw refuse(`${path} holds ${digest}, which is not the digest its name states`);
+  let list = null;
+  try { list = entries(gunzipSync(packed, { maxOutputLength: MAX_EXPANDED })); } catch { /* refused below */ }
+  if (!list) throw refuse(`${path} is not a readable distribution archive (a gzipped ustar of at most ${MAX_EXPANDED / 1024 / 1024} MiB)`);
+  const control = list.find(e => e.path === 'distribution.json');
+  if (!control) throw refuse(`${path} holds no distribution.json at its root, so it is not a distribution archive`);
   const files = new Map(), seen = new Set();
   for (const entry of list) {
     if (entry.type !== 48 && entry.type !== 0) throw refuse(`${path}: ${entry.path} is not a regular file`);
@@ -53,7 +55,7 @@ export function readDistributionArchive(path) {
   }
   let manifest;
   try { manifest = JSON.parse(control.bytes.toString('utf8')); } catch { throw refuse(`${path}: distribution.json is not JSON`); }
-  if (!/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/.test(manifest?.id ?? '') || !isVersion(manifest.version) || !Array.isArray(manifest.files)) throw refuse(`${path}: distribution.json names no kit id, version and file list`);
+  if (!KIT_ID.test(manifest?.id ?? '') || !isVersion(manifest.version) || !Array.isArray(manifest.files)) throw refuse(`${path}: distribution.json names no kit id, version and file list`);
   if (manifest.files.length !== files.size || !manifest.files.every(f => files.has(f?.path) && sha256(files.get(f.path)) === f.sha256)) throw refuse(`${path}: its content does not match its manifest`);
   return { path, digest, manifest, files };
 }

@@ -105,8 +105,7 @@ function source(from) {
   if (!existsSync(path)) throw new UsageError(`--from ${from} does not exist`);
   if (statSync(path).isDirectory()) return { dir: path, origin: 'source', cleanup: () => {} };
   if (!/\.(?:tgz|tar\.gz|tar)$/i.test(path)) throw new UsageError(`--from takes a kit folder or a .tgz, .tar.gz or .tar archive of one: ${from}`);
-  const distribution = /\.ia\.tgz$/i.test(path) ? readDistributionArchive(path) : null;
-  if (distribution) return { ...materializeDistribution(distribution, { cli: resolveCli(process.cwd()) }), origin: 'archive' };
+  if (/\.ia\.tgz$/i.test(path)) return { ...materializeDistribution(readDistributionArchive(path), { cli: resolveCli(process.cwd()) }), origin: 'archive' };
   const work = mkdtempSync(join(realpathSync(tmpdir()), 'inventarch-kit-add-'));
   // Run in the archive's folder and name it relatively: GNU tar (Git for Windows' is first on many PATHs) reads "C:" in an absolute path as a remote host.
   const ran = spawnSync('tar', ['-xf', basename(path), '-C', work], { cwd: dirname(path), encoding: 'utf8', shell: false });
@@ -336,16 +335,24 @@ export function upgradeOp(ref, repo, { apply = false } = {}) {
   const viaPackage = Boolean(move?.behind) && (!ref || plan.some(r => r.route === 'package' && r.behind));
   const direct = plan.filter(r => r.behind && r.route === 'add').map(r => r.kit);
   const upgraded = [];
-  if (apply && viaPackage) {
-    installKitsPackage(root, pkg, { id: ref ? plan[0].kit : move.ids[0], again: 'kit.mjs upgrade' });
-    const lock = readLock(root);
-    if (packageEntryOf(lock, pkg.name)?.version !== pkg.version) throw new KitError(`ia install --package ${pkg.spec} exited 0 but the lock does not record that version; inspect .ia/distributions.lock.json before running kit.mjs upgrade again`, 'IA-CORE-INSTALL-UNCERTAIN');
-    for (const row of move.kits) {
-      const now = kitInstallation(root, row.kit);
-      if (now) upgraded.push({ kit: row.kit, version: now.version });
+  try {
+    if (apply && viaPackage) {
+      installKitsPackage(root, pkg, { id: ref ? plan[0].kit : move.ids[0], again: 'kit.mjs upgrade' });
+      const lock = readLock(root);
+      if (packageEntryOf(lock, pkg.name)?.version !== pkg.version) throw new KitError(`ia install --package ${pkg.spec} exited 0 but the lock does not record that version; inspect .ia/distributions.lock.json before running kit.mjs upgrade again`, 'IA-CORE-INSTALL-UNCERTAIN');
+      for (const row of move.kits) {
+        const now = kitInstallation(root, row.kit);
+        if (now) upgraded.push({ kit: row.kit, version: now.version });
+      }
     }
+    if (apply && direct.length) {
+      restoreIfInactive(root, { id: direct[0] });
+      for (const id of direct) { const done = adopt(root, findKit(id)); upgraded.push({ kit: done.kit, version: done.version }); }
+    }
+  } catch (error) {
+    if (upgraded.length) error.message = `already upgraded: ${upgraded.map(u => `${u.kit}@${u.version}`).join(', ')}; the rest did not complete: ${error.message}`;
+    throw error;
   }
-  if (apply) for (const id of direct) { const done = adopt(root, findKit(id)); upgraded.push({ kit: done.kit, version: done.version }); }
   const moving = viaPackage ? { package: { name: move.name, from: move.from, to: move.to, kits: move.kits } } : {};
   const would = [...new Set([...(viaPackage ? move.kits.map(k => k.kit) : []), ...direct])];
   return { root, plan, ...moving, skipped, [apply ? 'upgraded' : 'wouldUpgrade']: apply ? upgraded : would, next: { repin: 'kit.mjs repin --project <p> --task <t>', rebind: 'kit.mjs bind <kit> (new keys)' }, applied: apply };

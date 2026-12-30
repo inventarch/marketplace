@@ -73,6 +73,30 @@ test('a distribution archive that escapes, links, lies about its files or its na
   assert.equal(existsSync(join(s.dir, 'outside')), false);
 });
 
+test('a *.ia.tgz that cannot be read as a distribution archive is refused, never extracted by tar', t => {
+  const s = setup(t);
+  const kit = makeKit(join(s.dir, 'loose'), { folder: 'loose', id: 'inventarch/loose-kit' });
+  const plain = join(s.dir, 'plain.tar');
+  assert.equal(spawnSync('tar', ['-cf', 'plain.tar', '-C', 'loose', 'loose'], { cwd: s.dir }).status, 0);
+  const tar = readFileSync(plain);
+  for (const [name, bytes, expected] of [
+    ['nocontrol', gzipSync(tar), /distribution\.json/],
+    ['nogzip', tar, /not a readable/],
+    ['garbage', gzipSync(Buffer.alloc(1024, 7)), /not a readable|distribution\.json/],
+    ['bomb', gzipSync(Buffer.alloc(65 * 1024 * 1024)), /not a readable/],
+    ['a'.repeat(64), gzipSync(tar), /is not the digest its name states/],
+  ]) {
+    const path = join(s.dir, `${name}.ia.tgz`);
+    writeFileSync(path, bytes);
+    const refused = s.kit('add', '--from', path, '--apply');
+    assert.equal(refused.status, 1, `${name}: ${refused.stdout}`);
+    assert.equal(refused.json.error.code, 'IA-CORE-KIT-ARCHIVE', refused.stdout);
+    assert.match(refused.json.error.message, expected, name);
+  }
+  assert.equal(existsSync(join(s.home, 'kits')), false);
+  assert.ok(kit.dir);
+});
+
 test('a released archive installs into the IA home and then into a repository', { skip: !CLI && 'install @inventarch/cli or set IA_CORE_TEST_CLI' }, t => {
   const s = setup(t, CLI);
   const released = findKit('inventarch/ia-kb-kit', CARRIED);

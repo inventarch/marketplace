@@ -25,7 +25,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
-import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits, lockDrift } from './lib/kit.mjs';
+import { compareVersions } from './lib/releases.mjs';
+import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits, lockDrift, printableRow, upgradeCommand } from './lib/kit.mjs';
 import { updateNotice } from './lib/updates.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
@@ -122,10 +123,11 @@ function driftNotice(root, kits, env) {
     const drifts = kits.map(k => lockDrift(root, k.id, carried.get(k.id))).filter(Boolean);
     if (!drifts.length) return '';
     const rows = drifts.map(d => `${d.kit}: lock ${d.installed}, this plugin runs ${d.running}`);
-    const behind = drifts.some(d => /kit\.mjs upgrade/.test(d.message));
-    const tail = behind ? '; run kit.mjs upgrade (preview), then --apply.' : '; update the ia plugin.';
+    const behind = drifts.some(d => compareVersions(d.installed, d.running) < 0);
+    const tail = behind ? `; preview with ${upgradeCommand(root, null, false)}, then add --apply.` : '; update the ia plugin.';
     const line = `Lock and running kit versions differ: ${rows.join(', ')}${tail}`;
-    return line.length <= NOTICE_LIMIT ? line : `${line.slice(0, NOTICE_LIMIT - tail.length - 4)} ...${tail}`;
+    // The command is never cut: the rows give way.
+    return line.length <= NOTICE_LIMIT ? line : `${line.slice(0, Math.max(0, NOTICE_LIMIT - tail.length - 4))} ...${tail}`;
   } catch { return ''; }
 }
 
@@ -171,7 +173,7 @@ export function context(root, env = process.env, extras = []) {
   const declared = declaredWorkspace(root);
   lines.push(`InventArch workspace at ${root}: ${identity ?? (declared ? `@workspace ${declared} (identity unread)` : 'identity unread')}${revision ? `, revision ${revision.slice(0, 12)}` : ''}; ${cliNote}.`);
   let kits = [];
-  try { kits = installedKits(root); } catch (error) { lines.push(`.ia/distributions.lock.json could not be read: ${error.code ?? error.message}`); }
+  try { kits = installedKits(root).filter(printableRow); } catch (error) { lines.push(`.ia/distributions.lock.json could not be read: ${error.code ?? error.message}`); }
   const carried = carriedKitIds(env);
   lines.push(kits.length ? `Kits installed: ${kits.map(k => `${k.id}@${k.version}`).join(', ')}.` : 'Kits installed: none (.ia/distributions.lock.json pins no kit; node "<plugin>/scripts/kit.mjs" list shows what this plugin carries).');
   const uncarried = carried ? kits.filter(k => !carried.has(k.id)).map(k => k.id) : [];
@@ -296,6 +298,5 @@ const invokedDirectly = process.argv[1] && resolve(process.argv[1]).replace(/\\/
 if (invokedDirectly) {
   const guard = setTimeout(() => process.exit(0), 10_000);
   guard.unref();
-  // No process.exit: ending while a fetch's handles close aborts Node on Windows; the guard above still bounds the hook.
-  main().catch(() => { /* a bootstrap never blocks a session */ });
+  main().catch(() => { /* a bootstrap never blocks a session */ }).finally(() => process.exit(0));
 }

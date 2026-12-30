@@ -174,7 +174,7 @@ node "<plugin root>/scripts/kit.mjs" upgrade            # preview: which kits mo
 node "<plugin root>/scripts/kit.mjs" upgrade --apply
 ```
 
-A kit installed through `@inventarch/public-kits` moves with the package (`ia install --package`), so every kit in it moves together. A kit installed on its own is adopted at the version the plugin carries. Upgrade only goes forward: a newer kit or package in the lock is listed under `skipped` and stays.
+A kit installed through `@inventarch/public-kits` moves with the package (`ia install --package`), so every kit in it moves together. A kit installed on its own is adopted at the version the plugin carries. Upgrade only goes forward: a newer kit or package in the lock is listed under `skipped` and stays. On a fresh clone, with a committed lock and no active installation, `--apply` runs `ia restore` first.
 
 The resolver runs the copy of a kit that the plugin carries (or the one a task pin keeps), not the one in the lock. When the two versions differ, the packet's `missing` list (`kit-lock`), `kit.mjs status` and the session start say both.
 

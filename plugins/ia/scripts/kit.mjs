@@ -24,7 +24,7 @@
 // <kit> is a kit id (inventarch/ia-<name>-kit) or its folder. <repo> defaults
 // to the IA workspace at or above the working folder. Every command prints one
 // JSON value. Exit 0 on success, 1 on a refusal (the JSON's error says why), 2 on bad usage.
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli } from './lib/cli.mjs';
@@ -56,9 +56,10 @@ export function run(argv) {
       return addOp(positional[0], positional[1], { apply });
     case 'bind': return bindOp(positional[0], positional[1], { apply, install: Boolean(options.install), key: options.key, capability: options.capability, profile: options.profile });
     case 'upgrade': {
-      // One positional is a kit when it names one, else the repository.
+      // One positional is a kit when it names one, else the repository when it is a folder; anything else is a kit nobody
+      // carries, and is refused rather than read as a repository.
       let [kit, repo] = positional;
-      if (kit && !repo) { try { findKit(kit); } catch { repo = kit; kit = undefined; } }
+      if (kit && !repo) { try { findKit(kit); } catch { if (existsSync(kit) && statSync(kit).isDirectory()) { repo = kit; kit = undefined; } } }
       return upgradeOp(kit, repo, { apply });
     }
     case 'repin': return repinOp(positional[0], { project: options.project, task: options.task, apply });
