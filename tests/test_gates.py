@@ -106,7 +106,7 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.text = (ROOT / '.github' / 'workflows' / 'publish-public-kits.yml').read_text(encoding='utf-8')
 
     def test_only_an_operator_starts_it_from_main(self):
-        self.assertIn('on:\n  workflow_dispatch:\n\npermissions:', self.text)
+        self.assertIn('on:\n  workflow_dispatch:\n    inputs:\n      tag:\n', self.text)
         for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run', 'release:'):
             self.assertNotIn(trigger, self.text)
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
@@ -127,12 +127,20 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
 
     def test_checks_refuse_and_build_before_publishing(self):
         runs = re.findall(r'^ +run: (.*)$', self.text, re.MULTILINE)
-        order = ['npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
+        order = ['|', 'npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
                  'node tools/kit.mjs package --check', '|', 'node tools/kit.mjs package --build',
                  'node tools/kit.mjs package --check --built', 'npm pack --dry-run --json',
                  'npm publish --provenance --access public']
         self.assertEqual([r for r in runs if r in order], order)
         self.assertIn('is already published', self.text)
+
+    def test_an_older_release_needs_its_tag_on_main_and_never_becomes_latest(self):
+        self.assertIn("ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}", self.text)
+        self.assertIn('git merge-base --is-ancestor HEAD origin/main', self.text)
+        self.assertIn("NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || 'latest' }}", self.text)
+        self.assertNotIn('${{ inputs.tag }}"', self.text)  # the input reaches a shell only through the environment
+
+    def test_pins_its_tools(self):
         self.assertIn("node-version: '22.22.2'", self.text)
         self.assertNotRegex(self.text, r'(?m)^ +registry-url:')
         self.assertIn('npm@12.2.0', self.text)

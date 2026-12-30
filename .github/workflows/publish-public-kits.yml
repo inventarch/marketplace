@@ -8,6 +8,11 @@ name: Publish public kits
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: A release tag (ia-v1.10.2) whose kits package npm never received; empty publishes main's
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -30,6 +35,21 @@ jobs:
         shell: bash
         run: test "$GITHUB_REF" = refs/heads/main || { echo "publish from main, not $GITHUB_REF" >&2; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # A released plugin installs its kits from the exact package version it names, so a version npm never received is
+      # still needed after main moves on. Only a plugin release tag that main contains can be published this way.
+      - name: Accept only a plugin release that main contains
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            [[ "$TAG" =~ ^ia-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be a plugin release tag such as ia-v1.10.2" >&2; exit 1; }
+            git merge-base --is-ancestor HEAD origin/main || { echo "$TAG is not on main" >&2; exit 1; }
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # 22.22.2 is the lowest Node that npm 12.2.0 runs on, and inside the CLI's qualified 22.22.x. No registry-url:
@@ -68,5 +88,8 @@ jobs:
         run: npm pack --dry-run --json
         working-directory: packages/public-kits
       - name: Publish with provenance (OIDC, no token)
+        # An older release must not become what a plain `npm install` picks, so it goes out under `previous`.
+        env:
+          NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || 'latest' }}
         run: npm publish --provenance --access public
         working-directory: packages/public-kits

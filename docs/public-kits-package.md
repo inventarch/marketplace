@@ -64,4 +64,6 @@ npm adds a trusted publisher only to a name that exists, and `@inventarch/public
 
 Every version, the first included, is published by the workflow, so each one carries a provenance attestation.
 
+A released plugin installs its kits from the exact version it names, so a version that npm never received is still needed after `main` moves on. To publish one, name its release: `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main -f tag=ia-v1.10.2`. The run accepts only a plugin release tag that `main` contains, builds from that tag with the same checks and the same approval, and publishes under the npm tag `previous`, so `latest` does not move back. The attestation of such a version names the `main` commit that ran the workflow; the run's log and the package's `gitHead` name the release it was built from.
+
 After a publish, record the integrity the workflow printed, which `npm view @inventarch/public-kits@<version> dist.integrity` also returns. That is the npm integrity a repository's lock entry carries. A local `npm pack` can give a different integrity if its npm version compresses differently, so the published value is the one that counts.
