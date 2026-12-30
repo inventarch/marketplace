@@ -150,27 +150,35 @@ function aimed(before,after){
 // A negation in a bug description warrants asking. Only a restriction on the
 // named repository or the requested work can overrule an explicit destination.
 const negative=/ (?:not|don t|dont|never|no) /;
-const exclusion=/ (?:without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but) /;
+const exclusion=/ (?:without|except|avoid|ignore|skip|instead of|rather than|anything but|everything but) /;
 const keepOut=/ (?:stays?|keeps?)(?: \S+){0,3} (?:out of|away from)(?: (?:the|our|this))? $/;
 const negativeTarget=/ (?:not|don t|dont|never|no)(?: (?:in|on|to|for|the|our|this|that|any)){0,3} $/;
-const noWork=/ no(?: (?:more|code|further)){0,2} (?:work|changes?|edits?|updates?)(?: (?:to|in|on|for|the|our|this)){0,3} $/;
-const instruction=/(?:^ | (?:please|also|and|but|then|you|must|should|may|can|will|to) )(?:do not|don t|dont|never|not)(?: (?:ever|directly|even)){0,2} (\S+)/g;
+// Match commands at a clause boundary or addressed to the operator. A report
+// such as "the list will not update" has a different subject.
+const noWork=/(?:^ | (?:please|and|but|then|make) )no(?: (?:more|code|further)){0,2} (?:work|changes?|edits?|updates?)(?: (?:to|in|on|for|the|our|this)){0,3} $/;
+const instruction=/(?:^ | (?:please|also|and|but|then|to) | you (?:(?:must|should|may|can|will) )?)(?:do not|don t|dont|never|not)(?: (?:ever|directly|even)){0,2} (\S+)/g;
+const leaveOut=/(?:^ | (?:please|also|and|but|then) )leave /;
 const actions=new Set('work touch modify delete merge move run use alter proceed'.split(' '));
 function restricts(prefix){
-  if(exclusion.test(prefix)||keepOut.test(prefix)||negativeTarget.test(prefix)||noWork.test(prefix))return true;
+  if(exclusion.test(prefix)||keepOut.test(prefix)||negativeTarget.test(prefix)||noWork.test(prefix)||leaveOut.test(prefix))return true;
   // "Do not work in Office" is an instruction. "The buttons do not work in
   // Office" describes a problem, even though both have the same ending.
   for(const [,verb] of prefix.matchAll(instruction))if(aims.has(verb)||actions.has(verb))return true;
   return false;
 }
-const doubtful=/ (?:forbidden|frozen|read only|closed|cannot|can t) /;
+const stateWord=/ (?:forbidden|frozen|read only|closed|untouched|alone|unchanged) /;
+const doubtful=text=>stateWord.test(text)||/ (?:cannot|can t) /.test(text);
 function barred(prefix,suffix){
-  if(restricts(prefix)||/ (?:is fine|off limits|out of scope|untouched|alone|unchanged) /.test(suffix))return true;
+  if(restricts(prefix)||/ (?:is fine|off limits|out of scope) /.test(suffix))return true;
   // A state of the repository itself is a restriction. A read-only settings
   // screen or a closed page can be what someone wants to change.
   const rest=suffix.replace(/^ (?:repo|repository|codebase|code|project|workspace)(?= )/,'');
-  if(/ keeps?(?: the)? $/.test(prefix)&&/^ (?:forbidden|frozen|read only|closed) /.test(rest))return true;
-  if(/^ (?:is|are|has been|have been|stays?|remains?|(?:must|should|has to|needs? to) (?:be|stay|remain))(?: (?!not |never )\S+)? (?:forbidden|frozen|read only|closed) /.test(rest))return true;
+  const state=stateWord.exec(rest);
+  if(state){
+    if(state.index===0&&/ (?:keeps?|leave)(?: the)? $/.test(prefix))return true;
+    const predicate=rest.slice(0,state.index);
+    if(/^ (?:is|are|has been|have been|stays?|remains?|(?:must|should|has to|needs? to) (?:be|stay|remain))(?: (?!not$|never$)\S+)?$/.test(predicate))return true;
+  }
   if(/^ cannot be (?:changed|touched|modified|edited) /.test(rest))return true;
   // "Must not change the date format" describes behaviour. "Must not change"
   // and "must not be changed" rule out the repository.
@@ -214,8 +222,8 @@ function mentions(project,objective){
       found.push({name:h.member.name,direct:aimed(prefix,suffix),source:!!lead&&!breaks.test(lead[1]+' '),
         // Clearly ruled out, against only possibly so.
         barred:barred(governed.trimEnd()+prefix,suffix),
-        excluded:compared.test(prefix)||negative.test(prefix)||negative.test(before)||restricts(before)||
-          doubtful.test(suffix)||barred('',after)||doubtful.test(after)||elsewhere(input.slice(h.end))});
+        excluded:compared.test(prefix)||negative.test(prefix)||/ leave /.test(prefix)||negative.test(before)||restricts(before)||
+          doubtful(suffix)||barred('',after)||doubtful(after)||elsewhere(input.slice(h.end))});
     }
   }
   return found;

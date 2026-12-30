@@ -861,6 +861,32 @@ test('routing asks about uncertain states and lets a label settle a negative bug
   }
 });
 
+test('a reported failure and a direct instruction can use the same negative words',()=>{
+  const project={members:[{name:'Office',terms:[]}]};
+  for(const text of ['Fix the button that will not open in Office','The list will not update in Office',
+    'The dialog should not open in Office','Users can not edit rows in Office','There are no updates in Office',
+    'The window must not open in Office','Fix the page that does not open in Office']){
+    assert.equal(resolveIntent(project,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+    assert.deepEqual(resolveIntent(project,text,'Office'),{targets:['Office'],sources:[]},text);
+  }
+  for(const text of ['You must not change Office','Do not touch Office','No updates to Office',
+    'Please make no edits to Office','Fix this, but you should not modify Office'])
+    assert.equal(resolveIntent(project,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+});
+
+test('leaving a screen or data unchanged differs from leaving a named repository alone',()=>{
+  const project={members:[{name:'Office',terms:[]}]};
+  for(const text of ['Fix the crash when users leave Office','Fix the crash when users try to leave Office',
+    'Fix the export in Office that leaves rows unchanged',
+    'Fix the Office sync so it leaves a repository alone when frozen','Fix the import in Office that leaves rows untouched']){
+    assert.equal(resolveIntent(project,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+    assert.deepEqual(resolveIntent(project,text,'Office'),{targets:['Office'],sources:[]},text);
+  }
+  for(const text of ['Leave Office alone','Leave Office unchanged','Keep the Office repository untouched',
+    'Please leave Office alone','Change the login, but leave Office unchanged'])
+    assert.equal(resolveIntent(project,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+});
+
 test('routing drops a prior session when a restriction replaces the bug report',async t=>{
   const {connect,repos}=lobbyFixture(t),server=connect('Apps');
   const open=(text,destination)=>enter(server,text,'review',destination?{destination}:{});
