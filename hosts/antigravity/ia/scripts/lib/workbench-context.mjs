@@ -1,10 +1,12 @@
 // Project declarations describe possible work. Only the door can resolve a method.
 import {join} from 'node:path';
+import {canonicalKitId,lockedKitRows} from './kit.mjs';
 
 const key = value => typeof value==='string' && /^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(value);
 const text = (value,max=512) => typeof value==='string' ? value.trim().slice(0,max) : '';
 const list = value => Array.isArray(value) ? value : [];
 export const deskFile='.ia/src/desks.json';
+export const handoffFields=['takes','gives','gate','decider','refusal'];
 export function describeContext(rows, data, read, digest, present) {
   const index = new Map();
   for(const row of rows){
@@ -14,6 +16,8 @@ export function describeContext(rows, data, read, digest, present) {
   const sourceRevision=data.revision;
   const extra=new Map();
   data.primary=new Map();
+  data.deskWarnings=[];
+  data.deskGaps=new Map();
   data.rows=rows;
   const link=(from,to,predicate)=>{if(from&&to)data.edges.push({from,to,predicate,origin:'declared'})};
   const inputs=[];
@@ -43,22 +47,26 @@ export function describeContext(rows, data, read, digest, present) {
   const declarations=new Map();
   for(const system of [null,...[...systems].sort().slice(0,128)]){
     const path=system?'.ia/src/systems/'+system+'/desks.json':deskFile;
+    const problem=message=>{
+      if(system)data.deskWarnings.push(message+' in '+path+'.');
+      else data.invalidDesk=message+' in '+path+'.';
+    };
     const doc=json(path);
     if(doc===undefined&&!present?.(path))continue;
     if(doc?.standing!=='declaration-only'||!key(doc.workspace)||!Array.isArray(doc.desks)||doc.desks.length>100){
-      data.invalidDesk='Cannot verify the desk declaration in '+path+'.';
+      problem('Cannot verify the desk declaration');
       continue;
     }
     const parent=index.get('workspace/'+doc.workspace);
     if(!parent||parent!==data.owner&&(!system||!rows.some(r=>r.identity===parent&&r.source.path.replaceAll('\\','/').startsWith('.ia/src/systems/'+system+'/')))){
-      if(!system)data.invalidDesk='The desk declaration does not identify this workspace.';
+      problem('The desk declaration does not identify this workspace');
       continue;
     }
     if(!system)data.deskDocument=doc;
     const desks=doc.desks;
     const idFor=k=>'desk/'+doc.workspace+'/'+k;
     for(const desk of desks){
-      if(!key(desk?.id)){data.invalidDesk='Invalid local desk key in '+path+'.';continue}
+      if(!key(desk?.id)){problem('Invalid local desk key');continue}
       const id=idFor(desk.id);
       if(declarations.has(id)){
         declarations.set(id,null);
@@ -71,6 +79,7 @@ export function describeContext(rows, data, read, digest, present) {
   for(const [id,entry] of declarations){
     if(!entry)continue;
     const {desk,parent,path,desks,idFor}=entry;
+    data.deskGaps.set(id,handoffFields.filter(k=>!text(desk[k])));
     if(key(desk.method))data.primary.set(id,desk.method);
     const summary=['owner','decider','takes','gives','gate','refusal','method'].filter(k=>text(desk[k])).map(k=>k+': '+text(desk[k])).join('\n');
     add({id,word:'desk',title:text(desk.label)||desk.id,status:'Declared',locator:path+'#'+desk.id,summary},parent);
@@ -83,25 +92,29 @@ export function describeContext(rows, data, read, digest, present) {
     }
   }
   const lock=json(join('.ia','distributions.lock.json'));
-  data.packages=list(lock?.packages);
+  // Share kitInstallation's carrier rules, retaining all rows to reject
+  // ambiguous installations and using only the verified snapshot above.
+  data.packages=lockedKitRows(lock).map(({row})=>row);
   const routes=json(join('.ia','bindings.json'))?.bindings;
-  for(const pkg of list(lock?.packages)){
+  for(const pkg of data.packages){
     if(typeof pkg?.id!=='string'||!pkg.id.endsWith('-kit')||pkg.id.split('/').length!==2||!pkg.id.split('/').every(key)||!key(pkg.version))continue;
     const id='kit/'+pkg.id;
     add({id,title:pkg.id+' @ '+pkg.version,word:'kit',locator:'.ia/distributions.lock.json#'+pkg.id,status:'Locked'},data.owner);
-    for(const [activity,options] of Object.entries(routes??{})){
-      if(!key(activity.replace(/\.\*$/,'.all')))continue;
-      for(const option of [options].flat()){
-        if(option?.kit!==pkg.id||!key(option.capability))continue;
-        add({id:'route/'+pkg.id+'/'+activity+'/'+option.capability,title:activity+' \u2192 '+option.capability,
-          status:'Configured',word:'binding',locator:'.ia/bindings.json#'+activity},id);
-      }
+  }
+  for(const [activity,options] of Object.entries(routes??{})){
+    if(!key(activity.replace(/\.\*$/,'.all')))continue;
+    for(const option of [options].flat()){
+      if(typeof option?.kit!=='string'||!key(option.capability))continue;
+      const kit=canonicalKitId(option.kit);
+      if(!extra.has('kit/'+kit))continue;
+      add({id:'route/'+kit+'/'+activity+'/'+option.capability,title:activity+' \u2192 '+option.capability,
+        status:'Configured',word:'binding',locator:'.ia/bindings.json#'+activity},'kit/'+kit);
     }
   }
   data.items.push(...extra.values());
   data.edges=data.edges.filter(e=>(!e.to.startsWith('desk/')||extra.has(e.to)));
   data.extra=extra;
-  data.revision=digest(JSON.stringify([data.revision,inputs,data.invalidDesk]));
-  directory.sort((a,b)=>Number(b.id===data.owner)-Number(a.id===data.owner));
+  data.revision=digest(JSON.stringify([data.revision,inputs,data.invalidDesk,data.deskWarnings]));
+  directory.sort((a,b)=>Number(b.id===data.owner)-Number(a.id===data.owner)||Number(a.word==='run')-Number(b.word==='run'));
   data.context={root:data.owner,sourceRevision,directory:directory.slice(0,600),limited:directory.length>600,records:rows.length};
 }

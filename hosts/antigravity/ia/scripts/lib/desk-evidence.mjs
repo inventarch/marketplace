@@ -1,5 +1,8 @@
 // A profile or a label can suggest a handoff. Neither authorizes its owner.
 export const one=rows=>rows.length===1?rows[0]:undefined;
+export const refusalCause=Symbol('desk refusal');
+export const matchesStageDesk=(desk,name)=>desk.id===name||
+  !name.startsWith('desk/')&&(desk.title===name||desk.id.split('/').at(-1)===name);
 function values(row,section,key){
   const field=one(row?.sections?.filter(s=>s.name===section)??[])?.fields?.filter(f=>f.key===key)??[];
   const v=one(field)?.value;
@@ -23,7 +26,7 @@ export function methodFor(rows,owner,method){
   const book=find(rows,'playbook',method);
   const capability=one(rows.filter(r=>r.discriminator==='capability'
     &&one(refs(r,'invocation','agent','agent'))===owner
-    &&texts(r,'invocation','mode').every(mode=>mode==='delegated')
+    &&texts(r,'invocation','mode').every(mode=>['delegated','user','model'].includes(mode))
     &&(r.name===method||book&&refs(r,'composition','playbooks','playbook').includes(method))));
   if(capability&&find(rows,'capability',capability.name))return capability;
 }

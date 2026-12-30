@@ -184,6 +184,10 @@ test('a required stage kit must match a current binding before proposal approval
   assert.match(focus(answer).reason,/No eligible binding for the stage kit/);
   assert.equal(focus(answer).deskId,undefined);
   assert.equal(answer[authority].status,'unresolved');
+  const qualified=await f.open('desk/garden/inspect');
+  assert.equal(focus(qualified).deskId,undefined);
+  assert.match(focus(qualified).reason,/No eligible binding for the stage kit/);
+  assert.equal(qualified[authority].status,'unresolved');
 });
 
 test('the pinned item selects a verified stage in its own workspace without accepting or starting it',async t=>{
@@ -208,6 +212,10 @@ test('the pinned item selects a verified stage in its own workspace without acce
   assert.equal(answer[authority].stage.actor,'fern');
   assert.equal(answer[authority].stage.status,'accept');
   assert.match(focus(await f.open('Spring seeds')).reason,/differs from the current task pin/);
+  f.reader.observe('thread');
+  assert.match(focus(await f.open('Spring seeds')).reason,/differs from the current task pin/);
+  f.reader.observe('thread',binding);
+  assert.equal(focus(await f.open('Spring seeds')).item,'item-a');
   assert.deepEqual(ledger(f.root),before);
 });
 
@@ -220,7 +228,7 @@ function review(t){
     discover(f.root,data);
     return data;
   };
-  const run=prompt=>reviewDesk(f.root,'inspect',read,async question=>{
+  const run=(prompt,id='inspect')=>reviewDesk(f.root,id,read,async question=>{
     if(question.startsWith('Create '))return prompt(question);
     return question.includes('gate')?'Verified report':question.includes('decider')?'Steward':'Return to intake';
   });
@@ -236,6 +244,7 @@ test('a published handoff yields a cited preview, then one exact owner-approved 
   assert.ok(draft.sources.includes('mandate/garden-reader'));
   assert.ok(draft.sources.includes('playbook/seed-check'));
   assert.match(draft.changes.join(' '),/gate, decider, refusal/);
+  assert.match(draft.validation,/Codex project trust/);
   assert.equal(JSON.parse(draft.changes.at(-1)).desks[0].takes,'spec');
   assert.equal(await f.run(()=>''),false);
   assert.ok(!existsSync(f.path));
@@ -281,6 +290,7 @@ test('profile evidence can propose a handoff but cannot confer the method',async
   f.records.splice(3,1);
   const [partial]=await f.suggestions(await f.open());
   assert.match(partial.changes.join(' '),/Method missing/);
+  assert.doesNotMatch(partial.changes.join(' '),/desks\.json|"method"/);
   assert.doesNotMatch(partial.validation,/--review/);
   assert.ok(!existsSync(f.path));
 });
@@ -293,4 +303,180 @@ test('a plain folder offers setup while a broken installation names the failing 
   assert.ok(!existsSync(join(root,'.ia')));
   mkdirSync(join(root,'.ia'));
   assert.match((await open()).message,/\.ia\/src/);
+});
+
+test('carrier installations and folder bindings share one canonical kit across stages and observations',async t=>{
+  const f=fixture(t);
+  const kb={...kit,id:'inventarch/ia-kb-kit'};
+  const lock=join(f.root,'.ia','distributions.lock.json');
+  const carrier={kind:'package',kits:[kb]};
+  publish(t,f,'ia-kb');
+  f.declare(inspection);
+  ledger(f.root,{op:'create',expected:1,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
+  for(const [packages,entries,alias] of [[[base],[carrier],kb.id],[[base,kb],[],'ia-kb'],[[base],[carrier],'ia-kb']]){
+    f.write(lock,{packages,entries});
+    f.bind({...binding,kit:alias});
+    f.reader.observe('thread',{...binding,kit:kb.id});
+    const answer=await f.open('Spring seeds');
+    assert.equal(focus(answer).deskId,'desk/garden/inspect');
+    const context=active(answer).context;
+    assert.match(context.resolved,/inventarch\/ia-kb-kit/);
+    assert.ok(context.directory.some(d=>d.parent==='kit/'+kb.id&&d.word==='binding'));
+  }
+  for(const bad of [{packages:[base],entries:[{...carrier,kind:'hosted'}]},{packages:[base,kb],entries:[carrier]}]){
+    f.write(lock,bad);
+    const answer=await f.open('Spring seeds');
+    assert.equal(focus(answer).deskId,undefined);
+    assert.equal(active(answer).context.resolved,undefined);
+  }
+});
+
+test('find-only and explicitly owned user and model methods allow focus, not graph or edit permission',async t=>{
+  const f=fixture(t);
+  f.declare(inspection);
+  f.write(join(f.root,'.ia','bindings.json'),{format:1,bindings:{'knowledge.find':binding}});
+  for(const mode of ['user','model']){
+    f.records[3]=row('capability','inspect',{invocation:{agent:ref('agent','fern'),mode:scalar(mode)},
+      execution:{effects:scalar('read'),input:scalar('seed-request'),outcomes:scalar('seed-report')}});
+    const answer=await f.open('Seed inspection');
+    assert.equal(focus(answer).deskId,'desk/garden/inspect');
+    const record={policy:answer[authority]};
+    const check=tool_name=>refusal({tool_name},{root:f.root},record);
+    assert.match(check('mcp__ia__ia_kb_read'),/Resolve knowledge.find/);
+    assert.match(check('mcp__ia__ia_records'),/knowledge.structure is not bound/);
+    assert.match(check('apply_patch'),/refuses Synthesis/);
+  }
+  f.declare();
+  assert.doesNotMatch(JSON.stringify(await f.suggestions(await f.open())),/Proposed desk/);
+});
+
+test('a long run history shortens only the directory',async t=>{
+  const f=fixture(t);
+  publish(t,f);
+  for(let i=0;i<620;i++)f.records.push(row('run','seed-'+i));
+  const empty=await f.open();
+  assert.ok(active(empty).context.limited);
+  assert.match((await f.suggestions(empty))[0].title,/Proposed desk/);
+  f.declare(inspection);
+  const answer=await f.open('Seed inspection');
+  assert.equal(focus(answer).deskId,'desk/garden/inspect');
+  assert.ok(active(answer).context.directory.some(d=>d.word==='desk'));
+});
+
+function system(f,name,...desks){
+  const path='.ia/src/systems/'+name;
+  mkdirSync(join(f.root,path),{recursive:true});
+  f.records.push(row('workspace',name,{},path+'/workspace.ia'));
+  f.write(join(f.root,path,'desks.json'),{...doc(...desks),workspace:name});
+}
+
+test('only the exact qualified key selects a desk in another admitted workspace',async t=>{
+  const f=fixture(t);
+  system(f,'plot',inspection);
+  f.records.push(row('mandate','plot-reader',{authority:{participant:ref('agent','fern'),scope:ref('workspace','plot'),moves:scalar('Observation')}}));
+  assert.equal(focus(await f.open('Seed inspection')).deskId,undefined);
+  const answer=await f.open('Please open desk/plot/inspect');
+  assert.equal(focus(answer).deskId,'desk/plot/inspect');
+  assert.deepEqual(answer[authority].mandates,['mandate/plot-reader']);
+  assert.doesNotMatch(answer.structuredContent.message??'',/No desk declared/);
+  assert.match((await f.suggestions(answer))[0].why,/Workspace plot/);
+  f.declare(inspection);
+  assert.equal(focus(await f.open('desk/missing/inspect')).deskId,undefined);
+  assert.equal(focus(await f.open('desk/plot/inspect/elsewhere')).deskId,undefined);
+  assert.equal(focus(await f.open('Seed inspection')).deskId,'desk/garden/inspect');
+  assert.equal(focus(await f.open('desk/plot/inspect')).deskId,'desk/plot/inspect');
+  publish(t,f);
+  ledger(f.root,{op:'create',expected:1,item:'item-b',title:'Autumn seeds',floor:'seed-cycle'});
+  f.reader.observe('thread',{...binding,task:'item-b'});
+  const mismatch=await f.open('desk/plot/inspect');
+  assert.equal(focus(mismatch).deskId,undefined);
+  assert.equal(mismatch[authority].status,'unresolved');
+});
+
+test('bad system files are reported separately and never stand in for a desk',async t=>{
+  const f=fixture(t);
+  system(f,'plot','left');
+  const answer=await f.open('Seed inspection');
+  assert.equal(answer[authority].status,'unresolved');
+  f.declare(inspection);
+  const path=join(f.src,'systems','plot','desks.json');
+  for(const value of ['{',JSON.stringify({...doc({id:'bad/key'}),workspace:'plot'})]){
+    writeFileSync(path,value);
+    const ok=await f.open('Seed inspection');
+    assert.equal(focus(ok).deskId,'desk/garden/inspect');
+    assert.match(ok.structuredContent.message,/systems\/plot\/desks.json/);
+    assert.equal(ok[authority].status,'scoped');
+  }
+});
+
+test('a matched desk with missing evidence keeps its refusal code without acquiring focus',async t=>{
+  const f=fixture(t);
+  f.declare(inspection);
+  for(const [index,code] of [[2,'IA-LOBBY-MANDATE-MISSING'],[3,'IA-LOBBY-CAPABILITY-MISSING']]){
+    const [removed]=f.records.splice(index,1);
+    const answer=await f.open('Seed inspection');
+    assert.equal(focus(answer).deskId,undefined);
+    const denial=refusal({tool_name:'mcp__ia__ia_records'},{root:f.root},{policy:answer[authority]});
+    assert.ok(denial.includes(code),denial);
+    f.records.splice(index,0,removed);
+  }
+});
+
+test('the preview counts omitted handoffs and owner review can select a later key',async t=>{
+  const f=review(t);
+  for(let i=1;i<=30;i++)f.records.push(row('capability','lot-'+i,{
+    invocation:{agent:ref('agent','fern'),mode:scalar('delegated')},
+    execution:{effects:scalar('read'),input:scalar('seed-request'),outcomes:scalar('seed-report')}
+  }));
+  const answer=await f.open();
+  assert.match(answer.structuredContent.message,/9 .*not shown/);
+  const suggestions=await f.suggestions(answer);
+  assert.equal(suggestions.filter(s=>s.title.startsWith('Proposed desk/')).length,24);
+  assert.match(suggestions[0].why,/9 .*not shown/);
+  assert.equal(await f.run(preview=>{
+    assert.match(preview,/approve garden\/lot-30/);
+    return 'approve garden/lot-30';
+  },'lot-30'),true);
+  assert.equal(JSON.parse(readFileSync(f.path)).desks[0].id,'lot-30');
+});
+
+test('equivalent floors share citations, different evidence still blocks review',async t=>{
+  const f=review(t);
+  const [floor]=ledger(f.root).floors;
+  ledger(f.root,{op:'publish',expected:1,floor:{...floor,id:'second'}});
+  const drafts=async()=>(await f.suggestions(await f.open())).filter(s=>s.title==='Proposed desk/garden/inspect');
+  const list=await drafts();
+  assert.equal(list.length,1);
+  for(const id of ['seed-cycle','second'])assert.ok(list[0].sources.includes('floor/'+id+'@1#inspect'));
+  assert.equal(await f.run(()=>''),false);
+  floor.layers[0][0].output='Different result';
+  ledger(f.root,{op:'publish',expected:2,floor:{...floor,id:'third'}});
+  for(const draft of await drafts())assert.match(draft.changes.join(' '),/Conflicting handoff evidence/);
+  await assert.rejects(f.run(()=>assert.fail()),/unambiguous/);
+});
+
+test('a stage naming a declared local desk by key does not propose a second desk',async t=>{
+  const f=review(t);
+  const [floor]=ledger(f.root).floors;
+  Object.assign(floor.layers[0][0],{id:'look',desk:'quality'});
+  ledger(f.root,{op:'publish',expected:1,floor});
+  f.declare({...inspection,id:'quality'});
+  ledger(f.root,{op:'create',expected:2,item:'item-a',title:'Spring seeds',floor:floor.id});
+  const answer=await f.open('Spring seeds');
+  assert.equal(focus(answer).deskId,'desk/garden/quality');
+  assert.doesNotMatch(JSON.stringify(await f.suggestions(answer)),/Proposed desk\/garden\/look/);
+});
+
+test('setup reports real handoff gaps without requiring edit bindings on complete read-only desks',async t=>{
+  const f=fixture(t);
+  f.declare(inspection);
+  const answer=await f.open('Seed inspection');
+  assert.equal(focus(answer).deskId,'desk/garden/inspect');
+  const [advice]=await f.suggestions(answer);
+  assert.match(advice.changes.join(' '),/takes, gives, gate, decider, refusal/);
+  assert.ok(advice.sources.includes('desk/garden/inspect'));
+  f.declare({...inspection,takes:'Seeds',gives:'Report',gate:'Reviewed',decider:'fern',refusal:'Return'});
+  const complete=await f.open('Seed inspection');
+  assert.doesNotMatch(JSON.stringify(await f.suggestions(complete)),/Resolve the reported fields|delivery.change|Owner input needed/);
+  assert.equal(focus(complete).deskId,'desk/garden/inspect');
 });

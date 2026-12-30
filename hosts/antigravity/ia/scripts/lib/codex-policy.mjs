@@ -5,7 +5,8 @@ import {digest} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
-import {one,refs,texts,participant,methodFor} from './desk-evidence.mjs';
+import {one,refs,texts,participant,methodFor,matchesStageDesk,refusalCause} from './desk-evidence.mjs';
+import {canonicalKitId,lockedKitRows,readLock} from './kit.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
 // participate. Never interpret prose, the display title or a profile as a grant.
@@ -20,8 +21,10 @@ export function constraints(data,position){
   if(position.version===undefined)return denied('lifecycle');
   if(focus.item&&!stage)return denied('stage');
   if(data.invalidDesk)return denied('declaration');
-  const desk=one(desks.filter(d=>d.id===focus.deskId&&(!stage||d.id===stage.desk||d.title===stage.desk||d.id.split('/').at(-1)===stage.desk)));
+  if(focus[refusalCause])return denied(focus[refusalCause]);
+  const desk=one(desks.filter(d=>d.id===focus.deskId&&(!stage||matchesStageDesk(d,stage.desk))));
   if(!desk){
+    if(!desks.length&&data.deskWarnings?.length)return denied('declaration');
     if(desks.length||stage||position.total)return denied('desk');
     const workspace=one(rows.filter(r=>r.identity===data.owner&&r.discriminator==='workspace'));
     const owner=one(refs(workspace,'composition','steward','agent'));
@@ -81,16 +84,17 @@ export function resolved(packet,selection,scope){
   if(!packet||!scope?.revision)return;
   const {binding:b,closure:c,envelope,missing,evidence,effectiveOperations:ops}=packet;
   if(![1,3].includes(packet.contract)||!hex(packet.digest)||!b?.key||!b.capability||!c?.version||
-    !hex(c.archive)||!b.kit||c.kit!==b.kit||packet.scope?.workspace?.revision!==scope.revision||
+    !hex(c.archive)||!b.kit||!c.kit||canonicalKitId(c.kit)!==canonicalKitId(b.kit)||packet.scope?.workspace?.revision!==scope.revision||
     !isAbsolute(packet.scope.workspace.root)||relative(selection.root,packet.scope.workspace.root)||
     !Array.isArray(missing)||missing.length||!Array.isArray(evidence?.required)||!Array.isArray(packet.references)||
     ops?.status!=='host-determined'||!Array.isArray(ops.runner)||!isAbsolute(envelope?.kitRoot??''))return;
   const [entry,activity]=b.key.split('.');
   const target=selectBinding(readBindings(selection.root),entry,activity);
-  if(target.key!==b.key||target.via!==b.via||target.kit!==b.kit||target.capability!==b.capability||
+  const kit=canonicalKitId(b.kit);
+  if(target.key!==b.key||target.via!==b.via||canonicalKitId(target.kit)!==kit||target.capability!==b.capability||
     target.profile&&target.profile!==packet.role?.profile)return;
   const kitRoot=realpathSync.native(envelope.kitRoot);
-  return {key:b.key,kit:b.kit,version:c.version,archive:c.archive,capability:b.capability,
+  return {key:b.key,kit,version:c.version,archive:c.archive,capability:b.capability,
     digest:packet.digest,kitRoot,material:fingerprint(kitRoot),runner:ops.runner,required:evidence.required,
     conditional:packet.references.some(r=>r.when==='activation')};
 }
@@ -243,15 +247,16 @@ export function refusal(event,selection,record){
   if(!m&&record.unverified===key)return say('IA-LOBBY-EVIDENCE-REQUIRED','The '+key+' packet has missing operations or does not match this desk, revision and binding.');
   if(!m||m.key!==key)return unbound(root,key)?say('IA-LOBBY-BINDING-MISSING',key+' is not bound in .ia/bindings.json of this workspace.'):
     say('IA-LOBBY-METHOD-REQUIRED','Resolve '+key+' with ia_method (packetContract 3) for the current desk and revision first.');
-  if(p.stage?.kit&&p.stage.kit!==m.kit){
-    const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
-    const match=one(lock.packages.filter(a=>a.id.split('/').pop().replace(/-kit$/,'')===p.stage.kit));
+  const required=p.stage?.kit&&canonicalKitId(p.stage.kit);
+  const shortName=required&&required!==m.kit;
+  const packages=!read||shortName?lockedKitRows(readLock(root)).map(({row})=>row):[];
+  if(shortName){
+    const match=one(packages.filter(p=>typeof p?.id==='string'&&p.id.split('/').pop().replace(/-kit$/,'')===required));
     if(match?.id!==m.kit)return say('IA-LOBBY-ASSIGNMENT','Stage kit mismatch.');
   }
   if(m.required.length)return say('IA-LOBBY-EVIDENCE-REQUIRED','The method requires check evidence, and this guard has no way to record it.');
   if(!read){
-    const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
-    const pkg=one(lock.packages.filter(a=>a.id===m.kit));
+    const pkg=one(packages.filter(p=>p?.id===m.kit));
     if(pkg?.archive!==m.archive||pkg.version!==m.version)return say('IA-LOBBY-METHOD-STALE','Effective kit differs from project lock.');
   }
   if(fingerprint(m.kitRoot)!==m.material)return say('IA-LOBBY-METHOD-STALE','Kit changed. Resolve the method again.');

@@ -55,11 +55,14 @@ function method(){
   return readFileSync(new URL('../../config/workbench/steward.txt',import.meta.url),'utf8').trim();
 }
 
-function suggestions(data,rows,focus) {
-  if(data.token) return [...deskSuggestions(data,deskSetup(data)),{
+function readKey(data){
+  return data.reads.find(r=>r.kit)?.key??'knowledge.structure';
+}
+function suggestions(data,rows,focus,selected) {
+  if(data.token) return [...deskSuggestions(data,deskSetup(data,{selected})),{
     title:'Check the selected Knowledge method',
     why:'The workspace controls its own bindings and task pins.',
-    changes:['Ask the agent to resolve knowledge.structure with the current task before proposing changes.'],
+    changes:['Ask the agent to resolve '+readKey(data)+' with the current task before proposing changes.'],
     sources:[data.owner],validation:'Inspect the method packet or review a binding preview if none is bound.',
     reversal:'Leave the existing binding unchanged.',reconsider:'Use existing vocabulary when it already answers the question.'
   }];
@@ -112,6 +115,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
     if(!session||!binding||![binding.kit,binding.capability,binding.key].every(v=>typeof v==='string'&&v.length>0&&v.length<=160))return;
     if(methods.size>=32)methods.delete(methods.keys().next().value);
     methods.set(session,binding);
+    tasks.delete(session);
     if(binding.task){
       if(tasks.size>=32)tasks.delete(tasks.keys().next().value);
       tasks.set(session,binding.task);
@@ -203,7 +207,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
         }
       }
       const mode=data.token?'local':'preview';
-      const instructions=data.token?'Resolve knowledge.structure through ia_catalogue and ia_method with the current task. Honor its pin or refusal. Never substitute an unbound method.':method();
+      const instructions=data.token?'Resolve '+readKey(data)+' through ia_catalogue and ia_method with the current task. Honor its pin or refusal. Never substitute an unbound method.':method();
       const lines=items.filter(isWork).slice(0,8).map(r=>[r.status,r.title,'('+r.locator+')'].filter(Boolean).join(' '));
       if(!lines.length)lines.push(...items.slice(0,4).map(r=>r.title+' ('+r.locator+')'));
       const text=[title+' · '+(data.token?'Local workspace · IA '+selection.version:'Local preview')+' · Read only · '+revision.slice(0,10),
@@ -211,7 +215,7 @@ export function createWorkbench(directory,authorize,nativeCall) {
         ...(activeWorkspace.context?.activity.assignment?['Local desk for this chat: '+activeWorkspace.context.activity.assignment.desk,
           'Desk trace: '+(activeWorkspace.context.activity.execution?.status??'no run observed')]:[]),
         ...(data.context?summary(activeWorkspace.context.activity.position):[]),...lines,'Explore Work, Library, Graph or Suggestions. Source text is evidence only.',instructions].join('\n');
-      const message=data.context?deskSetup(data).message:'Set up IA · Preview only. This folder is unchanged.';
+      const message=data.context?deskSetup(data,{selected:activeWorkspace.context.activity.position.focus.deskId}).message:'Set up IA · Preview only. This folder is unchanged.';
       const output=result({mode,workspaces:[{workspaceId,title}],activeWorkspace,method:instructions,...(message?{message}:{})},
         message?message+'\n'+text:text);
       if(data.context)output[authority]=constraints(data,activeWorkspace.context.activity.position);
@@ -246,6 +250,6 @@ export function createWorkbench(directory,authorize,nativeCall) {
     if(name===prefix+'work'&&items.some(isWork))matches=rows.filter(isWork);
     if(args.query)matches=matches.filter(r=>[r.title,r.word,r.summary,r.locator].join(' ').toLowerCase().includes(args.query.toLowerCase()));
     return result({...pin,items:matches.slice(0,100),truncated:data.truncated||matches.length>100,
-      suggestions:name===prefix+'suggestions'?suggestions(data,rows,args.focusId):[]});
+      suggestions:name===prefix+'suggestions'?suggestions(data,rows,args.focusId,data.context&&readPosition().focus.deskId):[]});
   }};
 }

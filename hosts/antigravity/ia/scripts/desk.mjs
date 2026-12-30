@@ -14,7 +14,7 @@ import {deskSetup,deskSuggestions,proposal} from './lib/desk-setup.mjs';
 
 export async function reviewDesk(root,id,read,ask){
   const data=await read();
-  const draft=deskSetup(data).drafts.find(d=>d.desk.id===id);
+  const [draft]=deskSetup(data,{id}).drafts;
   if(!draft||draft.issue||data.deskDocument)throw Error('Review the current suggestions. Only a new, unambiguous declaration can be created.');
   const answers={};
   for(const gap of draft.gaps){
@@ -61,7 +61,7 @@ async function main(args){
   };
   try{
     const data=await read();
-    console.log(JSON.stringify(deskSuggestions(data,deskSetup(data)),null,2));
+    console.log(JSON.stringify(deskSuggestions(data,deskSetup(data,{id:args[1]})),null,2));
     if(!args.length)return;
     const tty=createInterface({input:process.stdin,output:process.stdout});
     try{
