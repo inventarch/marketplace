@@ -21,8 +21,8 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from '
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MCP_URL } from './lib/account.mjs';
 import { iaHome } from './lib/home.mjs';
+import { chosenServer, CLAUDE_SESSION_ENVS, isServerMcpUrl, mcpUrl } from './lib/server.mjs';
 import { parseArgs, printJson, refuse, UsageError } from './lib/workspace.mjs';
 
 export const STATUS_SCHEMA_VERSION = 'ia.local-connector-status/1';
@@ -63,7 +63,7 @@ const HARNESS_BINS = Object.freeze({
 });
 
 const HARNESS_SESSION_ENVS = Object.freeze({
-  claude: ['CLAUDE_PID', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT'],
+  claude: CLAUDE_SESSION_ENVS,
   codex: ['CODEX_THREAD_ID', 'CODEX_SESSION_ID'],
   antigravity: ['ANTIGRAVITY_AGENT', 'ANTIGRAVITY_SESSION_ID', 'AGY_SESSION_ID'],
 });
@@ -109,10 +109,6 @@ function fileExistsNonLink(path) {
   return Boolean(info && info.isFile());
 }
 
-function normalizeUrl(raw) {
-  return String(raw).replace(/\/+$/, '').toLowerCase();
-}
-
 export function sanitizeConnectorUrl(raw) {
   if (typeof raw !== 'string' || !raw.trim()) {
     throw new UsageError('--connector-url must be a non-empty https or loopback http URL');
@@ -152,9 +148,7 @@ function isInventarchServer(name, server) {
   if (server?.enabled === false || server?.disabled === true) return false;
   if (String(name).toLowerCase() === 'inventarch') return true;
   for (const field of ['url', 'httpUrl']) {
-    if (typeof server?.[field] === 'string' && normalizeUrl(server[field]) === normalizeUrl(MCP_URL)) {
-      return true;
-    }
+    if (isServerMcpUrl(server?.[field])) return true;
   }
   return false;
 }
@@ -351,7 +345,7 @@ export async function probeConnector({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = globalThis.fetch,
 } = {}) {
-  const url = connectorUrl ? sanitizeConnectorUrl(connectorUrl) : MCP_URL;
+  const url = connectorUrl ? sanitizeConnectorUrl(connectorUrl) : mcpUrl(chosenServer({ env, home }));
   const sources = [];
   let bundled = false;
   let userConfigured = false;

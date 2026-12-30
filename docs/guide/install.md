@@ -29,6 +29,8 @@ claude plugin marketplace add inventarch/marketplace
 claude plugin install ia@inventarch
 ```
 
+The plugin needs Claude Code 2.1.271 or later. It connects to the Production server unless you [choose another](account-and-services.md#choose-the-server).
+
 To pick up a new version, run `claude plugin marketplace update inventarch` and then `claude plugin update ia@inventarch`.
 
 ### Codex
@@ -111,10 +113,10 @@ flowchart TB
 
 | Host | Door | Account connector | Hooks |
 | --- | --- | --- | --- |
-| Claude Code | Yes, `plugins/ia/.mcp.json` (tools are named `mcp__plugin_ia_ia__<tool>`) | Yes, same file, public OAuth client `claude-code` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
+| Claude Code | Yes, `plugins/ia/.mcp.json` (tools are named `mcp__plugin_ia_ia__<tool>`) | Yes, same file | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
 | Codex | Yes, `plugins/ia/.codex-mcp.json` | Yes, same file, Streamable HTTP OAuth | None. `CODEX.md` tells the agent to run `scripts/bootstrap.mjs` itself |
-| Google Antigravity | Yes, `mcp_config.json` | Yes, `mcp_config.json` | `scripts/agy-hook.mjs`, an adapter around the same bootstrap and handlers |
-| Gemini CLI | Yes, `gemini-extension.json` | Yes, OAuth client `gemini-cli` | `scripts/gemini-hook.mjs`, an adapter around the same bootstrap and handlers |
+| Google Antigravity | Yes, `mcp_config.json` | Configured in `mcp_config.json`, but [sign-in does not work yet](account-and-services.md#the-inventarch-account-connector) | `scripts/agy-hook.mjs`, an adapter around the same bootstrap and handlers |
+| Gemini CLI | Yes, `gemini-extension.json` | Configured with OAuth client `gemini-cli`, but [sign-in does not work yet](account-and-services.md#the-inventarch-account-connector) | `scripts/gemini-hook.mjs`, an adapter around the same bootstrap and handlers |
 | GitHub Copilot | Only through a door entry the repository commits | No | None |
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `plugins/ia/.codex-mcp.json`, `plugins/ia/.codex-plugin/plugin.json` (`"hooks": {"hooks": {}}`), `hosts/antigravity/ia/mcp_config.json`, `hosts/gemini/ia/gemini-extension.json`, and the imports at the top of `scripts/agy-hook.mjs` and `scripts/gemini-hook.mjs`.</sub>
