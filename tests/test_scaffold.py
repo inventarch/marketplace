@@ -425,7 +425,7 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_the_server_option_is_the_qualified_one_and_claude_only(self):
-        # public-server-choice: three servers, Production by default, in the Claude manifest alone.
+        # public-server-choice: three servers, Staging by default for now (public-staging-default), in the Claude manifest alone.
         def server(m): return m['userConfig']['server']
         edits = {
             'dropped': lambda m: m.pop('userConfig'),

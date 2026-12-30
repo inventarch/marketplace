@@ -48,19 +48,26 @@ In Claude Code, run `/plugin configure ia@inventarch` (or open `/config`) and se
 | Server | Address | Use it for |
 | --- | --- | --- |
 | Production | `https://api.inventarch.com` | Everyday work, once it runs |
-| Staging (default for now) | `https://api.staging.inventarch.com` | Everything, for now |
+| Staging (default for now) | `https://api.staging.inventarch.com` | Your account and connecting projects, for now. It has no kits yet |
 | Local | `https://api.localhost` | A server running on your own computer |
 
-Production does not run yet, so Staging is the default. When that changes, you have to sign in and connect your projects again.
+Production does not run yet, so Staging is the default. Leave the option as it is unless you have a reason to change it.
+
+An account is by invitation: InventArch starts each organization, and its owner invites people. Without one you cannot sign in on any server, and the public kits that come with the plugin work without it.
+
+When Production becomes the default, sign in and connect your projects again. Two choices of your own do not move with it, so change them yourself:
+
+- A server you saved in the **Server** option, also when you saved Staging as it was shown.
+- An `inventarch` server you added to Codex by hand with `codex mcp add`.
 
 Restart Claude Code after a change, then sign in again: a sign-in belongs to one server.
 
-A server you pick also sets where the IA CLI gets InventArch kits, except Production. With Production, or when you pick nothing, kits still come from `api.inventarch.dev`, the address built into the CLI. At the next session start the plugin writes the Staging or Local address to your user `registries.json`, tells you, and leaves your other entries alone. Picking Production, or going back to the default, removes it. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
+Local also sets where the IA CLI gets InventArch kits: at the next session start the plugin writes its address to your user `registries.json`, tells you, and leaves your other entries alone. Picking another server removes it. With Production and Staging, kits come from `api.inventarch.dev`, the address built into the CLI. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
 
 - The option needs Claude Code 2.1.271 or later. An older version cannot load the plugin.
 - For Local, your computer must resolve `api.localhost` and trust its certificate.
-- In Codex, Google Antigravity and Gemini CLI the account connector always uses the default server. The registry file belongs to you, not to one host, so `ia` reads your Staging or Local address in all of them.
-- Before you uninstall the plugin, pick Production and start a session once. Otherwise the Staging or Local address stays in your `registries.json`.
+- In Codex, Google Antigravity and Gemini CLI the account connector always uses the default server. The registry file belongs to you, not to one host, so `ia` reads your Local address in all of them.
+- If you picked Local, pick another server and start a session once before you uninstall the plugin. Otherwise the Local address stays in your `registries.json`.
 - Connecting a project to your organization uses the same server. `--environment` on the setup command chooses another for one run.
 - A project that was connected through the previous service (`api.inventarch.dev`) must be connected again: ask your agent to connect it to your organization. The previous connection and its `org-` ID do not carry over, so until then the setup reports no connection.
 

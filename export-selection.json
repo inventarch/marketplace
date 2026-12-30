@@ -1541,7 +1541,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/server.mjs",
-      "sha256": "6cdcb5eda3c3c297edf64128a77fd5840775a206bcf972c3f9ce66c2b04f9745"
+      "sha256": "dba0d2cc0501b5a64706dc19713e4cdeedb5fbcd1f26e8eed94468cc280ba28f"
     },
     {
       "path": "plugins/ia/scripts/lib/trust.mjs",
