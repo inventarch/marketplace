@@ -616,13 +616,25 @@ export function readLock(root) {
 // The kit rows of the lock: its `packages` rows, then the kit rows of every package
 // carrier in `entries` (kind: 'package'), which the engine installs as ordinary
 // releases. Each is { via: 'package' | 'entry', row }.
-function lockedKitRows(lock) {
+export function lockedKitRows(lock) {
   const rows = (lock?.packages ?? []).map(row => ({ via: 'package', row }));
   for (const entry of Array.isArray(lock?.entries) ? lock.entries : []) {
     if (entry?.kind !== 'package' || !Array.isArray(entry.kits)) continue;
     for (const row of entry.kits) if (row && typeof row.id === 'string') rows.push({ via: 'entry', row });
   }
   return rows;
+}
+
+// The native door materializes a package kit under the part of its id after
+// the slash. That folder can differ from the bundled plugin's folder. Only
+// accept this extra spelling for a unique package entry in the selected lock.
+export function lockedKitId(rows, ref) {
+  if (typeof ref !== 'string' || !ref || ref.includes('/')) return ref;
+  const id = canonicalKitId(ref);
+  const matches = rows.filter(({ via, row }) => via === 'entry' && row.id.split('/').at(-1) === ref);
+  if (!matches.length) return id;
+  const [first] = matches;
+  if (matches.length === 1 && (id === ref || id === first.row.id)) return first.row.id;
 }
 
 // The installed kit, if any: the lock's row for the kit's id, from `packages` or from

@@ -923,7 +923,7 @@
   decision
     question "How does a workspace adopt a recurring handoff and find it again?"
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "Scope each desk key to an admitted workspace. Validate owner, method, mandates and bindings. Focus a unique match, preserve pins and assignments, and show ties or missing evidence. Project reusable stages and profiles as suggestions. Separate owner approval rechecks the current proposal before creating the declaration."
+    choice "Scope each desk key to an admitted workspace. Validate owner, method, mandates and bindings. Focus a unique match, preserve pins and assignments, and show ties or missing evidence. Suggest recurring handoffs from published stages, admitted profiles or scoped delegated capabilities with a declared input and outcome. Separate owner approval rechecks the current proposal before creating the declaration."
     rationale "A workspace steward and an installed kit do not establish a handoff. A separate owner decision keeps discovery read only and protects existing declarations."
 
 @decision public-desk-commands
