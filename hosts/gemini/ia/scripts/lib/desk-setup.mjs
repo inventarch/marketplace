@@ -61,9 +61,9 @@ export function deskSetup(data,{id,selected}={}){
   const other=selected&&!desks.has(selected)&&data.allDesks.get(selected);
   const known=other?[other]:[...desks.values()];
   const problems=[];
-  for(const {desk,issue} of known){
+  for(const {desk,issue,setupIssue} of known){
     const gaps=data.deskGaps.get(desk.id);
-    const detail=[issue,gaps.length&&'Owner input needed for '+gaps.join(', ')].filter(Boolean);
+    const detail=[issue??setupIssue,gaps.length&&'Owner input needed for '+gaps.join(', ')].filter(Boolean);
     if(detail.length)problems.push({id:desk.id,message:desk.title+' · '+detail.join(' · ')});
   }
   const notices=[...new Set(data.deskWarnings),...problems.map(p=>p.message)].slice(0,3);
@@ -93,8 +93,8 @@ export function deskSetup(data,{id,selected}={}){
       gate:undefined,decider:undefined,refusal:undefined};
     const conflict=missing.some(other=>other!==h&&(other.id===h.id||other.label===h.label))||
       (h.owner&&owner!==h.owner)||h.profile&&!person?.mandates?.some(m=>m.name===one(refs(h.profile,'composition','mandate','mandate')));
-    const issue=conflict?'Conflicting handoff evidence':state.issue??
-      (matchesKit(state.kits,h.kit)?undefined:'No eligible binding for the stage kit.');
+    const issue=conflict?'Conflicting handoff evidence':state.issue??state.setupIssue??
+      (matchesKit(state.kits,h.kit,data.installations)?undefined:'No eligible binding for the stage kit.');
     const sources=[workspace.identity,...h.sources,h.profile?.identity,cap?.identity,book?.identity,
       person?.agent?.identity,...(person?.mandates??[]).map(r=>r.identity)].filter(Boolean);
     drafts.push({desk,issue,gaps:handoffFields.filter(k=>!desk[k]),sources:[...new Set(sources)],
@@ -107,7 +107,7 @@ export function deskSetup(data,{id,selected}={}){
     !desks.size&&(steward?'Steward '+contact:'Steward unresolved'),
     !desks.size&&!drafts.length&&'Recurring handoff not established',
     !desks.size&&(!steward?.moves.includes('Synthesis')||!hasCoverage(steward.covers))&&'No writable paths',
-    ...new Set(!desks.size?[...data.reads,data.write].map(r=>r.issue):[])].filter(Boolean).join(' · ');
+    ...new Set(!desks.size?[...data.reads,data.write].map(r=>r.issue??r.warning):[])].filter(Boolean).join(' · ');
   return {message,drafts,steward,problems,omitted};
 }
 

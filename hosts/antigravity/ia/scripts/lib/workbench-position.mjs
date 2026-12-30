@@ -53,7 +53,7 @@ export function route(data,objective,binding,snapshot){
   }
   const kit=binding?.kit;
   const targets=best(candidates,({s})=>Math.max(score(s.desk),score(s.id),named&&contains(s.id)?100:0,named||requested?1:0,
-    (named||!objective)&&kit&&s.kit&&matchesKit([kit],s.kit)?1.5:0));
+    (named||!objective)&&kit&&s.kit&&matchesKit([kit],s.kit,data.installations)?1.5:0));
   if(targets.length>1)return {item:named?.id,reason:choices(targets.map(({i,s})=>i.id+' / '+s.id+' · '+s.desk))};
   const desks=data.desks?[...data.desks.values()].map(d=>d.desk):[...data.extra.values()].filter(d=>d.word==='desk');
   if(targets.length){
@@ -66,7 +66,7 @@ export function route(data,objective,binding,snapshot){
       if(issue)return selectDesk(data,matches,focus);
       if(s.actor&&person&&person.agent.name!==s.actor)
         return {...focus,reason:'The accepted participant differs from the declared owner.'};
-      if(kits&&!matchesKit(kits,s.kit))
+      if(kits&&!matchesKit(kits,s.kit,data.installations))
         return {...focus,reason:'No eligible binding for the stage kit.'};
     }
     return selectDesk(data,matches,focus);

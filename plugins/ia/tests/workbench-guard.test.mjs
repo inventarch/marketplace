@@ -75,6 +75,11 @@ test('desk coverage and actual method evidence intersect on every patch',t=>{
   assert.equal(check(),undefined);
   const carrier={kind:'package',kits:[{id:kit,version:'1.0.0',archive}]};
   put('distributions.lock.json',{packages:[],entries:[carrier]});
+  put('bindings.json',{format:1,bindings:{'delivery.*':{kit:'change-kit',capability}}});
+  const packaged=resolved({...packet,binding:{...packet.binding,kit:'change-kit'}},selection,policy);
+  assert.equal(packaged?.kit,kit);
+  assert.equal(check(event,{...policy,stage:{actor:'editor',status:'start',kit:'change-kit'}},packaged),undefined);
+  put('bindings.json',{format:1,bindings:{'delivery.*':{kit,capability}}});
   assert.equal(check(event,{...policy,stage:{actor:'editor',status:'start',kit:'change'}}),undefined);
   assert.match(check(event,policy,{...method,archive:'c'.repeat(64)}),/differs from project lock/);
   put('distributions.lock.json',{packages:carrier.kits,entries:[carrier]});

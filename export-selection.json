@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "a12f919d3b31791ea95552e058d81c72b7af2e54dae3e776b7f8f91a7718b011"
+      "sha256": "f4086439712ba2dd297555d06e3de41f24b098f5ebe15136500777dce9f2f511"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1401,7 +1401,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "bc6a711fe04af24d02ba20a6580d99353d26efb4d5f03f73c1f0beca85110bf7"
+      "sha256": "f514b6fbce0164364498143496f15c038801f6b0d95b8b70aaf4e48a157b966d"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1417,7 +1417,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/desk-discovery.mjs",
-      "sha256": "ec9029ca5edb97f6fa94001659e46bc2ccfa1f061d4110d73eebbbf81810841e"
+      "sha256": "41fe8cbe2c081f472bfe07d33d04ca1eb36f192606365f706818df312730f97c"
     },
     {
       "path": "plugins/ia/scripts/lib/desk-evidence.mjs",
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/desk-setup.mjs",
-      "sha256": "dc74f48969e2442bee7eeccd9836c687d35816c13a218cbb0e769942eaf231b4"
+      "sha256": "6eca0615e3177cc6a0d22a52245b4cac60700b5191b8ce02794a4194c940c4f7"
     },
     {
       "path": "plugins/ia/scripts/lib/exit-evidence.mjs",
@@ -1453,7 +1453,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/kit.mjs",
-      "sha256": "9f2eacf65f66b9f42c2b1cbec6494477bb58b7c955beb0db4e2d3f2a59466e4c"
+      "sha256": "51b0fd931fc02916b760b4740d3841b6760964c9f2275ec7dbc2c275907c288b"
     },
     {
       "path": "plugins/ia/scripts/lib/lifecycle.mjs",
@@ -1545,11 +1545,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-context.mjs",
-      "sha256": "9c3f8e348c2795daeb9b5d40119542301e21641bd42cfcbfda536b4a3a16a006"
+      "sha256": "21af971ea3bdff723058e685152be6b975a0f44da6f3227822febd93682700f4"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-position.mjs",
-      "sha256": "f26bbd8013bc74e93ccd01997561049790d58a17f7b6868b899808afb0a0531b"
+      "sha256": "917833f3315c5203c3e6e45e3ef241c013cde01f69c6d4f62c00d075e82190fb"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",

@@ -625,6 +625,18 @@ export function lockedKitRows(lock) {
   return rows;
 }
 
+// The native door materializes a package kit under the part of its id after
+// the slash. That folder can differ from the bundled plugin's folder. Only
+// accept this extra spelling for a unique package entry in the selected lock.
+export function lockedKitId(rows, ref) {
+  if (typeof ref !== 'string' || !ref || ref.includes('/')) return ref;
+  const id = canonicalKitId(ref);
+  const matches = rows.filter(({ via, row }) => via === 'entry' && row.id.split('/').at(-1) === ref);
+  if (!matches.length) return id;
+  const [first] = matches;
+  if (matches.length === 1 && (id === ref || id === first.row.id)) return first.row.id;
+}
+
 // The installed kit, if any: the lock's row for the kit's id, from `packages` or from
 // a package carrier's `entries`.
 export function installedKit(root, kitId) {

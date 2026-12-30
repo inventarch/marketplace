@@ -1,6 +1,6 @@
 // Project declarations describe possible work. Only the door can resolve a method.
 import {join} from 'node:path';
-import {canonicalKitId,lockedKitRows} from './kit.mjs';
+import {lockedKitId,lockedKitRows} from './kit.mjs';
 
 const key = value => typeof value==='string' && /^[a-z0-9][a-z0-9_.-]{0,119}$/i.test(value);
 const text = (value,max=512) => typeof value==='string' ? value.trim().slice(0,max) : '';
@@ -94,9 +94,9 @@ export function describeContext(rows, data, read, digest, present) {
   const lock=json(join('.ia','distributions.lock.json'));
   // Share kitInstallation's carrier rules, retaining all rows to reject
   // ambiguous installations and using only the verified snapshot above.
-  data.packages=lockedKitRows(lock).map(({row})=>row);
+  data.installations=lockedKitRows(lock);
   const routes=json(join('.ia','bindings.json'))?.bindings;
-  for(const pkg of data.packages){
+  for(const {row:pkg} of data.installations){
     if(typeof pkg?.id!=='string'||!pkg.id.endsWith('-kit')||pkg.id.split('/').length!==2||!pkg.id.split('/').every(key)||!key(pkg.version))continue;
     const id='kit/'+pkg.id;
     add({id,title:pkg.id+' @ '+pkg.version,word:'kit',locator:'.ia/distributions.lock.json#'+pkg.id,status:'Locked'},data.owner);
@@ -105,7 +105,7 @@ export function describeContext(rows, data, read, digest, present) {
     if(!key(activity.replace(/\.\*$/,'.all')))continue;
     for(const option of [options].flat()){
       if(typeof option?.kit!=='string'||!key(option.capability))continue;
-      const kit=canonicalKitId(option.kit);
+      const kit=lockedKitId(data.installations,option.kit);
       if(!extra.has('kit/'+kit))continue;
       add({id:'route/'+kit+'/'+activity+'/'+option.capability,title:activity+' \u2192 '+option.capability,
         status:'Configured',word:'binding',locator:'.ia/bindings.json#'+activity},'kit/'+kit);

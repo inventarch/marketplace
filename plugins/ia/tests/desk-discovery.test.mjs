@@ -313,15 +313,17 @@ test('carrier installations and folder bindings share one canonical kit across s
   publish(t,f,'ia-kb');
   f.declare(inspection);
   ledger(f.root,{op:'create',expected:1,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
-  for(const [packages,entries,alias] of [[[base],[carrier],kb.id],[[base,kb],[],'ia-kb'],[[base],[carrier],'ia-kb']]){
+  for(const [packages,entries,alias] of [[[base],[carrier],kb.id],[[base,kb],[],'ia-kb'],[[base],[carrier],'ia-kb-kit'],[[base],[carrier],'ia-kb']]){
     f.write(lock,{packages,entries});
     f.bind({...binding,kit:alias});
-    f.reader.observe('thread',{...binding,kit:kb.id});
+    f.reader.observe('thread',{...binding,kit:alias==='ia-kb-kit'?alias:kb.id});
     const answer=await f.open('Spring seeds');
     assert.equal(focus(answer).deskId,'desk/garden/inspect');
     const context=active(answer).context;
     assert.match(context.resolved,/inventarch\/ia-kb-kit/);
     assert.ok(context.directory.some(d=>d.parent==='kit/'+kb.id&&d.word==='binding'));
+    if(entries.length&&alias==='ia-kb')assert.match(focus(answer).reason,/Use inventarch\/ia-kb-kit for knowledge.structure/);
+    else assert.doesNotMatch(focus(answer).reason,/Use inventarch/);
   }
   for(const bad of [{packages:[base],entries:[{...carrier,kind:'hosted'}]},{packages:[base,kb],entries:[carrier]}]){
     f.write(lock,bad);
@@ -329,6 +331,35 @@ test('carrier installations and folder bindings share one canonical kit across s
     assert.equal(focus(answer).deskId,undefined);
     assert.equal(active(answer).context.resolved,undefined);
   }
+});
+
+test('the installed package folder is unique to that carrier and cannot guess between publishers',async t=>{
+  const f=fixture(t);
+  f.declare(inspection);
+  f.bind({...binding,kit:'garden-kit'});
+  const lock=join(f.root,'.ia','distributions.lock.json');
+  f.write(lock,{packages:[base,kit]});
+  assert.equal(focus(await f.open('Seed inspection')).deskId,undefined);
+  f.write(lock,{packages:[base],entries:[{kind:'package',kits:[kit,{...kit,id:'other/garden-kit'}]}]});
+  assert.equal(focus(await f.open()).deskId,undefined);
+  f.write(lock,{packages:[base],entries:[{kind:'package',kits:[kit]}]});
+  publish(t,f,'garden-kit');
+  ledger(f.root,{op:'create',expected:1,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
+  assert.equal(focus(await f.open('Spring seeds')).deskId,'desk/garden/inspect');
+});
+
+test('a bundled folder carried over to a package gives binding guidance before owner review',async t=>{
+  const f=review(t);
+  const kb={...kit,id:'inventarch/ia-kb-kit'};
+  f.write(join(f.root,'.ia','distributions.lock.json'),{packages:[base],entries:[{kind:'package',kits:[kb]}]});
+  f.bind({...binding,kit:'ia-kb'});
+  const [blocked]=await f.suggestions(await f.open());
+  assert.match(blocked.changes.join(' '),/Use inventarch\/ia-kb-kit for knowledge.structure/);
+  assert.doesNotMatch(blocked.validation,/--review/);
+  await assert.rejects(f.run(()=>assert.fail()),/unambiguous/);
+  f.bind({...binding,kit:kb.id});
+  assert.equal(await f.run(()=>''),false);
+  assert.ok(!existsSync(f.path));
 });
 
 test('find-only and explicitly owned user and model methods allow focus, not graph or edit permission',async t=>{
