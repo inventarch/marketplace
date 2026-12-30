@@ -99,3 +99,43 @@
     requires "Record per-case verdicts as observations with their counts and intervals, keep the raw stream logs, and read the runner's exit code as this convention defines it."
   subject
     subject-word capability
+
+@convention host-plugin-bundle-cohesion
+  meaning
+    says "Bundle cohesion. Group related skills, agents and capabilities into one plugin when they share a provider, an artifact type or an operational role, rather than mixing unrelated domains into one bundle. A focused plugin keeps its listing cost small, its ownership clear and its lifecycle independent from unrelated workflows. When a proposed addition serves a separate domain or audience, package it in its own plugin instead of widening an existing one."
+    answers "Which skills and capabilities belong together inside a single plugin?"
+  governance
+    severity advisory
+    requires "Group skills and capabilities into one plugin by shared provider, artifact type or role, and separate unrelated domains into distinct plugins."
+  subject
+    subject-word capability
+
+@convention host-plugin-collision-inventory
+  meaning
+    says "Before creating, splitting, renaming or updating a plugin, compare the proposed components with one another, installed plugins on each target host and target catalogue entries. Compare plugin, skill and MCP server names as each target resolves them, including namespaces and prefixes. Exclude only the verified registration being replaced in place. A matching label alone never proves identity. Distinct qualified names can coexist. Refuse shadowing or ambiguity, including an ambiguous prefix. List the hosts and catalogues checked and any that could not be read. If inventory or resolution is unknown, report the gap and defer registration and publication. An isolated comparison may proceed without registering anything. It does not clear the names for use."
+    answers "What must an author inspect before naming or renaming a plugin and its components?"
+  governance
+    severity blocking
+    requires "Check installed and catalogue inventories before writing manifests or changing registrations. List the hosts and catalogues checked and any that could not be read. Exclude only the verified entry being updated. Refuse conflicting effective plugin, skill or MCP server names. Defer registration and publication on unknowns. Allow isolated comparisons without clearance."
+  subject
+    subject-word capability
+
+@convention host-plugin-mcp-lifecycle-coupling
+  meaning
+    says "Name each co-shipped MCP server in plugin documentation and dependent skill instructions. Identify affected operations and what becomes unavailable after plugin removal. If a required server is disabled, stopped, missing, times out, returns an error or gives an invalid answer, name it and stop the dependent operation. Identify any documented alternative explicitly and report its actual evidence. Never attribute a fallback result to the server."
+    answers "How must a plugin declare a skill's dependency on a co-shipped MCP server?"
+  governance
+    severity blocking
+    requires "Document co-shipped MCP dependencies and removal effects. Name a server that is unavailable or fails to give a valid answer and stop operations requiring it. Report the actual evidence from any documented fallback and never credit the failed server."
+  subject
+    subject-word capability
+
+@convention host-plugin-non-destructive-config
+  meaning
+    says "Preview edits to plugin manifests and catalogue entries. Keep only the directories needed by declared components. Use documented commands for install and projection tests in isolated scratch configuration, never the user's logged-in configuration. Keep trigger evaluation under host-trigger-sessions. For dependency checks, confirm authorization and host-enforced isolation before loading a reviewed scratch copy in a dedicated logged-in session from an empty directory outside the workspace. Skip the check and leave it unqualified if either is uncertain. Load the test copy for that session only, without installing into or editing the active configuration."
+    answers "How must manifests, subdirectories and host runtime configuration be handled when packaging a plugin?"
+  governance
+    severity blocking
+    requires "Preview manifest and catalogue edits, keep directories minimal and never write private host runtime stores directly. Isolate install and projection tests. Require authorization and isolation for dependency sessions. Share only sanitized qualification results with available exit codes, safe observations and omission notices. Never forward raw commands or output from qualification sessions."
+  subject
+    subject-word capability
