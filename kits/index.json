@@ -97,6 +97,30 @@
       ]
     },
     {
+      "id": "inventarch/ia-dispatch-kit",
+      "folder": "kits/ia-dispatch",
+      "releases": "kits/ia-dispatch/releases.json",
+      "latest": {
+        "version": "0.5.0",
+        "archive": "922de62fccf5d5d73a7ec7aa89678c46a117df1423dbf23295c0d19f3b40deaf",
+        "cli": "@inventarch/cli 3.13.0",
+        "language": "inventarch/language ^3.0.0",
+        "file": "kits/ia-dispatch/releases/0.5.0.json",
+        "source": {
+          "repository": "https://github.com/inventarch/marketplace.git",
+          "commit": "575371560fb14540f71d0dca2348f3cd18bc569f"
+        }
+      },
+      "versions": [
+        "0.5.0"
+      ],
+      "offers": [
+        "work.dispatch",
+        "work.dispatch-run",
+        "work.dispatch-verify"
+      ]
+    },
+    {
       "id": "inventarch/ia-kb-kit",
       "folder": "kits/ia-kb",
       "releases": "kits/ia-kb/releases.json",

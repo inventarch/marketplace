@@ -1,0 +1,8 @@
+#! ia 1.0
+
+@distribution ia-dispatch-distribution
+  meaning
+    says "The release root of the public IA dispatch base kit (inventarch/ia-dispatch-kit): the ia-dispatch system whole with its blocking dispatch laws, principles, conventions, bounded role profiles, three whole four-phase offline procedures (dispatch-plan, dispatch-execute, dispatch-verify), and contract coverage, plus clean-room documentation and blank plan and envelope JSON templates as declared assets. It mints no words, ships no executable scripts or host adapters, and never ships the seat workspace."
+    answers "Which records does the IA dispatch base kit release ship?"
+  distribution
+    records [@system ia-dispatch]

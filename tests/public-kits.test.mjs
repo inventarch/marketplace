@@ -38,6 +38,7 @@ test('the committed package.json is the bundled kits\' claim: latest release, ar
     'ia-approval',
     'ia-authoring',
     'ia-design-base',
+    'ia-dispatch',
     'ia-kb',
     'ia-method',
     'ia-product-base',

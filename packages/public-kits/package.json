@@ -1,6 +1,6 @@
 {
   "name": "@inventarch/public-kits",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": "The public InventArch method kits as one package: each kit's IA archive and manifest, with its folder, for an IA engine to expand (contract C7b).",
   "license": "Apache-2.0",
   "repository": {
@@ -40,6 +40,14 @@
         "manifest": "06d107a4366682aa400a8ba32fce9bfe050bf688eeb3ef15b02e2593ac7df12e",
         "sources": "d66347c4fe3d9742e6157bd6ad6cfd8352a612f57a43003383e3db7097837035",
         "folder": "ia-design-base"
+      },
+      {
+        "id": "inventarch/ia-dispatch-kit",
+        "version": "0.5.0",
+        "archive": "922de62fccf5d5d73a7ec7aa89678c46a117df1423dbf23295c0d19f3b40deaf",
+        "manifest": "9f1a948a54f03f7b45135c94152f4952165cc5f91f51fe3b57c7bd973219c151",
+        "sources": "81d6de881910db1dbb06b0dfe7488ea9418b67054b8265fe0ffae726d94f289d",
+        "folder": "ia-dispatch"
       },
       {
         "id": "inventarch/ia-kb-kit",

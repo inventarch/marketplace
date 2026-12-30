@@ -1,0 +1,161 @@
+#! ia 1.0
+
+@contract ia-dispatch
+  version "0.5.0"
+  meaning
+    says "What the public IA dispatch base kit (inventarch/ia-dispatch-kit) guarantees mechanically: that its pure-.ia sources admit offline on both inventarch/language 3.2.0 and 3.4.0 with Apache-2.0 custody, runsCode: false (zero scripts, hooks or minted schemas), uniform steward/stewardship records and clean-room IP hygiene; that its declared assets and format 2 release metadata match sourcesDigest and pass ia kit check and blocking 0.x kit-layering checks; that all three exact non-wildcard keys (work.dispatch, work.dispatch-run, work.dispatch-verify) resolve all sixteen playbook cells and all five blocking dispatch laws in bound adopting workspaces; that all three capabilities resolve unbound outside a workspace while refusing undeclared capabilities or uninstalled locks; and that dispatch-verify enforces strictly read-only role and mandate separation from write-capable planning and execution profiles. Evaluated by plugins/ia/tests/kit-dispatch.test.mjs."
+    answers "What does the IA dispatch base kit guarantee, and how is each guarantee checked?"
+  invariants
+    REQ-DISPATCH-01 "A scratch copy of the kit's sources restores its pinned language base offline under the pinned CLI and validates with zero errors on both 3.2.0 and 3.4.0 consumers, shipping Apache-2.0 custody, runsCode: false (zero scripts, handler sidecars or minted schemas), uniform @agent ia-dispatch-steward and @mandate ia-dispatch-stewardship records, clean-room text free of private or vendor-internal tokens, and @distribution ia-dispatch-distribution listing only [@system ia-dispatch]."
+    REQ-DISPATCH-02 "Every listed asset in .ia/release.json (including bindings.json, delivery.json and assets/) exists with an allowed role and no shipped file under assets/ or scripts/ is unlisted, releases.json format 2 matches the descriptor, sourcesDigest and record triples, and both ia kit check and check-kit-layering (strictOffers: true) pass with runsCode: false."
+    REQ-DISPATCH-03 "bindings.json recommends exact non-wildcard keys work.dispatch, work.dispatch-run and work.dispatch-verify, delivery.json declares dispatch-plan, dispatch-execute and dispatch-verify whole, and resolve.mjs delivers all sixteen playbook cells and all five blocking dispatch laws in a bound adopting workspace, while undeclared capabilities or profiles are refused."
+    REQ-DISPATCH-04 "All three capabilities listed in bindings.json unbound resolve cleanly outside an IA workspace with --kit inventarch/ia-dispatch-kit --capability <name>, while resolving an undeclared unbound capability or a bound workspace whose lock does not install inventarch/ia-dispatch-kit refuses with IA-CORE-UNBOUND-UNDECLARED or IA-CORE-KIT-NOT-INSTALLED."
+    REQ-DISPATCH-05 "dispatch-verify (dispatch-verifier-profile, role reader, effects [read], moves [Observation, Verification], excluded-words [task, plan, decision, spec]) stays strictly read-only and separated from write-capable dispatch-plan and dispatch-execute profiles (role worker, effects [read, local-write]), with every profile limit-steps within its core agent maxTurns."
+  relationships
+    governs @law dispatch-acyclic-and-distinct-roles
+    governs @law dispatch-structured-output-and-evidence-gate
+    governs @law dispatch-explicit-budgets-and-scope
+    governs @law dispatch-reconcile-before-retry-and-stale-rejection
+    governs @law dispatch-land-before-ephemeral-exit
+    cites @agent ia-dispatch-steward
+
+@check ia-dispatch-coverage
+  meaning
+    says "Checks that every requirement of the ia-dispatch contract has a success case and a failure case."
+    answers "Is every ia-dispatch requirement covered by cases?"
+  check
+    runs COMP-COVERAGE
+    scope "*"
+  relationships
+    enforces @contract ia-dispatch
+
+@case dispatch-req-01-success
+  meaning
+    says "A scratch copy of the kit restores offline and admits with zero errors on both 3.2.0 and 3.4.0 language consumers, shipping zero scripts, zero minted schemas, uniform steward records, clean-room text and a system-only distribution root."
+    answers "Does ia-dispatch admit offline as a clean-room pure-.ia public base kit on 3.2.0 and 3.4.0?"
+  scenario
+    kind success
+    given "The kit's sources, .ia/release.json, .ia/distributions.lock.json and the pinned @inventarch/cli 3.13.0."
+    request "Scan kit bytes for clean-room, LF and zero-code invariants, restore and validate the kit, and adopt it into both 3.2.0 and 3.4.0 workspaces."
+    expected "Zero forbidden terms or code files, status admitted with zero errors on kit and both language consumers, and @distribution lists only [@system ia-dispatch]."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-01 success: pure-.ia kit admits offline with steward hygiene, clean-room content and 3.2.0/3.4.0 compatibility"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-01
+
+@case dispatch-req-01-failure
+  meaning
+    says "A copy of the kit that declares an unknown check evaluator or tries to include @workspace in its distribution is refused by the pinned CLI."
+    answers "Does the pinned CLI refuse invalid evaluators or workspace leakage in the kit?"
+  scenario
+    kind failure
+    given "A scratch copy of the kit whose compliance.ia rewrites ia-dispatch-coverage to run an unknown evaluator."
+    request "Run ia restore --apply --yes --root <copy>."
+    expected "Restore refuses with IA-COMP-CHECK-UNKNOWN."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-01 failure: unknown evaluator is refused at restore"
+    code IA-COMP-CHECK-UNKNOWN
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-01
+
+@case dispatch-req-02-success
+  meaning
+    says "Every shipped asset matches .ia/release.json, releases.json format 2 matches sourcesDigest and record triples, and check-kit-layering (strictOffers: true) reports status passed with runsCode: false and offers: 3."
+    answers "Are assets, format 2 release metadata, ia kit check and blocking layering consistent?"
+  scenario
+    kind success
+    given "The kit's .ia/release.json, releases.json, bindings.json, delivery.json and assets/."
+    request "Verify assets against disk, releases.json against sourcesDigest and record triples, and run checkKitLayering with strictOffers: true."
+    expected "Zero asset or release problems, status passed, runsCode false, and offers length 3."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-02 success: assets, format 2 release metadata and strict runsCode:false layering pass"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-02
+
+@case dispatch-req-02-failure
+  meaning
+    says "A missing or unlisted asset, tampered source bytes without repack, or an added executable script fails asset, release and runsCode: false checks."
+    answers "Are drifted assets, tampered sources and added executable scripts refused?"
+  scenario
+    kind failure
+    given "Modified scratch copies of the kit with a missing asset, a tampered record without repack, and an added scripts/helper.mjs file."
+    request "Run asset verification, release digest checks and checkKitLayering over each copy."
+    expected "Each copy reports the exact asset, digest or RUNS_CODE_UNEXEMPTED refusal."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-02 failure: drifted assets, tampered sources and unexempted scripts are refused"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-02
+
+@case dispatch-req-03-success
+  meaning
+    says "All three offered exact non-wildcard keys (work.dispatch, work.dispatch-run, work.dispatch-verify) resolve all sixteen playbook cells and all five blocking dispatch laws offline in a bound adopting workspace."
+    answers "Do work.dispatch, work.dispatch-run and work.dispatch-verify resolve sixteen cells and all five blocking laws in a bound workspace?"
+  scenario
+    kind success
+    given "An adopting workspace with inventarch/ia-dispatch-kit installed and recommended bindings applied."
+    request "Resolve work.dispatch, work.dispatch-run and work.dispatch-verify through plugins/ia/scripts/resolve.mjs offline."
+    expected "All three resolutions exit 0 with sixteen playbook cells each, matched profiles and all five blocking laws marked when: always."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-03 success: bound work.dispatch, work.dispatch-run and work.dispatch-verify resolve sixteen cells and all blocking laws"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-03
+
+@case dispatch-req-03-failure
+  meaning
+    says "Pointing bindings.json at an undeclared capability or undeclared profile, or listing an undeclared capability in delivery.json, is reported by kitBindings and kitDelivery."
+    answers "Are undeclared capabilities or profiles in bindings.json and delivery.json reported?"
+  scenario
+    kind failure
+    given "Scratch copies of the kit with an undeclared capability, an undeclared profile and an undeclared whole entry."
+    request "Inspect each copy with kitBindings and kitDelivery."
+    expected "Undeclared bindings, profiles and delivery capabilities are reported."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-03 failure: undeclared binding capabilities, profiles and delivery entries are reported"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-03
+
+@case dispatch-req-04-success
+  meaning
+    says "All three capabilities declared in bindings.json unbound resolve cleanly outside an IA workspace through resolve.mjs --kit inventarch/ia-dispatch-kit --capability <name>."
+    answers "Do dispatch-plan, dispatch-execute and dispatch-verify resolve unbound outside an IA workspace?"
+  scenario
+    kind success
+    given "A plain directory with no .ia folder and the bundled inventarch/ia-dispatch-kit."
+    request "Resolve dispatch-plan, dispatch-execute and dispatch-verify unbound through plugins/ia/scripts/resolve.mjs."
+    expected "All three unbound resolutions exit 0 and return sixteen playbook cells each."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-04 success: all three dispatch capabilities resolve unbound outside an IA workspace"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-04
+
+@case dispatch-req-04-failure
+  meaning
+    says "Resolving an undeclared capability unbound refuses with IA-CORE-UNBOUND-UNDECLARED, and resolving a bound workspace without inventarch/ia-dispatch-kit in its lock refuses with IA-CORE-KIT-NOT-INSTALLED."
+    answers "Are undeclared unbound capabilities and uninstalled locks refused?"
+  scenario
+    kind failure
+    given "A plain directory requesting an undeclared capability unbound, and a bound workspace whose lock omits inventarch/ia-dispatch-kit."
+    request "Run plugins/ia/scripts/resolve.mjs over both fixtures."
+    expected "Refusals return IA-CORE-UNBOUND-UNDECLARED and IA-CORE-KIT-NOT-INSTALLED respectively."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-04 failure: undeclared unbound capabilities and uninstalled locks are refused"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-04
+
+@case dispatch-req-05-success
+  meaning
+    says "dispatch-verify resolves with reader role, effects [read], Observation/Verification moves only and excluded-words [task, plan, decision, spec], while dispatch-plan and dispatch-execute stay bounded within worker maxTurns."
+    answers "Is read-only verification strictly separated from write-capable planning and coordination?"
+  scenario
+    kind success
+    given "The admitted profiles, mandates and capabilities of inventarch/ia-dispatch-kit."
+    request "Inspect requestedOperations, role, mandate moves, excluded-words and limit-steps across all three capabilities."
+    expected "dispatch-verify is strictly read-only with excluded write words, and every profile limit-steps fits its core role maxTurns."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-05 success: read-only dispatch-verify is strictly separated from write-capable planning and execution profiles"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-05
+
+@case dispatch-req-05-failure
+  meaning
+    says "Assigning an undeclared profile in a workspace binding for work.dispatch-verify refuses resolution with IA-CORE-COMPOSITION-MISSING or IA-CORE-BINDING."
+    answers "Does requesting an undeclared profile on a dispatch binding refuse resolution?"
+  scenario
+    kind failure
+    given "An adopting workspace binding work.dispatch-verify to a nonexistent profile name."
+    request "Run plugins/ia/scripts/resolve.mjs for delivery or work.dispatch-verify."
+    expected "Resolution exits non-zero and refuses the undeclared profile."
+    evaluator "plugins/ia/tests/kit-dispatch.test.mjs :: REQ-DISPATCH-05 failure: undeclared profile in workspace binding refuses resolution"
+  relationships
+    implements @contract ia-dispatch#REQ-DISPATCH-05
