@@ -2,8 +2,8 @@
 # it, by hand: there is no other trigger. It checks the package against its sources, refuses a version npm already has,
 # builds the package with the pinned CLI (every archive must be its kit's recorded release), and publishes it with npm
 # provenance through OIDC trusted publishing: no token is stored or passed. The job runs in the npm environment, which
-# GitHub deploys only from main and only after its required reviewer approves; npm trusts this workflow only in that
-# environment, so a copy of this file edited on another branch cannot publish. tests/test_gates.py holds its shape.
+# GitHub deploys only from main; npm trusts this workflow only in that environment, so a copy of this file edited on
+# another branch cannot publish. Nobody is asked again: a started run publishes. tests/test_gates.py holds its shape.
 name: Publish public kits
 
 on:
@@ -72,10 +72,12 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/npm-cli" --no-save --package-lock=false --ignore-scripts npm@12.2.0 && echo "$RUNNER_TEMP/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Refuse a version npm already has
         shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           version="$(node -p "require('./packages/public-kits/package.json').version")"
           if found="$(npm view "@inventarch/public-kits@${version}" version 2>&1)"; then
-            if [ -n "$found" ]; then echo "@inventarch/public-kits@${version} is already published; bump packages/public-kits/package.json" >&2; exit 1; fi
+            if [ -n "$found" ]; then echo "@inventarch/public-kits@${version} is already published; ${TAG:+$TAG needs no publish, and }a new package needs a higher version on main" >&2; exit 1; fi
           elif ! printf '%s' "$found" | grep -q E404; then
             printf '%s\n' "$found" >&2; exit 1
           fi
@@ -88,8 +90,9 @@ jobs:
         run: npm pack --dry-run --json
         working-directory: packages/public-kits
       - name: Publish with provenance (OIDC, no token)
-        # An older release must not become what a plain `npm install` picks, so it goes out under `previous`.
+        # An older release must not become what a plain `npm install` picks, so it goes out under `previous`. Otherwise the
+        # tag stays unset: only then does npm itself refuse to move `latest` back or to a prerelease.
         env:
-          NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || 'latest' }}
+          NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || '' }}
         run: npm publish --provenance --access public
         working-directory: packages/public-kits

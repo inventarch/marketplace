@@ -106,13 +106,15 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.text = (ROOT / '.github' / 'workflows' / 'publish-public-kits.yml').read_text(encoding='utf-8')
 
     def test_only_an_operator_starts_it_from_main(self):
-        self.assertIn('on:\n  workflow_dispatch:\n    inputs:\n      tag:\n', self.text)
+        on = self.text[self.text.index('\non:\n'):self.text.index('\npermissions:')]
+        self.assertRegex(on, r'^\non:\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: .+\n'
+                             r'        required: false\n        type: string\n$')
         for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run', 'release:'):
             self.assertNotIn(trigger, self.text)
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
 
     def test_runs_in_the_npm_environment(self):
-        # npm trusts the workflow only in this environment, which GitHub deploys from main after its reviewer approves.
+        # npm trusts the workflow only in this environment, which GitHub deploys only from main.
         self.assertIn('    runs-on: ubuntu-latest\n    environment:\n      name: npm\n', self.text)
         self.assertEqual(self.text.count('environment:'), 1)
 
@@ -136,9 +138,41 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
 
     def test_an_older_release_needs_its_tag_on_main_and_never_becomes_latest(self):
         self.assertIn("ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}", self.text)
-        self.assertIn('git merge-base --is-ancestor HEAD origin/main', self.text)
-        self.assertIn("NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || 'latest' }}", self.text)
-        self.assertNotIn('${{ inputs.tag }}"', self.text)  # the input reaches a shell only through the environment
+        # Unset without a tag: npm refuses to move `latest` back only while nobody names a tag.
+        self.assertIn("NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || '' }}", self.text)
+        self.assertNotIn('${{', self.guard().split('run: |\n')[1])  # the input reaches a shell only through the environment
+        self.assertIn('        env:\n          TAG: ${{ inputs.tag }}\n        run: |\n', self.guard())
+
+    def guard(self):
+        step = self.text.split('      - name: Accept only a plugin release that main contains\n')[1]
+        return re.split(r'(?m)^      - ', step)[0]
+
+    @unittest.skipUnless(BASH, 'the publish job runs on ubuntu-latest under bash')
+    def test_the_guard_accepts_only_a_release_tag_on_main(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / 'guard.sh'
+            script.write_text(textwrap.dedent(self.guard().split('run: |\n')[1]), encoding='utf-8')
+            root = Path(folder) / 'repo'
+            root.mkdir()
+
+            def git(*args):
+                return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
+                                      cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+            def accepts(tag):
+                done = subprocess.run(['bash', '--noprofile', '--norc', '-eo', 'pipefail', str(script)], cwd=root,
+                                      env={**os.environ, 'TAG': tag}, capture_output=True, text=True)
+                return done.returncode == 0
+
+            git('init', '--quiet')
+            git('commit', '--quiet', '--allow-empty', '-m', 'released')
+            git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+            self.assertTrue(accepts('ia-v1.10.2'))
+            self.assertTrue(accepts(''))
+            for name in ('main', 'v1.10.2', 'ia-v1.10', 'ia-v1.10.2-rc.1', 'ia-v1.10.2;true', 'x\nia-v1.10.2'):
+                self.assertFalse(accepts(name), name)
+            git('commit', '--quiet', '--allow-empty', '-m', 'not on main')
+            self.assertFalse(accepts('ia-v1.10.2'))
 
     def test_pins_its_tools(self):
         self.assertIn("node-version: '22.22.2'", self.text)
