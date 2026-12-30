@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## The session bootstrap
 
-`scripts/bootstrap.mjs` writes one thing: when you change the [Server option](account-and-services.md#choose-the-server) in Claude Code, it points your kit registry at that server. It never blocks, never fetches and reads no credentials. Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
+`scripts/bootstrap.mjs` writes one thing: when your kit registry does not match the [Server option](account-and-services.md#choose-the-server) in Claude Code, it points the registry at that server and records that it did. Run by hand, it writes nothing. It never blocks, never fetches and reads no credentials. Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>

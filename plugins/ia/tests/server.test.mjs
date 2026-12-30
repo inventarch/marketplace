@@ -3,7 +3,7 @@
 // the choice in the CLI's user registry file; Production writes nothing; an
 // address the person set, and a file that cannot be read, are left as they are.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -83,7 +83,7 @@ test('the registry follows Staging and Local, keeps the other entries, and goes 
   assert.equal(pick(SERVERS.staging), null, 'said once');
   assert.match(pick(SERVERS.local), /https:\/\/api\.localhost\/registry/);
   assert.equal(registries().inventarch, registryUrl(SERVERS.local));
-  assert.match(pick(), /default registry again/, 'an option set back to its default is not passed to the hook');
+  assert.match(pick(), /kits no longer come from https:\/\/api\.localhost\/registry/, 'an option set back to its default is not passed to the hook');
   assert.deepEqual(registries(), others);
   assert.equal(existsSync(record), false);
   assert.deepEqual(readdirSync(env.IA_CONFIG_HOME), ['registries.json'], 'no temporary file stays');
@@ -107,6 +107,55 @@ test('an address the person set is never replaced or removed', t => {
   save({ inventarch: own });
   assert.equal(pick(), null);
   assert.equal(registries().inventarch, own);
+});
+
+test('a start that was cut short is finished by the next one, and never taken for the entry of the person', t => {
+  const { env, pick, save, registries, record, file } = place(t);
+  const [staging, local] = [SERVERS.staging, SERVERS.local].map(registryUrl);
+  const cutShort = (addresses, entry) => {
+    writeFileSync(record, JSON.stringify({ format: 1, file, registries: addresses }));
+    save(entry ? { inventarch: entry } : {});
+  };
+  // Before and after the registry file was written, from nothing and from another server.
+  for (const [addresses, entry] of [[[staging], null], [[local, staging], local], [[local, staging], staging]]) {
+    cutShort(addresses, entry);
+    assert.match(pick(SERVERS.staging), /kits now come from/);
+    assert.equal(registries().inventarch, staging);
+    assert.deepEqual(json(record).registries, [staging]);
+    assert.equal(pick(SERVERS.staging), null);
+    cutShort(addresses, entry);
+    pick();
+    assert.deepEqual(registries(), {});
+    assert.equal(existsSync(record), false);
+  }
+  // Without a record nothing is written, and what the person hears is true.
+  const blocked = join(env.IA_CONFIG_HOME, 'a-file');
+  writeFileSync(blocked, '');
+  assert.match(syncRegistry({ env: { ...env, IA_HOME: join(blocked, 'home'), CLAUDE_PLUGIN_OPTION_SERVER: SERVERS.staging } }), /was not matched/);
+  assert.deepEqual(registries(), {});
+});
+
+test('an old record does not claim what the person sets later', t => {
+  const { pick, save, registries, record } = place(t);
+  const staging = registryUrl(SERVERS.staging);
+  for (const [between, option] of [[{}, undefined], [{ inventarch: 'https://mine.example.com' }, undefined], [{ inventarch: 'https://mine.example.com' }, SERVERS.staging]]) {
+    save({});
+    pick(SERVERS.staging);
+    save(between);
+    pick(option);
+    assert.equal(existsSync(record), false);
+    save({ inventarch: staging });
+    assert.equal(pick(), null);
+    assert.equal(registries().inventarch, staging);
+  }
+});
+
+test('the registry file keeps its permissions', { skip: process.platform === 'win32' && 'Windows has no POSIX modes' }, t => {
+  const { pick, save, file } = place(t);
+  save({});
+  chmodSync(file, 0o600);
+  pick(SERVERS.staging);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
 });
 
 test('a file that is not a registry file is left as it is and named', t => {
@@ -143,6 +192,10 @@ test('the session start applies the choice and says so once, outside a workspace
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.json.systemMessage, /^InventArch: kits now come from https:\/\/api\.staging/);
   assert.equal(start('resume').stdout, '');
+  // By hand, as CODEX.md says: no option is given, and that is not the choice of Production.
+  const { CLAUDE_PLUGIN_OPTION_SERVER: _, ...byHand } = all;
+  assert.equal(run('bootstrap.mjs', [], byHand, { input: JSON.stringify({ cwd: dir, source: 'startup' }) }).stdout, '');
+  assert.equal(json(file).registries.inventarch, registryUrl(SERVERS.staging));
 });
 
 test('the connector status reports the chosen server in Claude Code and Production elsewhere', async t => {

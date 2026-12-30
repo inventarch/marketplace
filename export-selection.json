@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "d588bddb5f804b17a51e510d19ba2e29b60a5d697051aca44c7bb073b427e31e"
+      "sha256": "4416c0cfac9b1b36dac4b2b36e2d9d8e359cb7c47f4f211384db45402977c7bb"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1285,7 +1285,7 @@
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
-      "sha256": "3c750c392bbe3165a7be482a638e403551f21bd869e1c96c64abee945ea0b194"
+      "sha256": "5e2852b061aa1380838d0412cd92d9dcb19ccea6b837df350a8dbdededa674f5"
     },
     {
       "path": "plugins/ia/scripts/ceiling.mjs",
@@ -1333,7 +1333,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/account.mjs",
-      "sha256": "2491bdcc5170013cd372b3eb2ef4773157b5cdcd07a6315496a5a94b47fa9cfe"
+      "sha256": "46986921cb51321f9195a03394cd0bfa3500a51b753e3cb60e9d338266c413de"
     },
     {
       "path": "plugins/ia/scripts/lib/binding.mjs",
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/server.mjs",
-      "sha256": "8fdab8c052ad9b747638da3a7176be42b131b1b2da84783d5d3a0c4b8c56c609"
+      "sha256": "3ee8fec4c303771a27466cf2327786221ba52f0a2d6effe5f6e3baef67a62c79"
     },
     {
       "path": "plugins/ia/scripts/lib/trust.mjs",
@@ -1517,7 +1517,7 @@
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
-      "sha256": "f1d3cbd358b23e71747fa352860171bfd2541aa7148047c51167329fcfbfe806"
+      "sha256": "1dde12c70ebdfb951a3a8f4770f1a1788a984c2c7fae0a3f7034b23f03fbe518"
     },
     {
       "path": "plugins/ia/skills/delegate/SKILL.md",
@@ -1533,7 +1533,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "01ffac8a03f4aa57c1e4de18f2a65d34a9b9e7b9251e9dc376d517b6c82ac6f8"
+      "sha256": "18af6a52a98c6dacbe82d17f2cbae243c1cf7ef80aac233d126749fcf91b90d6"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

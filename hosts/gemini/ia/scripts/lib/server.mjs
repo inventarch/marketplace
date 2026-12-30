@@ -17,7 +17,7 @@
 // person set is never replaced. IA_REGISTRY, --registry and a workspace's own
 // .ia/registries.json still win, by the CLI's own order.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { iaHome } from './home.mjs';
@@ -76,27 +76,31 @@ function read(file) {
   }
 }
 
-// Replaces the file in one step, through a link when the path is one, as the CLI reads it.
+// Replaces the file in one step, with the permissions it had, through a link when the path is one, as the CLI reads it.
 function replace(file, value) {
-  let target = file;
-  try { target = realpathSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  let target = file, mode = null;
+  try { target = realpathSync(file); mode = statSync(target).mode & 0o777; } catch (error) { if (error.code !== 'ENOENT') throw error; }
   mkdirSync(dirname(target), { recursive: true });
   const temporary = `${target}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' });
+    if (mode !== null) chmodSync(temporary, mode);
     renameSync(temporary, target);
   } finally { rmSync(temporary, { force: true }); }
 }
 
+// The addresses this file wrote to `file`, or was about to; null when nothing says so.
 function recorded(path, file) {
   try {
     const value = JSON.parse(read(path) ?? 'null');
-    return value?.format === 1 && value.file === file && typeof value.registry === 'string' ? value.registry : null;
+    return value?.format === 1 && value.file === file && Array.isArray(value.registries) ? value.registries : null;
   } catch { return null; }
 }
 
 // Makes the kit registry follow the chosen server. Returns one line to show the
 // person when something changed or could not, else null. Never throws.
+// The record is written first, with the old and the new address, so that a start that
+// was cut short is never taken for the person's own entry; the next one finishes it.
 export function syncRegistry({ env = process.env, home = homedir(), platform = process.platform } = {}) {
   let file = 'registries.json';
   try {
@@ -111,18 +115,32 @@ export function syncRegistry({ env = process.env, home = homedir(), platform = p
     const config = text === null ? { format: FORMAT, registries: {} } : JSON.parse(text);
     if (!plain(config) || config.format !== FORMAT || !plain(config.registries)) throw new Error(`it is not an ${FORMAT} file`);
     const current = Object.hasOwn(config.registries, PROVIDER) ? config.registries[PROVIDER] : null;
-    if (current === wanted) return null;
-    if (current !== null && current !== ours) {
-      return wanted ? `InventArch: the Server option is ${origin}, but kits still come from ${current}, which you set in ${file}. Remove its "${PROVIDER}" entry to use the chosen server.` : null;
+    const note = registries => replace(record, { format: 1, file, registries });
+    const matched = `InventArch: kits now come from ${wanted}, to match the Server option.`;
+    if (current !== null && !ours?.includes(current)) {
+      // The person's own entry. An old record must not claim it, now or later.
+      if (ours) rmSync(record, { force: true });
+      return wanted && current !== wanted ? `InventArch: the Server option is ${origin}, but kits still come from ${current}, which you set in ${file}. Remove its "${PROVIDER}" entry to use the chosen server.` : null;
+    }
+    if (current === wanted) {
+      if (!wanted) {
+        if (ours) rmSync(record, { force: true });
+        return null;
+      }
+      if (ours.length === 1) return null;
+      note([wanted]);
+      return matched;
     }
     const { [PROVIDER]: _, ...others } = config.registries;
-    replace(file, { ...config, registries: wanted ? { ...others, [PROVIDER]: wanted } : others });
     if (!wanted) {
+      replace(file, { ...config, registries: others });
       rmSync(record, { force: true });
-      return 'InventArch: kits come from the default registry again.';
+      return `InventArch: kits no longer come from ${current}, to match the Server option.`;
     }
-    replace(record, { format: 1, file, registry: wanted });
-    return `InventArch: kits now come from ${wanted}, to match the Server option.`;
+    note(current === null ? [wanted] : [current, wanted]);
+    replace(file, { ...config, registries: { ...others, [PROVIDER]: wanted } });
+    if (current !== null) note([wanted]);
+    return matched;
   } catch (error) {
     return `InventArch: the kit registry was not matched to the Server option (${file}: ${error.message}).`;
   }

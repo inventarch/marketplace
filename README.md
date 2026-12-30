@@ -71,7 +71,7 @@ Using Google Antigravity, Gemini CLI or GitHub Copilot, or setting this up for a
 
 - 👀 **Nothing changes without a preview.** The kit and setup commands show you what they will do first, and act only when you add `--apply` or confirm.
 - 🛡️ **Only trusted kits run code.** A kit from an unknown publisher, or one whose files were changed after release, is treated as plain data.
-- 🙈 **No secrets touched.** The session start-up hook only reads. It never reads credentials and never downloads anything.
+- 🙈 **No secrets touched.** The session start-up hook never reads credentials and never downloads anything. It writes only which server your kits come from, when you pick another one.
 
 ## 📖 The guide
 

@@ -28,7 +28,7 @@ When upgrading from `api.inventarch.dev`, remove any manually configured copy of
 
 The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp` unless you [choose another server](#choose-the-server). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
-- Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
+- Sign in through `/mcp` in Claude Code, or `claude mcp login plugin:ia:inventarch`.
 - If the sign-in page says "This program cannot be connected", your computer still holds the client ID of an earlier plugin version. Run `claude mcp logout plugin:ia:inventarch` and sign in again.
 - Gemini CLI and Google Antigravity cannot sign in yet: the service admits Claude Code and Codex, and neither of these two is on its list.
 - In Codex run `codex mcp login inventarch`. To disable the bundled server, add or update the following table in `~/.codex/config.toml`. Include the URL even when disabled. Restart Codex and confirm that `codex mcp list` shows `inventarch` as disabled. Remove this override to use the bundled settings again.
@@ -53,12 +53,14 @@ In Claude Code, run `/plugin configure ia@inventarch` (or open `/config`) and se
 
 Restart Claude Code, then sign in again: a sign-in belongs to one server.
 
-Your choice also sets where the IA CLI gets InventArch kits. At the next session start the plugin writes the Staging or Local address to your user `registries.json`, tells you, and leaves your other entries alone. Going back to Production removes it. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
+Your choice also sets where the IA CLI gets InventArch kits, except for Production: its kits still come from `api.inventarch.dev`, the address built into the CLI, while your account is on `api.inventarch.com`. At the next session start the plugin writes the Staging or Local address to your user `registries.json`, tells you, and leaves your other entries alone. Going back to Production removes it. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
 
 - The option needs Claude Code 2.1.271 or later. An older version cannot load the plugin.
 - For Local, your computer must resolve `api.localhost` and trust its certificate.
-- Codex, Google Antigravity and Gemini CLI always use Production.
+- In Codex, Google Antigravity and Gemini CLI the account connector always uses Production. The registry file belongs to you, not to one host, so `ia` reads your Staging or Local address in all of them.
+- Before you uninstall the plugin, go back to Production and start a session once. Otherwise the Staging or Local address stays in your `registries.json`.
 - Connecting a project to your organization uses the same server. `--environment` on the setup command chooses another for one run.
+- A project that was connected through the previous service (`api.inventarch.dev`) must be connected again: ask your agent to connect it to your organization. The previous connection and its `org-` ID do not carry over, so until then the setup reports no connection.
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `plugins/ia/.claude-plugin/plugin.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`, `plugins/ia/scripts/lib/server.mjs`.</sub>
 

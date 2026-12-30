@@ -40,10 +40,11 @@ def _handler(script, argument, timeout, **flags):
 # A qualified set is event -> [(matcher, [(script under scripts/, argument, timeout, flags)])]; the hook file must equal
 # exactly this, so a widened matcher, a rewired or dropped handler, an added event, a changed timeout or flag fails.
 QUALIFIED_HOOKS = {
-    # public-core-hooks: one read-only SessionStart bootstrap at startup, resume and compact that prints the workspace's
+    # public-core-hooks: one SessionStart bootstrap at startup, resume and compact that prints the workspace's
     # identity and the resolve instruction, offers an InventArch account once per session at startup (never blocking,
     # suppressible), says once when a repository is governed but no installed kit declares governance handlers, and
-    # after a compaction re-injects the current task pin; it reads no credentials and never fetches.
+    # after a compaction re-injects the current task pin; it reads no credentials, never fetches, and writes only the kit
+    # registry that matches the person's Server option (public-server-choice).
     # public-kit-handlers: scripts/handlers.mjs runs the handlers installed kits declare (handlers.json, and onwrite.json
     # as tool post handlers) for every SessionStart source, UserPromptSubmit, PreToolUse on edits and shell commands,
     # PostToolUse on edits, shell commands and AskUserQuestion, and Stop; a fast silent no-op when no kit declares one,

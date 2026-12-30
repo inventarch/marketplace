@@ -328,7 +328,7 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_core_hooks_must_equal_the_qualified_set(self):
-        # public-core-hooks: the read-only SessionStart bootstrap on startup, resume and compact, 15 seconds, no argument.
+        # public-core-hooks: the SessionStart bootstrap on startup, resume and compact, 15 seconds, no argument.
         # public-kit-handlers: scripts/handlers.mjs with one event argument for every SessionStart source, UserPromptSubmit,
         # PreToolUse on edits and shell commands, PostToolUse on edits, shell commands and AskUserQuestion (post only, so a
         # kit can witness answers but never block or rewrite a question), and Stop. The expectation is written out here,

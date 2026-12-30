@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The SessionStart bootstrap (startup|resume|compact, decision public-core-hooks):
 // never blocks, never fetches, and writes nothing but the kit registry that matches
-// the person's Server option, and only when that option changed (lib/server.mjs
-// syncRegistry, decision public-server-choice; Claude Code only). At startup it may first show the
+// the person's Server option, and only when it does not match yet (lib/server.mjs
+// syncRegistry, decision public-server-choice; a session start in Claude Code only, never a run by hand). At startup it may first show the
 // person two one-line notices (lib/account.mjs): the InventArch account offer
 // (once per session, suppressible) and, in a governed repository where no
 // installed kit declares governance handlers, that it is governed. After a
@@ -270,8 +270,10 @@ export function payload(hook, env = process.env, server = null) {
 
 function main() {
   const hook = input();
-  // A compaction is not a start: the registry was matched when the session began.
-  const answer = payload(hook, process.env, hook.source === 'compact' ? null : syncRegistry());
+  // Only the host's own session start knows the option. A run by hand (CODEX.md, ia:init) does not get it, and would read
+  // that as Production. A compaction is not a start: the registry was matched when the session began.
+  const starts = hook.hook_event_name === 'SessionStart' && hook.source !== 'compact';
+  const answer = payload(hook, process.env, starts ? syncRegistry() : null);
   if (answer) process.stdout.write(JSON.stringify(answer) + '\n');
 }
 

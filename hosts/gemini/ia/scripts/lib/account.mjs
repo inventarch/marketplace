@@ -63,7 +63,7 @@ export function accountFound({ env = process.env, home = homedir(), cwd = proces
 // The one-line offer, or null when it does not apply.
 export function accountOffer({ env = process.env, source, home = homedir(), cwd = process.cwd(), repo = null } = {}) {
   if (source !== 'startup' || offerDisabled(env) || accountFound({ env, home, cwd, repo })) return null;
-  return 'InventArch: no account is connected. To use the subscription kits, sign in to InventArch: run /mcp and choose inventarch (or claude mcp login inventarch); if you already have, ignore this. To stop this offer, set "accountOffer": false in ~/.ia/config.json or IA_NO_ACCOUNT_OFFER=1.';
+  return 'InventArch: no account is connected. To use the subscription kits, sign in to InventArch: run /mcp and choose inventarch (or claude mcp login plugin:ia:inventarch); if you already have, ignore this. To stop this offer, set "accountOffer": false in ~/.ia/config.json or IA_NO_ACCOUNT_OFFER=1.';
 }
 
 // Does an installed kit declare governance handlers?
