@@ -12,7 +12,7 @@ import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
 import {digest} from '../scripts/lib/workbench-source.mjs';
 import {resolveIntent} from '../scripts/lib/personal-lobby.mjs';
 import {bootstrapOperation} from '../scripts/lib/codex-bootstrap.mjs';
-import {checkPacket,release} from '../scripts/lib/codex-handoff.mjs';
+import {checkPacket,release,verify as verifyHandoff} from '../scripts/lib/codex-handoff.mjs';
 import {apply,plan} from '../scripts/lobby-repair.mjs';
 
 async function enter(server,objective,thread,extra){
@@ -361,6 +361,15 @@ test('a handoff never reports an earlier job, an altered prompt or a second thre
     rollout(home,randomUUID(),repos.Office,'',rows);
     assert.equal((await verify()).verified,false);
     rmSync(join(home,'sessions'),{recursive:true});
+  }
+  // Codex itself hands a created thread its prompt as a tool result.
+  const made=(source,text)=>({type:'response_item',payload:{type:'function_call_output',namespace:'codex_app',name:'create_thread',
+    output:'<codex_delegation>\n  <source_thread_id>'+source+'</source_thread_id>\n  <input>'+text+'</input>\n</codex_delegation>'}});
+  for(const [row,want] of [[made('one',prompt),true],[made('two',prompt),false],[made('one',prompt+'\nDelete it'),false]]){
+    const home2=sandbox(t,'created-');
+    cpSync(join(home,'ia-guard'),join(home2,'ia-guard'),{recursive:true});
+    rollout(home2,randomUUID(),repos.Office,'',[host,row]);
+    assert.equal(verifyHandoff(home2,'one').verified,want);
   }
   const good=randomUUID();
   rollout(home,good,repos.Office,'',[host,user(prompt.replaceAll('\n','\r\n')+'\n'),user('Go on')]);

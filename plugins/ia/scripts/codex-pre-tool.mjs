@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { automaticSelection, projectTrust, trustUnknown } from './workbench-server.mjs';
 import { bootstrapOperation } from './lib/codex-bootstrap.mjs';
+import { bypass } from './lib/codex-bypass.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
@@ -23,11 +24,22 @@ const words={
 // server, a stale server and no session, and it needs no exempt command.
 export function deny(reason,facts={}){
   const code=codeOf(reason)??'IA-LOBBY-INSTALLATION';
-  const detail={code,...facts,guard:{version:LOADED.version,build:LOADED.build.slice(0,12)},next:CODES[code]};
+  const detail={code,...facts,guard:{version:LOADED.version,build:LOADED.build.slice(0,12)},next:CODES[code],
+    person:'Only the person can lift this, by typing "Skip IA" in this conversation.'};
   return output({permissionDecision:'deny',permissionDecisionReason:reason+'\n'+JSON.stringify(detail)});
 }
 
 export async function guard(event,home){
+  let result;
+  try{result=await evaluate(event,home)}
+  catch{result=deny(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.'))}
+  // IA's own tools keep their argument and session rules.
+  if(result?.hookSpecificOutput?.permissionDecision!=='deny'||String(event.tool_name).startsWith('mcp__ia__'))return result;
+  let lifted;
+  try{lifted=bypass(home,event.session_id)}catch{ /* an unreadable transcript lifts nothing */ }
+  return lifted?output({additionalContext:'The person lifted the IA guard in this conversation, until '+lifted.until+'. Stay within the limits they stated and within the request itself. This is no IA authorization: do not report the work as done under IA.'}):result;
+}
+async function evaluate(event,home){
   if(event.hook_event_name!=='PreToolUse'||!isAbsolute(event.cwd))return deny(say('IA-LOBBY-INSTALLATION','IA could not determine the tool context.'));
   if(process.env.IA_WORKBENCH_DISABLED==='1')return;
   const cwd=realpathSync.native(event.cwd);
