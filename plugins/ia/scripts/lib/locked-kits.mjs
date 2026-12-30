@@ -1,4 +1,4 @@
-import {cpSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {cpSync,existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {homeKits,listKits} from './kit.mjs';
@@ -21,7 +21,7 @@ export function lockedKits(root,carried,installed=homeKits){
       const version=lock.find(p=>p.id===kit.id)?.version;
       if(!version||version===kit.version)continue;
       const match=kits.find(k=>k.id===kit.id&&k.version===version);
-      if(match)wanted.push(match);
+      if(match&&!existsSync(join(carried,match.folder)))wanted.push(match);
     }
   }catch{return}
   if(!wanted.length)return;
@@ -30,6 +30,8 @@ export function lockedKits(root,carried,installed=homeKits){
   try{
     cpSync(carried,dir,{recursive:true});
     for(const kit of wanted)cpSync(kit.dir,join(dir,kit.folder),{recursive:true});
-  }catch(error){remove();throw error}
+  }catch{remove();return}
+  // A stopped server can exit before the door does.
+  process.once('exit',remove);
   return {dir,remove};
 }

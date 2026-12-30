@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "6f71c802c8b241ef3ba2b4fc59573f6dc3fa3d10f2779977106fc22edbab9892"
+      "sha256": "b723bed65e61ee3b0f067c3a00e971517f2af618a722ef5242434eb344c912fe"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1477,7 +1477,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "1676c8a79185994081e5615ff1add7a51ecc9741971f4bde847fe7a9cfca21f2"
+      "sha256": "2944951269f7d3115561f060be0ee988a179081a6d866e288a8038c455c01ee5"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1553,7 +1553,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/locked-kits.mjs",
-      "sha256": "5f743aa2c774f73faf9e32fb0f4d8198e1f75f4142a9141a9217e79b45ff1469"
+      "sha256": "d1118001991f400d20ea61b30281bf87c78644dfa2569732d48f1fb10f9b30d2"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",

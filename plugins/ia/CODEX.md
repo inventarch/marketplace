@@ -43,7 +43,7 @@ With a desk, reads, covered patches and two kinds of shell command are possible.
 - A read inside the repository, such as `git status`, `git diff`, `git log`, `rg`, `Get-Content`, `Get-ChildItem`, `cat` or `ls`, with common options. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
-Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes an `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS` file; those need their exact path.
+Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
 
 Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
 

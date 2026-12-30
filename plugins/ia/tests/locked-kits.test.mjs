@@ -27,4 +27,11 @@ test('the door is lent the locked kit only when the newest one is another versio
   assert.equal(readFileSync(join(lent.dir,'work','version'),'utf8'),'0.9.2');
   lent.remove();
   assert.equal(existsSync(lent.dir),false);
+  // A copy that fails lends nothing. The door still starts.
+  kits[1].dir=join(root,'gone');
+  assert.equal(lend(),undefined);
+  // A carried folder is never replaced.
+  kits[1].dir=kits[0].dir;
+  mkdirSync(join(carried,'work'));
+  assert.equal(lend(),undefined);
 });

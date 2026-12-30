@@ -91,7 +91,7 @@ test('a desk cannot patch the declaration that gives it its commands',t=>{
   const policy={status:'scoped',desk:'d',owner:'e',moves:['Synthesis'],effects:['local-write'],covers:[['.ia/src/']],commands:[]};
   const wide={...policy,covers:[['apps/']]};
   // Each of these would start another repository or workspace with its own rules.
-  for(const file of ['apps/.git','apps/z/.git/config','apps/z/.GIT/config','apps/.ia/src/workspace.ia','apps/.codex/config.toml','apps/GIT~1/config','apps/AGENTS.md','apps/x/claude.md','apps/CODEOWNERS'])
+  for(const file of ['apps/.git','apps/z/.git/config','apps/z/.GIT/config','apps/.ia/src/workspace.ia','apps/.codex/config.toml','apps/GIT~1/config','apps/AGENTS.md','apps/x/claude.md','apps/AGENTS.override.md','apps/CLAUDE.local.md','apps/.claude/settings.json','apps/.agents/skills/x/SKILL.md','apps/CODEOWNERS'])
     assert.match(refusal({tool_name:'apply_patch',cwd:root,tool_input:{command:'*** Begin Patch\n*** Add File: '+file+'\n+x\n*** End Patch'}},{root},{policy:wide}),/COVERAGE/,file);
   for(const file of ['.ia/src/desks.json','.ia/src/systems/new/desks.json','.ia/src/systems/new/Desks.json'])
     assert.match(refusal({tool_name:'apply_patch',cwd:root,tool_input:{command:'*** Begin Patch\n*** Add File: '+file+'\n+{}\n*** End Patch'}},{root},{policy}),/COVERAGE.*owner/);

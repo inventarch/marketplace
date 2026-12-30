@@ -116,8 +116,8 @@ function covered(root,cwd,path,groups){
   const abs=resolve(cwd,path);
   const name=relative(root,abs).split(sep).join('/');
   // Instructions and review owners need an exact entry, not just their folder.
-  const last=name.split('/').at(-1);
-  if(groups!==whole&&/^(?:AGENTS\.md|CLAUDE\.md|CODEOWNERS)$/i.test(last)&&!groups.every(group=>group.includes(name)))return false;
+  const parts=name.split('/'),steers=/^(?:(?:AGENTS|CLAUDE)(?:\..*)?\.md|CODEOWNERS)$/i.test(parts.at(-1))||parts.some(part=>/^\.(?:claude|agents)$/i.test(part));
+  if(groups!==whole&&steers&&!groups.every(group=>group.includes(name)))return false;
   // These start another repository or workspace, or hide one behind a short name.
   if(groups!==whole&&name.split('/').some((part,i)=>/^\.(?:git|codex)$|~\d/i.test(part)||i&&part.toLowerCase()==='.ia'))return false;
   if(escape(relative(root,abs))||groups!==whole&&(!groups.length||!groups.every(group=>group.some(prefix=>
