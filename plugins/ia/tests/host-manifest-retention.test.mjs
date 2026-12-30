@@ -243,3 +243,34 @@ test('UTF-8 BOM manifest is parsed cleanly while retaining exact original BOM by
   const savedBytes = readFileSync(join(reloaded.pluginDir, 'plugin.json'));
   assert.ok(savedBytes.equals(payload), 'retained payload on disk must preserve exact BOM bytes');
 });
+
+test('post-read manifest removal or ENOTDIR throws IA-CORE-CLOSURE-INTEGRITY instead of raw ENOENT', t => {
+  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-host-postread-')));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+
+  const carrier = makeCarrier(scratch, 'vanishing-carrier', 'plugin.json');
+  const target = join(carrier, 'plugin.json');
+
+  for (const code of ['ENOENT', 'ENOTDIR']) {
+    for (const [label, reader] of [
+      ['readCarrierManifest', readCarrierManifest],
+      ['readPluginManifest', readPluginManifest],
+    ]) {
+      let seen = 0;
+      const racingLstat = (p, opts) => {
+        if (p === target) {
+          seen += 1;
+          // Call 1: hasCarrierManifest; Call 2: readRegular pre-open; Call 3: readRegular post-read.
+          if (seen === 3) throw Object.assign(new Error(`simulated ${code}`), { code });
+        }
+        return lstatSync(p, opts);
+      };
+      assertIntegrityError(
+        () => reader(carrier, { lstatFn: racingLstat }),
+        /core support input changed while it was read: plugin\.json/,
+        `${label} post-read ${code}`,
+      );
+      assert.equal(seen, 3, `${label} must reach post-read lstat check`);
+    }
+  }
+});
