@@ -24,7 +24,7 @@ A Git install copies a plugin's whole folder, `tests/` included. `tools/validate
 ## Kit rules
 
 - Edit `kits/<kit>`, never the bundled copy; see [kits/README.md](kits/README.md).
-- A release is two commits: a sources commit, then a stamp commit that sets `.ia/release.json` `source.commit` to it, packs with the pinned CLI and records the release (`node tools/kit.mjs pack <kit>`, then `node tools/kit.mjs bundle --write`, `node tools/kit.mjs index --write` and `node tools/kit.mjs package --write`, raising the package version in `packages/public-kits/package.json`). Merge a pull request that records a release with a merge commit; a squash or a rebase rewrites the pinned commit, and `tools/consistency.py` refuses a `source.commit` that is not an ancestor of HEAD.
+- A release is two commits: a sources commit, then a stamp commit that sets `.ia/release.json` `source.commit` to it, packs with the pinned CLI and records the release (`node tools/kit.mjs pack <kit>`, then `node tools/kit.mjs bundle --write`, `node tools/kit.mjs index --write`, `node tools/office-catalog.mjs --write`, `node tools/kit.mjs package --write` and `node tools/build-host-plugins.mjs --write`, raising the package version in `packages/public-kits/package.json`). Merge a pull request that records a release with a merge commit; a squash or a rebase rewrites the pinned commit, and `tools/consistency.py` refuses a `source.commit` that is not an ancestor of HEAD.
 - `releases.json` is a format 2 index and `releases/<version>.json` is immutable once published (decision `public-releases-format-2`).
 
 ## Gates
@@ -36,6 +36,7 @@ python tools/validate.py
 python tools/selection.py            # review the diff, then: python tools/selection.py --write
 node tools/bundle-kits.mjs --check
 node tools/kit.mjs index --check
+node tools/office-catalog.mjs --check
 node tools/kit.mjs package --check   # packages/public-kits/package.json is the bundled kits' claim (docs/public-kits-package.md)
 python tools/consistency.py          # --base <ref> adds version bumps or release notes and the published-release guard
 node tools/release.mjs check         # every pending release note and changeset is well formed

@@ -38,6 +38,16 @@ async function fixture(cwd = 'workspace') {
   return { directory, kit, executionContracts, storeRoot: join(directory, 'store') };
 }
 
+test('closure records the identity from a root-only host manifest', async t => {
+  const f = await fixture();
+  t.after(() => rmSync(f.directory, { recursive: true, force: true }));
+  const pluginRoot = join(f.directory, 'carrier');
+  mkdirSync(pluginRoot);
+  writeFileSync(join(pluginRoot, 'plugin.json'), JSON.stringify({ name: 'root-host', version: '7.8.9' }));
+  const closure = await createMethodClosure({ ...f, cli, pluginRoot });
+  assert.deepEqual(closure.manifest.plugin, { id: 'root-host', version: '7.8.9' });
+});
+
 test('complete native closure reproduces, reloads and refuses byte mutation', async () => {
   const f = await fixture();
   try {

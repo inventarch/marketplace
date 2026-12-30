@@ -10,7 +10,7 @@
 // from the code under test.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -155,6 +155,24 @@ test('the shell form reads the uncommitted .ia records, states its scope, and ta
   assert.match(second.text, /t-d/);
   assert.equal(await w.shell(), null, 'everything was checked and reported');
   assert.ok(first.text.length <= MAX_TEXT && second.text.length <= MAX_TEXT);
+});
+
+test('invalid manifest still advances shell batches and a repaired version invalidates the cache', async t => {
+  const specs = ['a', 'b', 'c', 'd', 'e'].map(n => ({ name: `t-${n}` }));
+  const w = world(t, specs);
+  w.write('work.ia', specs.map(s => taskText(s.name)).join('\n'));
+  const carrier = mkdtempSync(join(tmpdir(), 'ia-advise-carrier-'));
+  t.after(() => rmSync(carrier, { recursive: true, force: true }));
+  for (const dir of ['scripts', 'config']) cpSync(join(PLUGIN, dir), join(carrier, dir), { recursive: true });
+  const script = pathToFileURL(join(carrier, 'scripts', 'method-advise.mjs')).href;
+  const manifest = join(carrier, 'plugin.json');
+  writeFileSync(manifest, '{');
+  const shell = async suffix => (await import(script + suffix)).advise({ cwd: w.root, mode: 'shell' }, { env: w.env, deadlineMs: 15000 });
+  assert.match((await shell('?first')).text, /evaluated 3, not evaluated 2/);
+  assert.match((await shell('?second')).text, /evaluated 5 \(3 from the cache\)/);
+  assert.equal(await shell('?third'), null);
+  writeFileSync(manifest, JSON.stringify({ name: 'ia', version: '1.2.3' }));
+  assert.match((await shell('?repaired')).text, /evaluated 3, not evaluated 2/);
 });
 
 test('in a tracked file only the records that differ from HEAD are in scope: one edited task of five is one task, in a Bash call and in a Write', async t => {

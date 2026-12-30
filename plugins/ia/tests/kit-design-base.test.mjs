@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { adopt, findKit, sourcesDigest } from '../scripts/lib/kit.mjs';
+import { adopt, findKit, kitBindings, kitDelivery, sourcesDigest } from '../scripts/lib/kit.mjs';
 import { kitRecordNames } from '../scripts/lib/records.mjs';
 import { expandFolder } from '../scripts/lib/releases.mjs';
 import { FORMAT, STAGE_ORDER, checkDesignPatterns, inspectTokenClassList, isSafeRecipeOutput } from '../config/kits/ia-design-base/scripts/check-design-patterns.mjs';
@@ -111,8 +111,10 @@ function assetProblems(root = KIT) {
   for (const rel of shipped) {
     if (!descriptor.assets.some(a => a.path === rel)) problems.push(`${rel}: shipped but not listed in release.json`);
   }
-  if (existsSync(join(root, 'checks.json')) && !descriptor.assets.some(a => a.path === 'checks.json')) {
-    problems.push('checks.json: missing from release.json assets');
+  for (const sidecar of ['bindings.json', 'checks.json', 'delivery.json']) {
+    if (existsSync(join(root, sidecar)) && !descriptor.assets.some(a => a.path === sidecar)) {
+      problems.push(`${sidecar}: missing from release.json assets`);
+    }
   }
   return problems;
 }
@@ -1331,4 +1333,94 @@ test('REQ-DESIGN-BASE-07 failure: a current-revision seal counts for nothing whe
 
   const none = checkDesignPatterns({ revision: null, validRevisions: [], records });
   assert.equal(unsealed(none), true, JSON.stringify(none.findings));
+});
+
+test('REQ-DESIGN-BASE-06 success: delivery.design-base and delivery.design-template resolve all sixteen cells offline', { skip: SKIP_CLI }, t => {
+  const bindings = kitBindings(findKit('ia-design-base'));
+  assert.deepEqual(bindings.undeclared, []);
+  assert.deepEqual(bindings.recommend, {
+    'delivery.design-base': { kit: KIT_ID, capability: 'design-base' },
+    'delivery.design-template': { kit: KIT_ID, capability: 'design-template' },
+  });
+  const delivery = kitDelivery(findKit('ia-design-base'));
+  assert.deepEqual(delivery, { whole: ['design-base', 'design-template'], undeclared: [] });
+
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-design-req06-ok-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const ws = join(base, 'ws');
+  const home = join(base, 'home');
+  const temp = join(base, 'temp');
+  mkdirSync(home, { recursive: true });
+  mkdirSync(temp, { recursive: true });
+  const env = { ...process.env, IA_HOME: home, IA_CLI_PATH: CLI, IA_NO_HANDOFF: '1', TMPDIR: temp, TEMP: temp, TMP: temp };
+  for (const k of ['IA_CORE_KITS_DIR', 'IA_CORE_RUN_ROOT', 'IA_METHOD_CLI']) delete env[k];
+
+  const init = spawnSync(process.execPath, [CLI, 'init', ws, '--host', 'none', '--apply', '--yes', '--json'], { env, encoding: 'utf8', windowsHide: true });
+  assert.equal(init.status, 0, init.stdout + init.stderr);
+  adopt(ws, findKit('ia-design-base'), { cli: { argv: [process.execPath, CLI], version: '3.13.0' }, env });
+  const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
+  writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system design-base-system]'));
+  writeFileSync(
+    join(ws, '.ia', 'src', 'views.ia'),
+    `#! ia 1.0
+
+@template status-summary-view
+  meaning
+    says "Compact conversation-inline status summary conforming to ia.ui.template/1."
+    answers "How is a concise workspace status summary rendered inline?"
+  template
+    filename "views/status-summary.json"
+    profile structured-v1
+    resource "views/status-summary.json"
+`,
+  );
+  mkdirSync(join(ws, 'views'), { recursive: true });
+  const example = join(KIT, 'assets', 'ui-template.example.json');
+  cpSync(example, join(ws, 'views', 'status-summary.json'));
+  const view = JSON.parse(readFileSync(example, 'utf8'));
+  const schema = JSON.parse(readFileSync(join(KIT, 'assets', 'ui-template.schema.json'), 'utf8'));
+  assert.equal(view.schema, schema.properties.schema.const);
+  assert.equal(schema.properties.body.oneOf.length, 8);
+  assert.ok(schema.properties.body.oneOf.some(body => body.properties.arrangement.const === view.body.arrangement));
+  const val = spawnSync(process.execPath, [CLI, 'validate', '--root', ws, '--json'], { env, encoding: 'utf8', windowsHide: true });
+  assert.equal(val.status, 0, val.stdout + val.stderr);
+  assert.equal(JSON.parse(val.stdout).counts.errors, 0);
+  const bound = spawnSync(process.execPath, [join(PLUGIN, 'scripts', 'bind.mjs'), 'recommend', KIT_ID, ws, '--apply'], { cwd: ws, env, encoding: 'utf8', windowsHide: true });
+  assert.equal(bound.status, 0, bound.stdout + bound.stderr);
+
+  for (const activity of ['design-base', 'design-template']) {
+    const resolved = spawnSync(
+      process.execPath,
+      [join(PLUGIN, 'scripts', 'resolve.mjs'), '--entry', 'delivery', '--activity', activity, '--root', ws, '--json'],
+      { cwd: ws, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 180_000, windowsHide: true },
+    );
+    assert.equal(resolved.status, 0, `${activity}: ${resolved.stdout}${resolved.stderr}`);
+    const packet = JSON.parse(resolved.stdout);
+    assert.equal(packet.binding.kit, KIT_ID);
+    assert.equal(packet.binding.capability, activity);
+    assert.equal(packet.envelope.kitInstalled, true);
+    assert.equal(packet.instructions.length, 16, `all sixteen cells of ${activity}`);
+    for (const cell of packet.instructions) {
+      assert.equal(cell.source, 'playbook');
+      assert.ok(cell.address.startsWith(`governance-system/definition/procedure/${activity}#`));
+    }
+    const alwaysLaws = (packet.references ?? []).filter(r => r.when === 'always').map(r => r.identity);
+    assert.ok(alwaysLaws.some(id => id.endsWith('/design-ui-template-no-raw-code')), `${activity} missing design-ui-template-no-raw-code in ${JSON.stringify(alwaysLaws)}`);
+    assert.ok(alwaysLaws.some(id => id.endsWith('/design-ui-template-semantic-tokens-only')), `${activity} missing design-ui-template-semantic-tokens-only in ${JSON.stringify(alwaysLaws)}`);
+    const requiredChecks = (packet.evidence?.required ?? []).map(item => (typeof item === 'string' ? item : item.name ?? item.check ?? item.id));
+    assert.ok(requiredChecks.some(c => String(c).includes('design-check-validate')), `${activity} expected design-check-validate in ${JSON.stringify(packet.evidence)}`);
+    assert.ok(requiredChecks.some(c => String(c).includes('check-design-patterns')), `${activity} expected check-design-patterns in ${JSON.stringify(packet.evidence)}`);
+  }
+});
+
+test('REQ-DESIGN-BASE-06 failure: undeclared binding and delivery capabilities are reported', t => {
+  const copy = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-design-req06-fail-')));
+  t.after(() => rmSync(copy, { recursive: true, force: true }));
+  cpSync(KIT, copy, { recursive: true });
+  writeFileSync(join(copy, 'bindings.json'), JSON.stringify({ format: 1, recommend: { 'delivery.design-template': { capability: 'does-not-exist' } } }, null, 2) + '\n');
+  writeFileSync(join(copy, 'delivery.json'), JSON.stringify({ format: 1, whole: ['does-not-exist'] }, null, 2) + '\n');
+  const bindings = kitBindings({ dir: copy, id: KIT_ID });
+  assert.ok(bindings.undeclared.includes('delivery.design-template'));
+  const delivery = kitDelivery({ dir: copy, id: KIT_ID });
+  assert.ok(delivery.undeclared.includes('does-not-exist'));
 });

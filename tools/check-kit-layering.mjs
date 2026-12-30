@@ -19,7 +19,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LANGUAGE_ID = 'inventarch/language';
-const SCRIPT_EXT = /\.(?:mjs|cjs|js|ts|py|sh|ps1|bat|cmd)$/i;
+const SCRIPT_EXT = /\.(?:mjs|cjs|js|ts|mts|cts|py|rb|sh|ps1|bat|cmd)$/i;
 const HANDLER_SIDECARS = new Set(['handlers.json', 'onwrite.json']);
 const SKIP_DIRS = new Set(['tests', 'releases', 'node_modules', '.git', '.scratch', 'build', '__pycache__', '.qualification']);
 const SKIP_IA_SUBDIRS = new Set(['distributions', 'work', '.iadb']);
@@ -62,16 +62,19 @@ export const LEGACY_EVALUATOR_EXEMPTIONS = Object.freeze({
 });
 
 // Explicit legacy host-run check commands in checks.json (not starting with ${IA} or invoking an exempted kit script).
+// Each entry pins the exact argv array so mutating the command or appending extra tokens fails blocking.
 // Any other checks.json entry must invoke either ${IA} or ${NODE} with an explicitly exempted ${KIT}/... script.
 export const LEGACY_CHECK_COMMAND_EXEMPTIONS = Object.freeze({
-  'inventarch/ia-authoring-kit': Object.freeze(['catalogue-validate']),
+  'inventarch/ia-authoring-kit': Object.freeze({
+    'catalogue-validate': Object.freeze(['python', 'tools/validate.py']),
+  }),
 });
 
 // Explicit legacy vocabulary/law bases awaiting their Wave 2-4 plain procedures (strict dec-004).
-// ia-repo is NOT exempt: it ships its runnable plain procedure (`delivery.repo-structure` -> `repo-structure`).
+// ia-repo (`delivery.repo-structure` -> `repo-structure`) and ia-design-base (`delivery.design-base` -> `design-base`,
+// `delivery.design-template` -> `design-template`) are NOT exempt.
 export const LEGACY_EMPTY_OFFERS_EXEMPT = Object.freeze([
   'inventarch/ia-approval-kit',
-  'inventarch/ia-design-base-kit',
   'inventarch/ia-product-base-kit',
   'inventarch/ia-repo-law-kit',
   'inventarch/ia-slack-base-kit',
@@ -172,6 +175,84 @@ function normalizeDeclaredAssetPath(assetEntry) {
   return cleaned;
 }
 
+function readEffectiveDescriptor(kitDir, descriptor) {
+  if (descriptor) return descriptor;
+  const descriptorPath = join(kitDir, '.ia', 'release.json');
+  if (!existsSync(descriptorPath)) return null;
+  try {
+    return readJson(descriptorPath);
+  } catch {
+    return null;
+  }
+}
+
+function safeLstat(filePath, lstatFn) {
+  try {
+    return lstatFn(filePath);
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return null;
+    throw error;
+  }
+}
+
+export function scanSymlinkAssets(kitDir, descriptor = null, fsOps = {}) {
+  const lstatFn = fsOps.lstatSync ?? lstatSync;
+  const readdirFn = fsOps.readdirSync ?? readdirSync;
+  const realKitDir = realpathSync.native(kitDir);
+  const found = new Set();
+
+  const visitTree = (dir, relPrefix, { respectSkipDirs }) => {
+    for (const entry of readdirFn(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = join(dir, entry.name);
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) {
+        if (respectSkipDirs && relPrefix === '' && SKIP_DIRS.has(entry.name)) continue;
+        if (relPrefix === '.ia' && SKIP_IA_SUBDIRS.has(entry.name)) continue;
+        if (entry.name === 'node_modules' || entry.name === '.git') continue;
+        found.add(rel);
+      } else if (entry.isDirectory()) {
+        if (respectSkipDirs && relPrefix === '' && SKIP_DIRS.has(entry.name)) continue;
+        if (relPrefix === '.ia' && SKIP_IA_SUBDIRS.has(entry.name)) continue;
+        if (entry.name === 'node_modules' || entry.name === '.git') continue;
+        visitTree(full, rel, { respectSkipDirs });
+      }
+    }
+  };
+
+  visitTree(realKitDir, '', { respectSkipDirs: true });
+
+  // Inspect every segment of every asset declared in .ia/release.json, catching both in-kit and out-of-kit symlinks.
+  const effectiveDescriptor = readEffectiveDescriptor(realKitDir, descriptor);
+  const declaredAssets = Array.isArray(effectiveDescriptor?.assets) ? effectiveDescriptor.assets : [];
+  for (const entry of declaredAssets) {
+    const rel = normalizeDeclaredAssetPath(entry);
+    if (!rel) continue;
+    const segments = rel.split('/');
+    let current = realKitDir;
+    let symlinkHit = false;
+    let leafStat = null;
+    for (let i = 0; i < segments.length; i++) {
+      current = join(current, segments[i]);
+      const stat = safeLstat(current, lstatFn);
+      if (!stat) {
+        leafStat = null;
+        break;
+      }
+      if (stat.isSymbolicLink()) {
+        found.add(rel);
+        symlinkHit = true;
+        break;
+      }
+      leafStat = stat;
+    }
+    if (!symlinkHit && leafStat?.isDirectory()) {
+      visitTree(current, rel, { respectSkipDirs: false });
+    }
+  }
+
+  return [...found].sort();
+}
+
 export function scanCodeAssets(kitDir, descriptor = null) {
   const found = new Set();
   const realKitDir = realpathSync.native(kitDir);
@@ -183,6 +264,7 @@ export function scanCodeAssets(kitDir, descriptor = null) {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = join(dir, entry.name);
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) {
         if (respectSkipDirs && relPrefix === '' && SKIP_DIRS.has(entry.name)) continue;
         if (relPrefix === '.ia' && SKIP_IA_SUBDIRS.has(entry.name)) continue;
@@ -194,29 +276,19 @@ export function scanCodeAssets(kitDir, descriptor = null) {
     }
   };
 
-  visitTree(kitDir, '', { respectSkipDirs: true });
+  visitTree(realKitDir, '', { respectSkipDirs: true });
 
-  // Inspect every asset declared in .ia/release.json, wherever it sits (including tests/ or build/).
-  let effectiveDescriptor = descriptor;
-  if (!effectiveDescriptor) {
-    const descriptorPath = join(kitDir, '.ia', 'release.json');
-    if (existsSync(descriptorPath)) {
-      try {
-        effectiveDescriptor = readJson(descriptorPath);
-      } catch {
-        effectiveDescriptor = null;
-      }
-    }
-  }
+  // Inspect every non-symlink asset declared in .ia/release.json, wherever it sits (including tests/ or build/).
+  const effectiveDescriptor = readEffectiveDescriptor(realKitDir, descriptor);
   const declaredAssets = Array.isArray(effectiveDescriptor?.assets) ? effectiveDescriptor.assets : [];
   for (const entry of declaredAssets) {
     const rel = normalizeDeclaredAssetPath(entry);
     if (!rel) continue;
-    const full = resolve(kitDir, rel);
-    if (!existsSync(full)) continue;
+    const full = resolve(realKitDir, rel);
+    const stat = safeLstat(full, lstatSync);
+    if (!stat || stat.isSymbolicLink()) continue;
     const realFull = realpathSync.native(full);
     if (realFull !== realKitDir && !posix(realFull).startsWith(`${posix(realKitDir)}/`)) continue;
-    const stat = lstatSync(full);
     if (stat.isFile()) {
       recordIfCode(full, rel);
     } else if (stat.isDirectory()) {
@@ -227,13 +299,18 @@ export function scanCodeAssets(kitDir, descriptor = null) {
   return [...found].sort();
 }
 
-export function scanCheckCommands(kitDir, exemptCodeSet, exemptCheckSet) {
+function argvEquals(actual, expected) {
+  return Array.isArray(expected) && actual.length === expected.length && actual.every((token, index) => token === expected[index]);
+}
+
+export function scanCheckCommands(kitDir, exemptCodeSet, exemptCheckMap = {}) {
+  const exemptKeys = Object.keys(exemptCheckMap).sort();
   const checksPath = join(kitDir, 'checks.json');
   if (!existsSync(checksPath)) {
     return {
       nonIaChecks: [],
       unexemptedChecks: [],
-      staleCheckExemptions: [...exemptCheckSet].sort(),
+      staleCheckExemptions: exemptKeys,
       parseError: null,
     };
   }
@@ -265,8 +342,16 @@ export function scanCheckCommands(kitDir, exemptCodeSet, exemptCheckSet) {
       continue;
     }
     nonIaChecks.push(name);
-    if (exemptCheckSet.has(name)) {
+    if (Object.hasOwn(exemptCheckMap, name)) {
       seenExemptChecks.add(name);
+      const expectedArgv = exemptCheckMap[name];
+      if (argvEquals(argv, expectedArgv)) {
+        continue;
+      }
+      unexemptedChecks.push({
+        name,
+        reason: `checks.json entry "${name}" runs ${JSON.stringify(argv)}, which does not match pinned legacy argv ${JSON.stringify(expectedArgv)}`,
+      });
       continue;
     }
     if (cmd === '${NODE}' && typeof scriptArg === 'string' && scriptArg.startsWith('${KIT}/')) {
@@ -286,7 +371,7 @@ export function scanCheckCommands(kitDir, exemptCodeSet, exemptCheckSet) {
     });
   }
 
-  const staleCheckExemptions = [...exemptCheckSet].filter(name => !seenExemptChecks.has(name)).sort();
+  const staleCheckExemptions = exemptKeys.filter(name => !seenExemptChecks.has(name));
   return { nonIaChecks, unexemptedChecks, staleCheckExemptions, parseError: null };
 }
 
@@ -357,6 +442,7 @@ export function checkKitLayering({
   checkCommandExemptions = LEGACY_CHECK_COMMAND_EXEMPTIONS,
   emptyOffersExempt = LEGACY_EMPTY_OFFERS_EXEMPT,
   strictOffers = false,
+  fsOps = {},
 } = {}) {
   const approvedSet = new Set(allowlist);
   const emptyExemptSet = new Set(strictOffers ? [] : emptyOffersExempt);
@@ -504,7 +590,17 @@ export function checkKitLayering({
       });
     }
 
-    // 5. Prospective runsCode: false evaluator inventory (assets, shebang scripts, and checks.json commands).
+    // 5. Prospective runsCode: false evaluator inventory (assets, symlinks, shebang scripts, and checks.json commands).
+    const symlinkAssets = scanSymlinkAssets(dir, descriptor, fsOps);
+    for (const asset of symlinkAssets) {
+      findings.push({
+        kit: id,
+        dir: posix(dir),
+        code: 'DECLARED_ASSET_SYMLINK',
+        message: `${id}@${version ?? 'unknown'} contains symlinked asset path ${asset} (symlinks are refused so shipped code cannot bypass inventory)`,
+      });
+    }
+
     const codeAssets = scanCodeAssets(dir, descriptor);
     const exemptList = Object.hasOwn(evaluatorExemptions, id) ? evaluatorExemptions[id] : [];
     const exemptSet = new Set(exemptList);
@@ -528,8 +624,8 @@ export function checkKitLayering({
       });
     }
 
-    const exemptCheckList = Object.hasOwn(checkCommandExemptions, id) ? checkCommandExemptions[id] : [];
-    const checkScan = scanCheckCommands(dir, exemptSet, new Set(exemptCheckList));
+    const exemptCheckMap = Object.hasOwn(checkCommandExemptions, id) ? checkCommandExemptions[id] : {};
+    const checkScan = scanCheckCommands(dir, exemptSet, exemptCheckMap);
     if (checkScan.parseError) {
       findings.push({
         kit: id,

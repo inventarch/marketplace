@@ -5,7 +5,7 @@
     says "The seat workspace that composes the IA design base kit's system with the public systems it builds on."
     answers "Which systems does the IA design base kit workspace compose?"
   composition
-    systems [@system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system design-base-system]
+    systems [@system agent-composition-system, @system agent-system, @system authoring-system, @system compliance-system, @system governance-system, @system template-system, @system work-system, @system workspace-system, @system design-base-system]
     sources [".ia/src @authored"]
     steward @agent ia-design-base-kit
 

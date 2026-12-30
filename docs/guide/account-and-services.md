@@ -20,14 +20,23 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-Everything on this page is optional. The plugin and its ten public kits work with no account and no network beyond the first download of the IA door. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
+Everything on this page is optional. The ten public kits require no account. Even when signed out, Codex contacts `https://api.inventarch.com/mcp` when a thread starts and sends the client name and version to initialize the bundled connector. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
 
 ## The InventArch account connector
 
-The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.dev/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
+When upgrading from `api.inventarch.dev`, remove any manually configured copy of the old account server before using the bundled connector. Sign in again after the address changes. Workstation registration and its organization check still use the previous service.
+
+The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
-- Codex does not get the bundled connector yet: Codex users add the remote server themselves ([docs/hosts.md](../hosts.md#the-ia-door)).
+- In Codex run `codex mcp login inventarch`. To disable the bundled server, add or update the following table in `~/.codex/config.toml`. Include the URL even when disabled. Restart Codex and confirm that `codex mcp list` shows `inventarch` as disabled. Remove this override to use the bundled settings again.
+
+  ```toml
+  [mcp_servers.inventarch]
+  url = "https://api.inventarch.com/mcp"
+  enabled = false
+  ```
+
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
 <sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>

@@ -1,0 +1,34 @@
+{
+  "schema": "ia.ui.template/1",
+  "id": "status-summary",
+  "title": "Status summary",
+  "placement": "conversation-inline",
+  "tokens": {
+    "surface": "card",
+    "accent": "neutral",
+    "status": "neutral",
+    "typography": "body",
+    "density": "compact"
+  },
+  "slots": [
+    {
+      "id": "status",
+      "label": "Status",
+      "origin": "reported-sourced",
+      "availability": "present",
+      "standing": "unmarked",
+      "value": "In review"
+    }
+  ],
+  "body": {
+    "arrangement": "document",
+    "sections": [
+      {
+        "heading": "Review",
+        "slotIds": [
+          "status"
+        ]
+      }
+    ]
+  }
+}
