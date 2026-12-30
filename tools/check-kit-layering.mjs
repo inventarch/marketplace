@@ -25,7 +25,7 @@ const SKIP_DIRS = new Set(['tests', 'releases', 'node_modules', '.git', '.scratc
 const SKIP_IA_SUBDIRS = new Set(['distributions', 'work', '.iadb']);
 const IA_HEADER_RE = /^#!\s*ia(?:\s|$)/;
 
-// Explicit approved public-base allowlist (9 current marketplace bases + planned ia-system-kit & ia-dispatch-kit).
+// Explicit approved public-base allowlist (10 current marketplace bases + planned ia-system-kit).
 // Apache-2.0 optional kits authored in inventarch/kits (e.g. ia-grill-kit, ia-assistant-kit) are intentionally NOT listed.
 export const APPROVED_PUBLIC_BASES = Object.freeze([
   'inventarch/ia-approval-kit',

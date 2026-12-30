@@ -18,5 +18,18 @@
     "resolver",
     "packet"
   ],
-  "repository": "https://github.com/inventarch/marketplace"
+  "repository": "https://github.com/inventarch/marketplace",
+  "userConfig": {
+    "server": {
+      "type": "string",
+      "title": "Server",
+      "description": "The InventArch server to connect to. Production: api.inventarch.com. Staging: api.staging.inventarch.com. Local: api.localhost, a server running on this computer.",
+      "options": [
+        "https://api.inventarch.com",
+        "https://api.staging.inventarch.com",
+        "https://api.localhost"
+      ],
+      "default": "https://api.inventarch.com"
+    }
+  }
 }

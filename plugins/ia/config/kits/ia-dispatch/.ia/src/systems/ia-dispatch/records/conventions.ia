@@ -1,0 +1,31 @@
+#! ia 1.0
+
+@convention dispatch-fanout-vs-pipeline-selection
+  meaning
+    says "Select fail-fast parallel fan-out only when sibling checkpoints operate on disjoint file scopes, produce independent artifacts and can be verified without shared mutable build or lock contention; stop sibling launches when an upstream invariant or shared contract fails. Select a sequential staged pipeline (or serialized queue) whenever checkpoints share mutable source files, package lockfiles, generated indexes, build outputs or ordered state transitions (reference: assets/dispatch-guide.md)."
+    answers "When should a dispatch plan use fail-fast parallel fan-out versus a sequential staged pipeline?"
+  governance
+    severity advisory
+    requires "Fan out in parallel only across disjoint write scopes with independent verification and fail-fast cancellation on shared-invariant breaks; serialize checkpoints that touch shared mutable files, lockfiles or ordered state."
+  subject
+    subject-word plan
+
+@convention dispatch-envelope-and-checkpoint-anatomy
+  meaning
+    says "Author every milestone plan and checkpoint dispatch envelope using the portable fields documented in assets/dispatch-guide.md, assets/plan-template.json and assets/envelope-template.json: objective, milestone grouping, explicit DAG prerequisites (with skip admissibility), measurable exit criteria, distinct worker and reviewer roles, bounded context slices, structured output schema, allowed path scope and effect classes, resource and wall-clock budget ceilings, revision/attempt/idempotency identity, executor capability declaration and durable landing target."
+    answers "Which fields belong in a portable dispatch plan and checkpoint attempt envelope?"
+  governance
+    severity advisory
+    requires "Populate every required plan and envelope field explicitly, pin input digests and revision identifiers, and leave executor marked UNSELECTED until a real qualified executor is resolved."
+  subject
+    subject-word task
+
+@convention dispatch-failure-and-reconciliation-taxonomy
+  meaning
+    says "Record non-passing checkpoint outcomes with explicit, non-overlapping statuses: pending, ready, dispatched, working, awaiting-review, reviewing, passed, retry-pending, needs-input, failed, cancelled, cancellation-unknown, skipped, stale-revision, budget-exhausted and executor-unavailable. Never collapse cancellation-unknown, needs-input, stale-revision, skipped or executor-unavailable into passed or silently retry before reconciling committed effects (reference: assets/dispatch-guide.md)."
+    answers "How should checkpoint lifecycle states and failure outcomes be classified and recovered?"
+  governance
+    severity advisory
+    requires "Use explicit lifecycle and failure statuses, reconcile uncertain or interrupted attempts before retrying, and escalate budget exhaustion or missing human decisions to the workspace owner."
+  subject
+    subject-word run

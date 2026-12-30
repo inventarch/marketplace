@@ -1,0 +1,124 @@
+#! ia 1.0
+
+@capability dispatch-plan
+  meaning
+    says "Decompose an objective into milestones and an acyclic evidence-gated checkpoint DAG with distinct worker and reviewer roles, fan-out versus pipeline topology, structured output contracts, bounded context slices and explicit resource and wall-clock budget ceilings. Grants no host authority and launches no background execution."
+    answers "Which plain offline procedure designs and validates a checkpoint dispatch plan?"
+  composition
+    playbooks [@playbook dispatch-plan]
+  execution
+    effects [read, local-write]
+
+@playbook dispatch-plan
+  meaning
+    says "A plain four-phase offline procedure for designing and revising acyclic milestone and checkpoint dispatch plans with explicit structured output contracts, distinct roles, bounded context slices, fan-out versus pipeline selection and resource budgets."
+    answers "How does an agent design an evidence-gated milestone and checkpoint dispatch plan?"
+  subject
+    subject-word plan
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word plan and inspect existing @plan, @milestone, @task, @spec and @decision records with ia read; read all five blocking dispatch laws and assets/dispatch-guide.md before proposing checkpoints."
+      Inference means "Identify the concrete objective, target workspace boundary, designated coordination store, pre-existing constraints, file write zones and shared build or lockfile bottlenecks."
+      Decision means "Confirm the workspace admits Synthesis under its active mandates and determine whether an actual qualified executor exists; if no executor is resolved, keep executor set to UNSELECTED and report executor-unavailable honestly."
+      Learning means "Review prior @observation and @run records on related plans so known failure modes, contention points and budget bounds inform the decomposition."
+    plan
+      primary Inference
+      Attention means "Group checkpoints into clear milestones (milestones group checkpoints and never dispatch directly) and build a minimal acyclic prerequisite DAG with explicit skip admissibility (default false: skipped is never passed)."
+      Inference means "Apply dispatch-fanout-vs-pipeline-selection: choose fail-fast parallel fan-out only across disjoint write scopes with independent verification, and choose a sequential staged pipeline wherever checkpoints share mutable files, lockfiles, generated indexes or ordered state."
+      Decision means "Assign distinct worker and reviewer or verifier identities (never self-review or aliased self-review), bind a structured output contract or schema to every checkpoint, define bounded context slices (never raw log dumps) and set explicit attempt, token or call, concurrency, wall-clock, path and effect ceilings."
+      Learning means "State the exact structural and verification criteria that will judge each checkpoint and name what remains unverified until a real executor runs."
+    act
+      primary Decision
+      Attention means "Preview every @plan, @milestone and @task record change with ia preview before writing, and structure any JSON plan draft against assets/plan-template.json."
+      Inference means "Verify before committing the plan that zero dependency cycles exist, zero worker/reviewer identities overlap, every checkpoint names measurable exit criteria and a durable landing target, and no declaration claims host permissions."
+      Decision means "Apply plan changes only through ia preview followed by ia author with the returned digest (or verified edits permitted by the workspace mandate), leaving runtime execution strictly decoupled from plan authoring."
+      Learning means "Record any preview or structural refusal code, fix the graph, role or budget defect within the step and preview again before handoff."
+    learn
+      primary Learning
+      Attention means "Run ia validate --json and report its exact verdict verbatim; keep structural admission distinct from runtime executor qualification (principle dispatch-honest-capability-boundaries)."
+      Inference means "Audit the resulting plan against all five blocking laws: acyclic DAG, distinct worker/reviewer roles, structured output contracts, explicit budget/scope ceilings and durable landing targets for ephemeral workspaces."
+      Decision means "Hand the admitted plan revision to an independent dispatch-verify check before any attempt is dispatched, and surface any unresolved executor selection or owner decision explicitly."
+      Learning means "Record any reusable decomposition or contention lesson as an @observation or improvement proposal to ia-dispatch-steward without altering adopted kit files locally."
+
+@capability dispatch-execute
+  meaning
+    says "Prepare immutable checkpoint attempt envelopes, coordinate bounded dispatches through an explicitly resolved qualified executor, enforce ephemeral workspace land-before-exit discipline, reject stale-revision completions and reconcile uncertain effects before any retry. Grants no host authority and launches nothing without an external qualified executor."
+    answers "Which plain offline procedure prepares attempt envelopes and coordinates bounded checkpoint execution?"
+  composition
+    playbooks [@playbook dispatch-execute]
+  execution
+    effects [read, local-write]
+
+@playbook dispatch-execute
+  meaning
+    says "A plain four-phase offline procedure for issuing immutable checkpoint attempt envelopes, enforcing budget ceilings, bounded context slices and ephemeral workspace landing, handling pause/cancel/retry with reconcile-before-retry, and routing only schema-validated outputs to independent review."
+    answers "How does an agent prepare attempt envelopes and track checkpoint execution safely?"
+  subject
+    subject-word run
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word run and inspect the admitted @plan revision, target checkpoint @task, prerequisite verdicts and prior @run attempts; read dispatch-reconcile-before-retry-and-stale-rejection and dispatch-land-before-ephemeral-exit before dispatching."
+      Inference means "Confirm all prerequisite checkpoints are strictly passed (never treating skipped as passed unless explicitly declared admissible) and verify no conflicting active lease or shared-write collision holds on the checkpoint's path scope."
+      Decision means "Verify that an actual qualified executor enforces the checkpoint's required permission, path and effect bounds and that the designated coordination store is writable; if either is unavailable, stop and report executor-unavailable or coordination-store failure without inventing a substitute local state store."
+      Learning means "Inspect prior attempt outcomes, remaining attempt/token/wall-clock budgets and any unresolved cancellation-unknown or needs-input states before preparing a new attempt."
+    plan
+      primary Inference
+      Attention means "Assemble an immutable attempt envelope (following assets/envelope-template.json) pinning plan revision, checkpoint id, attempt id, stable idempotency key, input digests, allowed paths/effects, budget envelope and durable landing target."
+      Inference means "Slice worker context tightly per dispatch-bounded-context-slicing: include only exact file paths, contracts, record identities, pinned digests and relevant failure excerpts rather than full unfiltered logs or unrelated history."
+      Decision means "Confirm the checkpoint's structured output schema and independent reviewer identity before handing off; for parallel fan-out batches, define the fail-fast stop condition on shared-invariant failure and confirm ephemeral workspace landing steps."
+      Learning means "State how timeout, budget exhaustion, pause, cancel and uncertain completion will be classified under dispatch-failure-and-reconciliation-taxonomy."
+    act
+      primary Decision
+      Attention means "Record the dispatch intent and immutable attempt identity in the designated coordination store before invoking the external executor; pause blocks new starts while running work finishes."
+      Inference means "Require every worker in an isolated or ephemeral workspace (temporary worktree, branch or sandbox) to commit, merge or capture all verified durable outputs to the designated target before teardown or exit."
+      Decision means "On completion, check plan revision and attempt identity first: archive stale-revision returns without advancing state, validate the returned structured output against the checkpoint's contract, and transition valid returns to awaiting-review rather than passed."
+      Learning means "On lease expiry, process drop or unconfirmed cancel, enter an explicit reconciliation state and inspect committed effects before any retry; never treat cancel as rollback or auto-replay uncertain side effects."
+    learn
+      primary Learning
+      Attention means "Run ia validate --json on updated @run and @observation records and report the exact attempt status, remaining budget, landed target reference and structured output digest verbatim."
+      Inference means "Confirm no work products leaked into the coordination store and no coordination journals leaked into the target workspace, and verify that worker assertions never bypassed awaiting-review."
+      Decision means "Hand the awaiting-review checkpoint and its bounded evidence slice to the distinct independent reviewer (work.dispatch-verify) and escalate exhausted budgets or needs-input states to the workspace owner."
+      Learning means "Capture attempt failures, contention discoveries or recovery lessons in attributed @observation records without rewriting prior attempt history."
+
+@capability dispatch-verify
+  meaning
+    says "Independently audit a dispatch plan, attempt envelope or checkpoint return in strictly read-only mode: verify DAG acyclicity, worker/reviewer identity separation, structured step output conformance, budget and scope compliance, skipped-prerequisite rules, ephemeral workspace landing proof and attributed evidence without editing target artifacts."
+    answers "Which strictly read-only offline procedure independently verifies dispatch plans and checkpoint returns?"
+  composition
+    playbooks [@playbook dispatch-verify]
+  execution
+    effects [read]
+
+@playbook dispatch-verify
+  meaning
+    says "A strictly read-only four-phase offline procedure for independently verifying dispatch plans, attempt envelopes and checkpoint returns against all five blocking dispatch laws without modifying the artifacts under review."
+    answers "How does an independent verifier audit a dispatch plan or checkpoint return read-only?"
+  subject
+    subject-word observation
+  cognition
+    orient
+      primary Attention
+      Attention means "Run ia position --word observation and read the admitted @plan revision, checkpoint @task, attempt envelope, worker return and all five blocking dispatch laws without editing any target file or plan record."
+      Inference means "Verify that the verifier's own identity (including resolved aliases) is strictly distinct from the checkpoint's worker identity; if self-review or identity collision is detected, refuse certification immediately."
+      Decision means "Confirm read-only authority under dispatch-verifier-mandate (Observation and Verification moves only; zero writes to plans, tasks, decisions, specs or target code)."
+      Learning means "Read prior attempt history and superseded revision archives so stale or replayed returns cannot be mistaken for current-revision evidence."
+    plan
+      primary Inference
+      Attention means "List every blocking invariant to verify: DAG acyclicity, distinct worker/reviewer identities, skip-admissibility compliance, explicit budget/scope ceilings, structured output schema conformance, ephemeral landing proof and independent reproducible evidence."
+      Inference means "Cross-check the attempt's pinned plan revision, checkpoint id, input digests and idempotency key against the current active plan revision to detect stale-revision drift before judging content."
+      Decision means "Plan independent read-only checks over the landed durable target (not an ephemeral or unmerged scratch path) and verify that actual path mutations and effects stayed within the envelope's declared scope."
+      Learning means "Identify which verification claims can be evidenced directly now and which remain unavailable due to missing runtime executors or unrun external checks."
+    act
+      primary Decision
+      Attention means "Inspect the checkpoint's structured output field-by-field against its declared contract or schema; refuse any freeform prose summary that omits required structured fields or leaves unknowns disguised as passes."
+      Inference means "Inspect the landed durable target, commit/digest references and attributed check outputs to confirm that ephemeral workspace outputs were captured before teardown and that every exit criterion is met independently."
+      Decision means "Classify the verdict strictly using dispatch-failure-and-reconciliation-taxonomy (passed, retry-pending, needs-input, failed, stale-revision, budget-exhausted, cancellation-unknown or executor-unavailable) with zero edits to the artifact under review."
+      Learning means "Collect exact file paths, line references, record identities, digests and refusal reasons for every finding so the coordinator or planner receives a bounded, actionable failure slice."
+    learn
+      primary Learning
+      Attention means "Report the read-only verification verdict verbatim with the exact plan revision, checkpoint id, attempt id, checked criteria, findings and any unevaluated or unavailable checks."
+      Inference means "Confirm zero target files or work records were modified during verification and confirm that no stale return, skipped prerequisite or unverified worker claim was promoted to passed."
+      Decision means "Return the signed-off passed verdict (unlocking only valid dependents) or the bounded failure slice back to the coordinator or workspace owner for remediation or escalation."
+      Learning means "Note any recurring contract ambiguity or missing structural invariant as an observation for ia-dispatch-steward so future plans tighten their criteria."

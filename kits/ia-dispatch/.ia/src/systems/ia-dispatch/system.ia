@@ -1,0 +1,34 @@
+#! ia 1.0
+
+@system ia-dispatch
+  provider "local"
+  version "0.5.0"
+  describes "The public base checkpoint, fan-out and pipeline dispatch system (inventarch/ia-dispatch-kit, Apache-2.0, runsCode: false). Built strictly on the 44 public IA words with zero minted schemas and zero executable scripts or bundled host adapters, it specifies acyclic milestone and checkpoint DAG planning, fail-fast parallel fan-out versus sequential pipeline selection, schema-validated structured step outputs, explicit resource and execution budget ceilings, bounded context slicing, ephemeral workspace land-before-exit discipline, reconcile-before-retry attempt tracking and independent read-only verification. It ships three whole four-phase offline procedures (dispatch-plan, dispatch-execute and dispatch-verify), bounded role profiles and mandates, five blocking laws, advisory principles and conventions, and a coverage-verified contract. Declarations grant no host authority and launch no background execution."
+  steward @agent ia-dispatch-steward
+  requires
+    - agent-composition-system
+    - agent-system
+    - compliance-system
+    - governance-system
+    - learning-system
+    - session-system
+    - work-system
+    - workspace-system
+
+@agent ia-dispatch-steward
+  meaning
+    says "Accountable owner of the ia-dispatch system records, dispatch laws, plain offline procedures, role profiles and contract coverage."
+    answers "Who owns the ia-dispatch system records?"
+  governance
+    applies [capability, playbook, agent-profile, voice, law, principle, convention, contract, check, case, agent, mandate, distribution]
+
+@mandate ia-dispatch-stewardship
+  meaning
+    says "The bounded authority of ia-dispatch-steward over the ia-dispatch system folder."
+    answers "Which moves may ia-dispatch-steward make over the ia-dispatch system folder?"
+  governance
+    requires "Claim no host permission or execution from this mandate; keep the public dispatch base pure IA with zero bundled runtime adapters, scripts or private consumer state."
+  authority
+    participant @agent ia-dispatch-steward
+    moves [Observation, Verification, Synthesis]
+    covers [".ia/src/systems/ia-dispatch/"]

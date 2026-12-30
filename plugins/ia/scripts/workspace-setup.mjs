@@ -18,19 +18,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { iaHome } from './lib/home.mjs';
 import { kitInstallation } from './lib/kit.mjs';
+import { chosenServer, SERVERS } from './lib/server.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
-const origins = {
-	production: 'https://api.inventarch.dev',
-	staging: 'https://api.staging.inventarch.dev',
-};
 const kits = [
 	'inventarch/ia-method-kit',
 	'inventarch/ia-kb-kit',
 	'inventarch/ia-authoring-kit',
 ];
-const orgId = /^org-[A-Za-z0-9_-]{1,124}$/;
+const orgId = /^org_[A-Za-z0-9_-]{1,124}$/;
 const hash = (value, encoding) =>
 	createHash('sha256').update(value).digest(encoding);
 
@@ -72,71 +69,116 @@ function retain(path, value) {
 	return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+const LIFETIME_MS = 600000;
+
+// A failure that may be over in a moment: no answer, too many requests, or a server that is starting.
+class TryAgain extends Error {}
+
+// Every failure names the server, because the person may have picked another one than they think.
 async function post(origin, path, fields, fetcher) {
-	const result = await fetcher(origin + path, {
-		method: 'POST',
-		redirect: 'error',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(fields),
-		signal: AbortSignal.timeout(12000),
-	});
-	if (!result.ok)
-		throw new Error(
-			'InventArch workspace setup returned HTTP ' + result.status + '.',
+	let response, text;
+	try {
+		response = await fetcher(origin + path, {
+			method: 'POST',
+			redirect: 'error',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(fields),
+			signal: AbortSignal.timeout(12000),
+		});
+		text = await response.text();
+	} catch (error) {
+		throw new TryAgain(
+			origin +
+				' could not be reached (' +
+				(error.cause?.code ?? error.cause?.message ?? error.message) +
+				').',
 		);
-	return result;
+	}
+	if (!response.ok) {
+		const message = origin + ' answered HTTP ' + response.status + '.';
+		throw response.status === 429 || response.status >= 500
+			? new TryAgain(message)
+			: new Error(message);
+	}
+	try {
+		return { status: response.status, headers: response.headers, body: JSON.parse(text) };
+	} catch {
+		throw new Error(origin + ' did not answer as an InventArch server.');
+	}
+}
+
+function checkedStart(origin, body) {
+	const url = URL.canParse(body?.verificationUrl)
+		? new URL(body.verificationUrl)
+		: null;
+	if (
+		url?.origin !== origin ||
+		url.pathname !== '/onboarding' ||
+		url.username ||
+		url.password ||
+		typeof body.ticket !== 'string' ||
+		url.searchParams.get('request') !== body.ticket ||
+		!/^[0-9A-F]{8}$/.test(body.userCode) ||
+		!Number.isSafeInteger(body.expiresAt)
+	)
+		throw new Error(origin + ' sent an invalid setup response.');
+	return { url, ...body };
 }
 
 export async function pairWorkspace({
 	origin,
 	organization,
-	title,
 	platform,
 	fetcher = fetch,
 	announce,
 	wait = delay,
+	now = () => performance.now(),
 }) {
 	const verifier = randomBytes(32).toString('base64url');
 	const input = {
 		platform,
 		challenge: hash(verifier, 'base64url'),
 		...(organization ? { organization } : {}),
-		...(title ? { title } : {}),
 	};
-	const started = await (
-		await post(origin, '/v1/onboarding/requests', input, fetcher)
-	).json();
-	const url = new URL(started.verificationUrl);
-	if (
-		url.origin !== origin ||
-		url.pathname !== '/onboarding' ||
-		url.username ||
-		url.password ||
-		url.searchParams.get('request') !== started.ticket ||
-		typeof started.ticket !== 'string' ||
-		!/^[0-9A-F]{8}$/.test(started.userCode) ||
-		!Number.isSafeInteger(started.expiresAt)
-	)
-		throw new Error('Invalid setup response.');
+	const answer = await post(
+		origin,
+		'/v1/onboarding/requests',
+		input,
+		fetcher,
+	);
+	const { url, ticket, userCode, expiresAt } = checkedStart(origin, answer.body);
 	announce(
-		'Open ' +
+		'Server: ' +
+			origin +
+			'\nOpen ' +
 			url.href +
 			'\nMatch code ' +
-			started.userCode +
-			' and approve the organization in your browser.',
+			userCode +
+			' and choose your organization in your browser.',
 	);
-	const end = Math.min(started.expiresAt, Date.now() + 600000);
-	while (Date.now() < end) {
-		const response = await post(
-			origin,
-			'/v1/onboarding/result',
-			{ ticket: started.ticket, verifier },
-			fetcher,
-		);
-		if (response.status === 200) {
-			const receipt = await response.json();
+	// The time left by the server's own clock: this computer's may be wrong.
+	const left = expiresAt - Date.parse(answer.headers.get('Date') ?? '');
+	const end = now() + (left < LIFETIME_MS ? left : LIFETIME_MS);
+	let trouble = null;
+	while (now() < end) {
+		let response = null;
+		try {
+			response = await post(
+				origin,
+				'/v1/onboarding/result',
+				{ ticket, verifier },
+				fetcher,
+			);
+			trouble = null;
+		} catch (error) {
+			if (!(error instanceof TryAgain)) throw error;
+			if (!trouble) announce(error.message + ' Trying again.');
+			trouble = error.message;
+		}
+		if (response?.status === 200) {
+			const receipt = response.body;
 			if (
-				!orgId.test(receipt.organization) ||
+				!orgId.test(receipt?.organization) ||
 				(organization && receipt.organization !== organization) ||
 				(receipt.workspace !== null &&
 					(typeof receipt.workspace !== 'string' ||
@@ -144,19 +186,22 @@ export async function pairWorkspace({
 				receipt.platform !== platform
 			)
 				throw new Error(
-					'The server returned a different workspace registration.',
+					origin + ' returned a different workspace registration.',
 				);
 			return {
 				organization: receipt.organization,
 				workspace: receipt.workspace,
 			};
 		}
-		if (response.status !== 202)
-			throw new Error('Unexpected registration status.');
-		const seconds = Number(response.headers.get('Retry-After')) || 3;
+		if (response && response.status !== 202)
+			throw new Error(origin + ' sent an unexpected registration status.');
+		const seconds = Number(response?.headers.get('Retry-After')) || 3;
 		await wait(Math.min(10, Math.max(2, seconds)) * 1000);
 	}
-	throw new Error('Workspace approval expired. Start the command again.');
+	throw new Error(
+		'Workspace approval expired. Start the command again.' +
+			(trouble ? ' The last problem: ' + trouble : ''),
+	);
 }
 
 export async function setup(
@@ -166,6 +211,7 @@ export async function setup(
 		pair = pairWorkspace,
 		run = invoke,
 		announce = console.log,
+		env = process.env,
 	} = {},
 ) {
 	if (
@@ -173,21 +219,29 @@ export async function setup(
 		(!values.status && !['codex', 'claude'].includes(values.host))
 	)
 		throw new Error('Specify --root <project> and --host codex or claude.');
-	const environment = values.environment ?? 'production';
-	if (!Object.hasOwn(origins, environment))
-		throw new Error('Choose --environment staging or production.');
 	if (
-		(values.organization && !orgId.test(values.organization)) ||
-		(values.organization && values.title)
+		values.environment !== undefined &&
+		!Object.hasOwn(SERVERS, values.environment)
 	)
-		throw new Error('Use one existing --organization ID or one new --title.');
+		throw new Error('Choose --environment production, staging or local.');
+	if (values.title !== undefined)
+		throw new Error(
+			'Setup joins an organization you already belong to. InventArch starts new ones: ask for yours, then run setup again without --title.',
+		);
+	if (values.organization && !orgId.test(values.organization))
+		throw new Error(
+			'Use the --organization ID that starts with org_. One that starts with org- is from the previous service: leave it out and choose your organization in the browser.',
+		);
 	const root = realpathSync.native(resolve(values.root));
 	if (!statSync(root).isDirectory())
 		throw new Error('Select a project directory.');
 	const containing = findWorkspace(root);
 	if (containing && containing !== root)
 		throw new Error('Run setup at the existing IA workspace root.');
-	const origin = origins[environment],
+	// --environment wins for one run; otherwise setup uses the server picked in the plugin's Server option.
+	const origin = values.environment
+			? SERVERS[values.environment]
+			: chosenServer({ env }),
 		file = receiptFile(directory, root, origin);
 	const cached = existsSync(file)
 		? JSON.parse(readFileSync(file, 'utf8'))
@@ -212,8 +266,7 @@ export async function setup(
 		(cached.origin !== origin ||
 			cached.root !== root ||
 			!orgId.test(cached.organization) ||
-			(values.organization && cached.organization !== values.organization) ||
-			(values.title && cached.requestedTitle !== values.title))
+			(values.organization && cached.organization !== values.organization))
 	)
 		throw new Error(
 			'This project already has a different local organization selection.',
@@ -223,7 +276,6 @@ export async function setup(
 		const selected = await pair({
 			origin,
 			organization: values.organization,
-			title: values.title,
 			platform: ['linux', 'darwin', 'win32'].includes(process.platform)
 				? process.platform
 				: 'other',
@@ -235,7 +287,6 @@ export async function setup(
 			origin,
 			organization: selected.organization,
 			workspace: selected.workspace,
-			requestedTitle: values.title ?? null,
 		});
 		if (
 			receipt.organization !== selected.organization ||
