@@ -2,7 +2,7 @@
 // server and guard. Only the door and the repositories are synthetic.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,existsSync,mkdirSync,rmSync,readdirSync,readFileSync,symlinkSync,writeFileSync,appendFileSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,rmSync,readdirSync,readFileSync,statSync,symlinkSync,writeFileSync,appendFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
@@ -10,7 +10,8 @@ import {spawnSync} from 'node:child_process';
 import {lobbyFixture} from './helpers/lobby.mjs';
 import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
 import {digest} from '../scripts/lib/workbench-source.mjs';
-import {resolveIntent} from '../scripts/lib/personal-lobby.mjs';
+import {registry,resolveIntent} from '../scripts/lib/personal-lobby.mjs';
+import {diagnoseInstallation} from '../scripts/lib/lobby-diagnose.mjs';
 import {bootstrapOperation} from '../scripts/lib/codex-bootstrap.mjs';
 import {checkPacket,release,verify as verifyHandoff} from '../scripts/lib/codex-handoff.mjs';
 import {apply,plan} from '../scripts/lobby-repair.mjs';
@@ -78,7 +79,7 @@ test('F, G, H. ambiguous, untrusted and preview destinations refuse with their o
   const named=await enter(server,'Connect the plugin to the floor builder','named',{destination:'Office'});
   assert.equal(named.session.isError,undefined);
   assert.equal((await enter(server,'Anything','false',{destination:'Elsewhere'})).session.refused,'IA-LOBBY-DESTINATION-UNKNOWN');
-  assert.equal((await enter(server,'Package the plugin','contradiction',{destination:'Office'})).session.refused,'IA-LOBBY-DESTINATION-AMBIGUOUS');
+  assert.equal((await enter(server,'Package the plugin','contradiction',{destination:'Office'})).session.refused,'IA-LOBBY-DESTINATION-CONFLICT');
 });
 
 test('J. expired, changed, copied and replayed sessions authorize nothing',async t=>{
@@ -304,7 +305,13 @@ test('trust that cannot be read refuses, and other multiline settings do not mat
   const q='"'.repeat(3);
   writeFileSync(config,text+'\n[profiles.p]\nnotes = '+q+'\n[projects.x]\n'+q+'\n');
   assert.equal((await ask('exec_command')).code,'IA-LOBBY-DESTINATION-UNRESOLVED');
-  for(const broken of [text+'\nnotes = '+q+'\n','projects = { }\n','[projects]\n'+text]){
+  for(const other of ['[mcp_servers.tracker.env]\nprojects = "A,B"\n','[projects]\n','[projects.scratch]\nx = 1\n','[projects."/a".extra]\nx = 1\n'])for(const all of [other+text,text+other]){
+    writeFileSync(config,all);
+    assert.equal((await ask('exec_command')).code,'IA-LOBBY-DESTINATION-UNRESOLVED',all);
+  }
+  writeFileSync(config,text.replaceAll('[projects.','[ projects . ').replaceAll('"]','" ]'));
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-DESTINATION-UNRESOLVED');
+  for(const broken of [text+'\nnotes = '+q+'\n','projects = { }\n','[projects]\nother = 1\n'+text,'[[projects]]\n'+text,'[projects."a]\n'+text]){
     writeFileSync(config,broken);
     assert.equal((await ask('exec_command')).code,'IA-LOBBY-TRUST');
   }
@@ -439,6 +446,48 @@ test('an exempt repository keeps other tools out of members, nested repositories
   for(const input of [{path:join(repos.Office,'x')},{edits:[{filePath:join(repos.Office,'x')}]},{paths:['../x']}])
     assert.equal((await from('mcp__files__write_file',input)).code,'IA-LOBBY-COVERAGE');
   assert.equal((await from('mcp__files__write_file',{path:join(repos.Drafts,'x')})).denied,false);
+  symlinkSync(repos.Office,join(repos.Drafts,'link'),'junction');
+  for(const input of [...['filename','uri','destination','source','target'].map(k=>({[k]:join(repos.Office,'x')})),{uri:pathToFileURL(join(repos.Office,'x')).href},{path:'link/x'},{path:'sub/a.md'}])
+    assert.equal((await from('mcp__files__write_file',input)).code,'IA-LOBBY-COVERAGE',JSON.stringify(input));
+  for(const input of [{path:'src/new/a.md'},{uri:'https://example.com/a'},{source:'main'}])
+    assert.equal((await from('mcp__files__write_file',input)).denied,false,JSON.stringify(input));
+});
+test('a lobby that cannot be verified leaves projects it never listed alone',async t=>{
+  const {home,trust,repos}=lobbyFixture(t),other=sandbox(t,'other-'),pointer=join(home,'ia-guard','lobby.json');
+  const file=join(JSON.parse(readFileSync(pointer,'utf8')).folder,'.ia','office','projects.json');
+  const broken=root=>!!registry(home,root,dir=>dir).broken;
+  writeFileSync(file,readFileSync(file,'utf8').replace('Sample','Changed'));
+  assert.deepEqual([broken(other),broken(repos.Apps)],[false,true]);
+  writeFileSync(pointer,'{');
+  assert.equal(broken(other),true);
+  writeFileSync(join(home,'ia-guard','members.json'),JSON.stringify({roots:[repos.Apps]}));
+  assert.deepEqual([broken(other),broken(repos.Apps)],[false,true]);
+  writeFileSync(join(home,'ia-guard','members.json'),'{');
+  assert.equal(broken(other),true);
+  trust('Apps');
+});
+test('a folder used as projectId must be the destination',async t=>{
+  const {connect,repos}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const prepare=projectId=>server.call('ia_lobby_handoff',{action:'prepare',projectId,packet});
+  assert.equal((await prepare(repos.Remote)).refused,'IA-LOBBY-HANDOFF-MISMATCH');
+  assert.equal((await prepare(repos.Office)).body.destination,'Office');
+});
+test('repair keeps the file mode, skips an empty group and changes nothing it cannot finish',t=>{
+  const home=sandbox(t),{version}=JSON.parse(readFileSync(join(PLUGIN,'.codex-plugin','plugin.json'),'utf8'));
+  const cache=join(home,'plugins','cache','inventarch','ia');
+  for(const part of ['scripts','config/workbench','.codex-plugin'])cpSync(join(PLUGIN,part),join(cache,version,part),{recursive:true});
+  const file=join(home,'hooks.json'),guard=v=>({hooks:[{type:'command',command:'node '+join(cache,v,'scripts','codex-pre-tool.mjs')}]});
+  mkdirSync(file);
+  assert.equal(apply(home,{register:true}).applied,false);
+  assert.equal(existsSync(join(home,'ia-guard','enabled')),false);
+  rmSync(file,{recursive:true});
+  writeFileSync(file,JSON.stringify({hooks:{PreToolUse:[null,guard('0.0.1')]}}),{mode:0o644});
+  const {mode}=statSync(file);
+  assert.ok(diagnoseInstallation(home).problems.some(p=>p.code==='IA-LOBBY-GUARD-GONE'));
+  assert.equal(apply(home).applied,true);
+  assert.equal(statSync(file).mode,mode);
+  assert.equal(diagnoseInstallation(home).problems.some(p=>/^IA-LOBBY-GUARD-(?:GONE|MISMATCH)$/.test(p.code)),false);
 });
 test('a stopped server ends its sessions for the guard',async t=>{
   const {connect,ask}=lobbyFixture(t),server=connect('Knowledge');
@@ -584,13 +633,21 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
     'Billing needs a new field. Office is fine','Update mobile-app to call the plugin','Add Office\'s login screen to the mobile client','Port the Office checkout into the storefront'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   for(const text of ['Do not touch Office','Change the header, leave Office alone','In the payments repo, fix the retry'])
-    assert.equal(read(text,'Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+    assert.equal(read(text,'Office'),'IA-LOBBY-DESTINATION-CONFLICT',text);
+  // The name alone is not enough. It must be what the work aims at.
+  for(const text of ['Fix the login page using the platform kb and the plugin','Fix the login page using the design tokens of the plugin','Fix the login page, stay out of the plugin','The plugin is frozen','Ask about the plugin'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  // An explicit label settles an unknown service or a plain mention.
+  assert.equal(read('Fix the login service','Office'),'Office<');
+  assert.equal(read('Fix the header with a note about the plugin','Office'),'Office<Marketplace');
+  assert.equal(read('Fix the header, the plugin is forbidden','Marketplace'),'IA-LOBBY-DESTINATION-CONFLICT');
+  assert.equal(read('Fix it','../Office'),'IA-LOBBY-DESTINATION-UNKNOWN');
   assert.equal(read('Do not change the plugin, fix the login page','Office'),'Office<Marketplace');
   assert.equal(read('Without breaking tests, update Office','Office'),'Office<');
   assert.equal(read('Based on the kb, Office needs a new page'),'Office<Knowledge');
   assert.equal(read('Fix this project in the Office repo'),'Office<');
   assert.equal(read('Port the office app into the Website repo','Office'),'Office<');
-  assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
+  assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-CONFLICT');
   assert.equal(read('Summarize using the kb'),'IA-LOBBY-DESTINATION-UNRESOLVED');
   assert.equal(read('Fix the login page using the kb','Office'),'Office<Knowledge');
   assert.equal(read('Move a rule from the kb to Office','office'),'Office<Knowledge');

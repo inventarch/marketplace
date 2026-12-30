@@ -1,4 +1,5 @@
 import {lstatSync,readFileSync,readdirSync,realpathSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import { dirname, isAbsolute,join,relative,resolve,sep } from 'node:path';
 import {digest} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
@@ -166,7 +167,18 @@ const whole=Symbol('own repository');
 const shells=/^(?:exec_command|shell|shell_command|local_shell|unified_exec|write_stdin|view_image|apply_patch|Write|Edit)$/;
 function strays(root,cwd,value,key='',depth=0){
   if(depth>8)return true;
-  if(typeof value==='string')return /(?:path|file|dir|directory|folder|root)s?$/i.test(key)&&(isAbsolute(value)||/(?:^|[\\/])\.\.(?:[\\/]|$)/.test(value))&&!!escape(relative(root,resolve(cwd,value)));
+  if(typeof value==='string'){
+    if(!/(?:path|file|filename|dir|directory|folder|root|uri|source|target|destination)s?$/i.test(key))return false;
+    let path=value;
+    if(/^file:/i.test(value))try{path=fileURLToPath(value)}catch{return true}
+    else if(/^[a-z][a-z0-9+.-]+:\/\//i.test(value))return false;
+    const target=resolve(cwd,path);
+    // Follow links in the part that exists. The rest cannot hold one yet.
+    let real=target;
+    while(!lstatSync(real,{throwIfNoEntry:false})&&dirname(real)!==real)real=dirname(real);
+    try{real=resolve(realpathSync.native(real),relative(real,target))}catch{return true}
+    return !!escape(relative(root,real))||nested(root,real);
+  }
   if(!value||typeof value!=='object')return false;
   return Object.entries(value).some(([name,item])=>strays(root,cwd,item,Array.isArray(value)?key:name,depth+1));
 }
@@ -215,11 +227,12 @@ export function refusal(event,selection,record){
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
     return say(code,why+(absent?' Separately, '+key+' is not bound in this workspace.':''));
   }
-  const move=read?'Observation':patch?'Synthesis':tool==='spawn_agent'?'Delegation':'Execution';
-  const effect=read?'read':patch?'local-write':null;
-  if(!p.moves.includes(move)||effect&&!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',(p.workspaceOnly?'This workspace declares no desk, so only its steward\'s Observation applies. The workspace':'Desk')+' mandate refuses '+move+' for '+p.desk+'.');
+  // No record can allow these, so do not send the owner to change one.
+  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  const move=read?'Observation':'Synthesis';
+  const effect=read?'read':'local-write';
+  if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
   if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
-  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','No verified adapter for this tool and its execution scope.');
   if(patch){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
     const targets=patchTargets(input);
@@ -240,12 +253,13 @@ export function refusal(event,selection,record){
     const match=one(lock.packages.filter(a=>a.id.split('/').pop().replace(/-kit$/,'')===p.stage.kit));
     if(match?.id!==m.kit)return say('IA-LOBBY-ASSIGNMENT','Stage kit mismatch.');
   }
-  if(m.required.length)return say('IA-LOBBY-EVIDENCE-REQUIRED','Required kit execution evidence is outstanding.');
+  if(m.required.length)return say('IA-LOBBY-EVIDENCE-REQUIRED','The method requires check evidence, and this guard has no way to record it.');
   if(!read){
     const lock=JSON.parse(readFileSync(join(root,'.ia','distributions.lock.json'),'utf8'));
     const pkg=one(lock.packages.filter(a=>a.id===m.kit));
     if(pkg?.archive!==m.archive||pkg.version!==m.version)return say('IA-LOBBY-METHOD-STALE','Effective kit differs from project lock.');
   }
   if(fingerprint(m.kitRoot)!==m.material)return say('IA-LOBBY-METHOD-STALE','Kit changed. Resolve the method again.');
-  if(!read&&(m.conditional||m.runner.length))return say('IA-LOBBY-EVIDENCE-REQUIRED','Conditional rules or runner execution remain unverified.');
+  // The runner lists every check a kit offers. Only required ones count.
+  if(!read&&m.conditional)return say('IA-LOBBY-EVIDENCE-REQUIRED','The method has rules that apply only sometimes, and this guard cannot tell when.');
 }

@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "97863195f26465ad25a5e6bb1cc3e8e4ea319a5706f3b433aa9254e020f00093"
+      "sha256": "b1303b20c529160538b956bd9a6fbdd618807cc89683e1e3538b7072eaad6446"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1393,11 +1393,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-handoff.mjs",
-      "sha256": "1b98dcd7ef8a8e0b2104e4c98523dd0a0d7efc45892523125ffbad7f4eb83534"
+      "sha256": "053447df16297e9d72bfd3ff98e666f88c0246239185bc2f8229db5dde224d6b"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "5f9508d9c40499351e7c95a347239f736d9319c7154f021c6cca675ad010d07f"
+      "sha256": "58b616feb0f3c2a4ac18699b86fc4ecd4c96474b31ad1d9afb8c658b39f0dced"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-route.mjs",
-      "sha256": "101ef2446afdc77d6d7d6568ab70e4a6f5aec78b1c1c51282777575f2fcee95f"
+      "sha256": "f72fa12407f4d3868bd7329e3e3e95f9473ee95dba3c839909e01b2bb77ab036"
     },
     {
       "path": "plugins/ia/scripts/lib/design-client.mjs",
@@ -1445,11 +1445,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-contract.mjs",
-      "sha256": "f200916546dbee6d535a9ea45ff7c08f1bd184db490ce13e700d0b8e2e78db81"
+      "sha256": "10754f219bbfc7cecbf6ebed007d98a11b6d976b6cbcbf58255d2da1cdf02a50"
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
-      "sha256": "4b4a1331a47eee0f98a8375492eee5de82a9bd8896ef0b89cf225f494e0bf902"
+      "sha256": "27b3d5fffdd5a9d0b6cc0ce6bfe48a96d5d932a158208698c28417cea927b5b1"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "05033a39674af5e82a057e68b8e72b1deb46c75c102bdff4796705424ec0c00c"
+      "sha256": "708ee3103be13d53c4e2672a724db5de01856d3897c0b310359e55769a2f5c08"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",
@@ -1529,7 +1529,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-context.mjs",
-      "sha256": "dfb16f3942d0254ad60c298b80a283f652136530dbfb3395397115ee3358a0ab"
+      "sha256": "eae418bf0157a51e98d27b25103cddbcb48ec867e11f917d24e80dc06b45b388"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-position.mjs",
@@ -1549,7 +1549,7 @@
     },
     {
       "path": "plugins/ia/scripts/lobby-repair.mjs",
-      "sha256": "3581047f915187f512b94a2ec21edd3787c6921b79438e5998dd4493145c4c3e"
+      "sha256": "7a3b42d7286fbc710ce54861643722c27312d7be06033b2127e7e32395843266"
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
@@ -1581,7 +1581,7 @@
     },
     {
       "path": "plugins/ia/scripts/workbench-server.mjs",
-      "sha256": "5afabf5a2755204ac9e59d0e07b130506c534347b8bf782d88f4f43384ddc9cb"
+      "sha256": "55fe3f5cb04a6b29e51a44b25fbb3a4625b0a645e449266957bd00607fb77fc7"
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",

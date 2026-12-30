@@ -86,8 +86,10 @@ test('desk coverage and actual method evidence intersect on every patch',t=>{
   for(const changes of [{moves:[]},{effects:[]},{stage:{actor:'other',status:'start'}},
     {stage:{actor:'editor',status:'accept'}},{stage:{actor:'editor',status:'start',kit:'another'}}])
     assert.ok(check(event,{...policy,...changes}));
-  for(const changes of [{key:'work.task'},{version:'2.0.0'},{conditional:true},{runner:['lint']},{required:['check']}])
+  for(const changes of [{key:'work.task'},{version:'2.0.0'},{conditional:true},{required:['check']}])
     assert.ok(check(event,policy,{...method,...changes}));
+  // A kit offers checks without requiring them, as every bundled delivery kit does.
+  assert.equal(check(event,policy,{...method,runner:['lint']}),undefined);
   const observe=enrollment(home);
   const open={structuredContent:{mode:'local',activeWorkspace:{admitted:true,context:{root:'owner'}}},[authority]:policy};
   const read=()=>current(home,'chat',selection);

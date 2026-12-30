@@ -2,7 +2,7 @@
 // the destination. It never moves authority: the new conversation runs the
 // lobby and session handshake itself.
 import {closeSync,existsSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {isAbsolute,join,relative} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {digest} from './workbench-source.mjs';
 import {LobbyError} from './lobby-contract.mjs';
@@ -90,6 +90,9 @@ function write(home,thread,record){
 export function prepare(home,thread,route,name,{packet,projectId},issued,now=Date.now()){
   if(typeof projectId!=='string'||!projectId.trim()||projectId.length>4096)
     throw new LobbyError('IA-LOBBY-ARGUMENTS','Pass the destination\'s projectId from list_projects.');
+  // Codex normally returns an opaque id. Only a folder can be compared here.
+  if(isAbsolute(projectId)&&relative(route.target,projectId)!=='')
+    throw new LobbyError('IA-LOBBY-HANDOFF-MISMATCH','The projectId names another folder than '+name+'.');
   checkPacket(packet,issued);
   const previous=readHandoff(home,thread);
   const job=digest(JSON.stringify([route.target,projectId,packet]));

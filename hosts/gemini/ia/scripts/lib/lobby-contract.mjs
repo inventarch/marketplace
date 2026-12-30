@@ -41,11 +41,12 @@ export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:own(),contrac
 // the person can (codex-bypass.mjs).
 const RESTART='Restart Codex so the server loads the installed release, then call ia_open_explorer again.';
 const REOPEN='Call ia_open_explorer with the objective and set destination to the label of one attached repository.';
-const SESSION='Call ia_session without arguments.';
+const SESSION='Call ia_open_explorer with the objective, then ia_session without arguments.';
 const OWNER='The workspace owner must change its records. Nothing in the lobby can grant this.';
 export const CODES={
   'IA-LOBBY-DESTINATION-UNRESOLVED':REOPEN,
   'IA-LOBBY-DESTINATION-AMBIGUOUS':REOPEN,
+  'IA-LOBBY-DESTINATION-CONFLICT':'Call ia_open_explorer again with an objective that says the work belongs in the chosen repository, or choose the one it names.',
   'IA-LOBBY-DESTINATION-UNKNOWN':REOPEN,
   'IA-LOBBY-DESTINATION-UNAVAILABLE':'Trust the exact repository folder in Codex, or choose another attached repository.',
   'IA-LOBBY-DESTINATION-PREVIEW':'Native execution is not available there. Browse it, or ask its owner to set up IA.',
@@ -53,7 +54,7 @@ export const CODES={
   'IA-LOBBY-WORKSPACE-RESTORE':'Its owner restores the locked release there with the workspace\'s own pinned ia restore command. Then call ia_open_explorer again.',
   'IA-LOBBY-TRUST':'Write each trusted project in the Codex config.toml as its own [projects.\'<folder>\'] table with one trust_level line. Then try again.',
   'IA-LOBBY-SOURCE':'The workspace owner replaces links and unreadable files under .ia/src with ordinary files.',
-  'IA-LOBBY-REGISTRY':'The owner opens their private Office folder and confirms the project registry again.',
+  'IA-LOBBY-REGISTRY':'The owner opens their private Office folder and confirms the project registry again. If that folder moved or no longer exists, they correct or remove ia-guard/lobby.json in the Codex home.',
   'IA-LOBBY-ROUTE-STALE':REOPEN,
   'IA-LOBBY-DIRECTORY-MISMATCH':'Run the tool from the conversation\'s own project folder.',
   'IA-LOBBY-ROOT-OVERRIDE':'Remove root. The lobby registry selects it.',
@@ -72,8 +73,8 @@ export const CODES={
   'IA-LOBBY-BINDING-MISSING':'Preview a binding with the ia:init skill in that workspace. Its owner applies it.',
   'IA-LOBBY-METHOD-REQUIRED':'Call ia_method with the named key and packetContract 3.',
   'IA-LOBBY-METHOD-STALE':'Call ia_method again with packetContract 3.',
-  'IA-LOBBY-EVIDENCE-REQUIRED':'Run the packet\'s required checks through the workspace\'s own runner first.',
-  'IA-LOBBY-OPERATION-UNSUPPORTED':'Use a supported adapter for this step, or ask the person to run it. A handoff only helps for work in another repository.',
+  'IA-LOBBY-EVIDENCE-REQUIRED':'Resolve the method again with packetContract 3. If this repeats, the owner binds a method without this requirement, or the person decides whether to lift the guard.',
+  'IA-LOBBY-OPERATION-UNSUPPORTED':'Ask the person to run this step, or to decide whether to lift the guard.',
   'IA-LOBBY-HANDOFF-REQUIRED':'Select the other repository with ia_open_explorer, call ia_lobby_handoff with action prepare, then pass its prompt and target to create_thread unchanged.',
   'IA-LOBBY-HANDOFF-MISMATCH':'Call ia_lobby_handoff with action prepare again and pass its result unchanged.',
   'IA-LOBBY-HANDOFF-UNCERTAIN':'Call ia_lobby_handoff with action verify before any retry.',
@@ -82,6 +83,7 @@ export const CODES={
   'IA-LOBBY-GUARD-SETUP':'Outside the conversation, preview scripts/lobby-repair.mjs --register, then run it with --apply.',
   'IA-LOBBY-BINDINGS-UNREADABLE':'The workspace owner repairs .ia/bindings.json. The ia:doctor skill names the fault.',
   'IA-LOBBY-GUARD-MISMATCH':'Preview scripts/lobby-repair.mjs outside the conversation, then run it with --apply.',
+  'IA-LOBBY-GUARD-GONE':'Outside the conversation, run scripts/lobby-repair.mjs --apply from the installed release, then restart Codex.',
   'IA-LOBBY-GUARD-ABSENT':'The guard is optional. To register it, preview scripts/lobby-repair.mjs outside the conversation.',
   'IA-LOBBY-SERVER-RESTART':RESTART,
 };

@@ -4,7 +4,7 @@
 // tool guard runs. Installing a release stays with Codex, and restarting it
 // stays with the person. --register adds the guard where there is none.
 // --release-handoff <id> records that the person saw no thread for a handoff.
-import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
+import {copyFileSync,chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
 import {isAbsolute,join} from 'node:path';
@@ -51,22 +51,24 @@ export function apply(home,options){
   const step=planned.steps.find(s=>s.apply==='guard');
   const records=planned.steps.find(s=>s.apply==='records');
   if(!planned.ok||!step&&!records)return {...planned,applied:false};
-  // Records first. A guard without them would refuse every tool.
-  if(records){mkdirSync(join(home,'ia-guard'),{recursive:true,mode:0o700});writeFileSync(records.to,'',{flag:'wx',mode:0o600})}
-  if(!step)return {...planned,applied:true};
-  const file=join(home,'hooks.json');
+  // Records before the guard. A guard without them would refuse every tool.
+  const enable=()=>{if(records){mkdirSync(join(home,'ia-guard'),{recursive:true,mode:0o700});writeFileSync(records.to,'',{flag:'wx',mode:0o600})}};
+  if(!step){enable();return {...planned,applied:true}}
+  const file=join(home,'hooks.json'),stat=lstatSync(file,{throwIfNoEntry:false});
+  if(stat&&!stat.isFile())throw Error('hooks.json is not a regular file');
   const before=existsSync(file)?readFileSync(file,'utf8'):undefined;
-  if(before!==undefined&&!lstatSync(file).isFile())throw Error('hooks.json is not a regular file');
   const data=before===undefined?{hooks:{}}:JSON.parse(before.replace(/^\uFEFF/,''));
   data.hooks??={};
   if(step.from){
-    for(const group of data.hooks.PreToolUse)for(const hook of group.hooks??[])if(hook.command===step.from)hook.command=step.to;
+    for(const group of data.hooks.PreToolUse)for(const hook of group?.hooks??[])if(hook?.command===step.from)hook.command=step.to;
   }else (data.hooks.PreToolUse??=[]).push({hooks:[{type:'command',command:step.to,timeout:35,statusMessage:'Checking IA workspace and session'}]});
   let backup;
   if(before!==undefined){backup=file+'.'+new Date().toISOString().replace(/[:.]/g,'-')+'.bak';copyFileSync(file,backup)}
   if((existsSync(file)?readFileSync(file,'utf8'):undefined)!==before)throw Error('hooks.json changed. Run the preview again.');
   const temp=file+'.'+randomUUID();
   writeFileSync(temp,JSON.stringify(data,null,2)+'\n',{flag:'wx',mode:0o600});
+  if(stat)chmodSync(temp,stat.mode&0o777);
+  enable();
   renameSync(temp,file);
   return {...planned,applied:true,backup};
 }

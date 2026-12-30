@@ -24,16 +24,37 @@ const asset=name=>readFileSync(join(plugin,'config','workbench',name),'utf8');
 
 // The caller must be able to tell "not trusted" from "cannot tell".
 const plainStrings=text=>text.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g,'""');
-function unreadableTrust(raw){
-  const text=plainStrings(raw);
-  return /"""|'''/.test(text)||/^\s*["']?projects["']?\s*[.=]/m.test(text)||
-    text.split(/\r?\n/).some(line=>/^\s*\[+\s*["']?projects\b/.test(line)&&!/^\s*\[projects\.(?:'[^']+'|"(?:\\.|[^"\\])+")\]\s*(?:#.*)?$/.test(line));
+// Only what can declare project trust matters. An unreadable declaration makes
+// every folder unknown. Another table with a key called projects does not.
+function trustTables(raw){
+  const text=plainStrings(raw),projects=new Map();
+  if(/"""|'''/.test(text))return;
+  let table='',current;
+  for(const line of text.split(/\r?\n/)){
+    if(/^\s*\[/.test(line)){
+      table='other';current=undefined;
+      const own=/^\s*(\[\[?)\s*(?:projects|"projects"|'projects')\s*([.\]].*)$/.exec(line);
+      if(!own)continue;
+      if(own[1]==='[[')return;
+      if(/^\]\s*(?:#.*)?$/.test(own[2])){table='projects';continue}
+      const key=/^\.\s*(?:('[^']*')|("(?:\\.|[^"\\])*")|[\w-]+)\s*([.\]])/.exec(own[2]);
+      if(!key)return;
+      // A nested table declares no trust, and a bare key is never a folder.
+      if(key[3]==='.'||!key[1]&&!key[2])continue;
+      let folder;
+      try{folder=key[1]?key[1].slice(1,-1):JSON.parse(key[2])}catch{return}
+      if(isAbsolute(folder))current=folder;
+    }else if(table===''&&/^\s*["']?projects["']?\s*[.=]/.test(line)||table==='projects'&&/^\s*[^\s#]/.test(line))return;
+    else if(current&&/^\s*trust_level\s*=/.test(line))
+      projects.set(current,/^\s*trust_level\s*=\s*["']trusted["']\s*(?:#.*)?$/.test(line));
+  }
+  return projects;
 }
 export function trustUnknown(home){
   const file=join(home,'config.toml');
   try{
     const info=lstatSync(file,{throwIfNoEntry:false});
-    return !!info&&(!info.isFile()||info.size>2*1024*1024||unreadableTrust(readFileSync(file,'utf8')));
+    return !!info&&(!info.isFile()||info.size>2*1024*1024||!trustTables(readFileSync(file,'utf8')));
   }catch{return true}
 }
 
@@ -44,22 +65,8 @@ export function projectTrust(home,cwd){
     const file=join(home,'config.toml');
     const info=lstatSync(file);
     if(!info.isFile()||info.size>2*1024*1024)return;
-    const text=readFileSync(file,'utf8');
-    if(unreadableTrust(text))return;
-    const projects=new Map();
-    let current;
-    for(const line of plainStrings(text).split(/\r?\n/)){
-      if(/^\s*\[/.test(line)){
-        current=undefined;
-        const match=/^\s*\[projects\.(('[^']+')|("(?:\\.|[^"\\])+"))\]\s*(?:#.*)?$/.exec(line);
-        if(match){
-          const key=match[2]?match[2].slice(1,-1):JSON.parse(match[3]);
-          if(isAbsolute(key))current=key;
-        }
-      }else if(current&&/^\s*trust_level\s*=/.test(line)){
-        projects.set(current,/^\s*trust_level\s*=\s*["']trusted["']\s*(?:#.*)?$/.test(line));
-      }
-    }
+    const projects=trustTables(readFileSync(file,'utf8'));
+    if(!projects)return;
     for(let dir=cwd;;dir=dirname(dir)){
       for(const [key,ok] of projects){
         if(relative(key,dir)==='')return ok&&realpathSync.native(key)===dir?dir:undefined;
@@ -152,7 +159,8 @@ function launch(root,version,entry) {
   }
   child.on('error',()=>stop());
   child.on('exit',stop);
-  child.stdin.on('error',stop);
+  // The write can fail before the exit event arrives. Both mean unavailable.
+  child.stdin.on('error',()=>stop());
   createInterface({input:child.stdout}).on('line',line=>{
     try{
       const msg=JSON.parse(line);

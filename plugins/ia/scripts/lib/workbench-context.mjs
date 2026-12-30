@@ -63,7 +63,7 @@ export function describeContext(rows, data, read, digest) {
       if(!key(activity.replace(/\.\*$/,'.all')))continue;
       for(const option of [options].flat()){
         if(option?.kit!==pkg.id||!key(option.capability))continue;
-        add({id:'route/'+pkg.id+'/'+activity+'/'+option.capability,title:activity+' â†’ '+option.capability,
+        add({id:'route/'+pkg.id+'/'+activity+'/'+option.capability,title:activity+' \u2192 '+option.capability,
           status:'Configured',word:'binding',locator:'.ia/bindings.json#'+activity},id);
       }
     }

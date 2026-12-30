@@ -83,6 +83,8 @@ export function diagnoseInstallation(home,plugin=PLUGIN){
     guard={registered:hooks.length,enabled,...(folder?describe(folder):undefined)};
     if(hooks.length&&!enrolled(home))add('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.');
     if(!hooks.length)add('IA-LOBBY-GUARD-ABSENT','No IA tool guard is registered in Codex.');
+    else if(hooks.length===1&&folder&&!existsSync(join(folder,'scripts','codex-pre-tool.mjs')))
+      add('IA-LOBBY-GUARD-GONE','The registered guard belongs to a release that is no longer installed. No IA guard runs now.');
     else if(hooks.length>1||!folder||!guard.build)add('IA-LOBBY-GUARD-MISMATCH','The registered guard is not one plain command for one installed release, or it skips some tools.');
     else if(guard.version!==latest||guard.build!==installed?.build)
       add('IA-LOBBY-GUARD-MISMATCH','The registered guard runs '+guard.version+', and '+latest+' is installed.');
