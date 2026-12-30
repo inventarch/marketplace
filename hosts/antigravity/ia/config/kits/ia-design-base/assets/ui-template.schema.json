@@ -1,0 +1,722 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "ia.ui.template/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "placement": {
+      "type": "string",
+      "enum": [
+        "folio-page",
+        "conversation-inline",
+        "inspector-card"
+      ]
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "surface": {
+          "type": "string",
+          "enum": [
+            "background",
+            "card",
+            "popover",
+            "accent"
+          ]
+        },
+        "accent": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "proposed",
+            "grounded",
+            "owner",
+            "neutral"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "grounded",
+            "proposed",
+            "owner",
+            "success",
+            "warning",
+            "destructive",
+            "neutral"
+          ]
+        },
+        "typography": {
+          "type": "string",
+          "enum": [
+            "meta",
+            "control",
+            "body",
+            "item",
+            "section",
+            "page",
+            "mono"
+          ]
+        },
+        "density": {
+          "type": "string",
+          "enum": [
+            "comfortable",
+            "compact"
+          ]
+        }
+      },
+      "required": [
+        "surface",
+        "accent",
+        "status",
+        "typography",
+        "density"
+      ],
+      "additionalProperties": false
+    },
+    "slots": {
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slot"
+      }
+    },
+    "body": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "document"
+            },
+            "sections": {
+              "minItems": 1,
+              "maxItems": 64,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "slotIds": {
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                    }
+                  }
+                },
+                "required": [
+                  "heading",
+                  "slotIds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "sections"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "data-table"
+            },
+            "columns": {
+              "minItems": 1,
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "record-sourced",
+                      "observation-sourced",
+                      "derived-sourced",
+                      "reported-sourced",
+                      "candidate-sourced"
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "label",
+                  "origin"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "rows": {
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rowId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "standing": {
+                    "type": "string",
+                    "enum": [
+                      "ruled-contest",
+                      "document-mark",
+                      "record-status",
+                      "row-standing",
+                      "unmarked"
+                    ]
+                  },
+                  "cells": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/slot"
+                    }
+                  }
+                },
+                "required": [
+                  "rowId",
+                  "standing",
+                  "cells"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "columns",
+            "rows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "card-grid"
+            },
+            "cards": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cardId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "grounded",
+                      "proposed",
+                      "owner",
+                      "success",
+                      "warning",
+                      "destructive",
+                      "neutral"
+                    ]
+                  },
+                  "slotIds": {
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                    }
+                  }
+                },
+                "required": [
+                  "cardId",
+                  "title",
+                  "slotIds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "cards"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "key-value"
+            },
+            "slotIds": {
+              "minItems": 1,
+              "maxItems": 64,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,128}$"
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "slotIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "comparison-matrix"
+            },
+            "subjects": {
+              "minItems": 2,
+              "maxItems": 12,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "criteria": {
+              "minItems": 1,
+              "maxItems": 64,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "cells": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/slot"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "cells"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "subjects",
+            "criteria"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "declared-graph"
+            },
+            "nodes": {
+              "maxItems": 200,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "standing": {
+                    "type": "string",
+                    "enum": [
+                      "ruled-contest",
+                      "document-mark",
+                      "record-status",
+                      "row-standing",
+                      "unmarked"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "kind",
+                  "standing"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "edges": {
+              "maxItems": 500,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "predicate": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "predicate"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "nodes",
+            "edges"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "diff-proposal"
+            },
+            "proposalId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,128}$"
+            },
+            "candidateDigest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "hunks": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "changeKind": {
+                    "type": "string",
+                    "enum": [
+                      "add",
+                      "modify",
+                      "delete"
+                    ]
+                  },
+                  "before": {
+                    "type": "string",
+                    "maxLength": 65536
+                  },
+                  "after": {
+                    "type": "string",
+                    "maxLength": 65536
+                  }
+                },
+                "required": [
+                  "path",
+                  "changeKind"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "proposalId",
+            "candidateDigest",
+            "hunks"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arrangement": {
+              "type": "string",
+              "const": "bounded-choice-input"
+            },
+            "prompt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "selectionMode": {
+              "type": "string",
+              "enum": [
+                "single",
+                "multi"
+              ]
+            },
+            "actionId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,128}$"
+            },
+            "choices": {
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,128}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "destructive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "arrangement",
+            "prompt",
+            "selectionMode",
+            "actionId",
+            "choices"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "pinnedRevision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "placement",
+    "tokens",
+    "slots",
+    "body"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "record-sourced",
+            "observation-sourced",
+            "derived-sourced",
+            "reported-sourced",
+            "candidate-sourced"
+          ]
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "present",
+            "unknown",
+            "not-applicable",
+            "withheld"
+          ]
+        },
+        "standing": {
+          "type": "string",
+          "enum": [
+            "ruled-contest",
+            "document-mark",
+            "record-status",
+            "row-standing",
+            "unmarked"
+          ]
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "provenanceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "origin",
+        "availability",
+        "standing"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "availability"
+            ],
+            "properties": {
+              "availability": {
+                "const": "withheld"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "const": "record-sourced"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fieldPath"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

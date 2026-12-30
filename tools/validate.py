@@ -40,10 +40,11 @@ def _handler(script, argument, timeout, **flags):
 # A qualified set is event -> [(matcher, [(script under scripts/, argument, timeout, flags)])]; the hook file must equal
 # exactly this, so a widened matcher, a rewired or dropped handler, an added event, a changed timeout or flag fails.
 QUALIFIED_HOOKS = {
-    # public-core-hooks: one read-only SessionStart bootstrap at startup, resume and compact that prints the workspace's
+    # public-core-hooks: one SessionStart bootstrap at startup, resume and compact that prints the workspace's
     # identity and the resolve instruction, offers an InventArch account once per session at startup (never blocking,
     # suppressible), says once when a repository is governed but no installed kit declares governance handlers, and
-    # after a compaction re-injects the current task pin; it reads no credentials and never fetches.
+    # after a compaction re-injects the current task pin; it reads no credentials, never fetches, and writes only the kit
+    # registry that matches the person's Server option (public-server-choice).
     # public-kit-handlers: scripts/handlers.mjs runs the handlers installed kits declare (handlers.json, and onwrite.json
     # as tool post handlers) for every SessionStart source, UserPromptSubmit, PreToolUse on edits and shell commands,
     # PostToolUse on edits, shell commands and AskUserQuestion, and Stop; a fast silent no-op when no kit declares one,
@@ -59,21 +60,26 @@ QUALIFIED_HOOKS = {
         'Stop': [(None, [_handler('handlers.mjs', 'stop', 30)])],
     },
 }
-# public-account-connector (supersedes public-door-mcp): the core ships two MCP servers as .mcp.json at its root, exactly
-# these: the IA door and the InventArch account connector, server inventarch (HTTP, ACCOUNT_MCP_URL, OAuth client id
-# claude-code on callback port 43822; no secret, no token, the host runs the sign-in). The door is server ia,
+# public-server-choice (supersedes public-account-connector): the core ships two MCP servers as .mcp.json at its root, exactly
+# these: the IA door and the InventArch account connector, server inventarch (HTTP, at the server the person
+# picks in the plugin's Server option, SERVER_OPTION, Production by default; no OAuth client,
+# secret or token: Claude Code signs in under the identity its maker publishes, the only one the servers admit). The door is server ia,
 # run by node through scripts/door.mjs, which starts npx -y @inventarch/mcp-door at the plugin's IA pin (lib/cli.mjs
 # PINNED, held to sources.lock.json by tools/consistency.py) never through a shell (on Windows, where npx is a .cmd shim, it runs npm's npx-cli.js with node); and
 # told where the bundled kits are. Claude Code names its tools mcp__plugin_ia_ia__<tool>. No other plugin and no other
 # file may declare an MCP server.
-ACCOUNT_MCP_URL = 'https://api.inventarch.dev/mcp'
+# Only Claude Code has the option; the other hosts' connectors stay on Production, ACCOUNT_MCP_URL.
+SERVERS = ('https://api.inventarch.com', 'https://api.staging.inventarch.com', 'https://api.localhost')
+ACCOUNT_MCP_URL = SERVERS[0] + '/mcp'
+SERVER_OPTION = {'server': {'type': 'string', 'title': 'Server',
+                            'description': 'The InventArch server to connect to. Production: api.inventarch.com. Staging: api.staging.inventarch.com. Local: api.localhost, a server running on this computer.',
+                            'options': list(SERVERS), 'default': SERVERS[0]}}
 
 
 def qualified_mcp():
     return {'mcpServers': {'ia': {'command': 'node', 'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs'],
                                   'env': {'IA_KITS_DIR': '${CLAUDE_PLUGIN_ROOT}/config/kits'}},
-                           'inventarch': {'type': 'http', 'url': ACCOUNT_MCP_URL,
-                                          'oauth': {'clientId': 'claude-code', 'callbackPort': 43822}}}}
+                           'inventarch': {'type': 'http', 'url': '${user_config.server}/mcp'}}}
 
 
 MCP_PLUGINS = ('ia',)
@@ -93,7 +99,8 @@ def qualified_codex_mcp(root=ROOT):
     version = load(root / 'plugins/ia/.codex-plugin/plugin.json')['version']
     bootstrap = "const p=require('node:path'),h=process.env.CODEX_HOME||p.join(require('node:os').homedir(),'.codex');if(!p.isAbsolute(h))throw Error('Absolute Codex home required');import(require('node:url').pathToFileURL(p.join(h,'plugins','cache','inventarch','ia',process.argv[1],'scripts','workbench-server.mjs'))).then(m=>m.start('codex',h))"
     return {'mcpServers': {'ia': {'command': 'node', 'args': ['-e', bootstrap, version],
-                                  'env_vars': ['CODEX_HOME', 'IA_WORKBENCH_DISABLED']}}}
+                                  'env_vars': ['CODEX_HOME', 'IA_WORKBENCH_DISABLED']},
+                           'inventarch': {'type': 'http', 'url': ACCOUNT_MCP_URL}}}
 HOOK_PLUGINS = tuple(QUALIFIED_HOOKS)
 CODEX_HOOKS_OFF = {'hooks': {}}
 # A plugin may run Codex hooks only from a file its Codex manifest names and this table qualifies; none does yet.
@@ -435,6 +442,10 @@ def validate(root=ROOT):
             if host == 'codex' and name in MCP_PLUGINS:
                 # Codex reads a plugin's .mcp.json too, so the manifest names the Codex door file (decision public-door-codex).
                 require(manifest.pop('mcpServers', None) == CODEX_MCP_DOOR, name + ' names its door in Codex: its Codex manifest needs "mcpServers": "./.codex-mcp.json"')
+            if host == 'claude' and name in MCP_PLUGINS:
+                # The one option a plugin may ask for. The schema admits no userConfig, so any other manifest with one is refused.
+                require(json.dumps(manifest.pop('userConfig', None), sort_keys=True) == json.dumps(SERVER_OPTION, sort_keys=True),
+                        name + ' Server option differs from the qualified one: ' + p)
             schema_check(manifest, schema)
             require(manifest['name'] == name, 'plugin identity')
             if host == 'codex':
@@ -564,7 +575,7 @@ def validate(root=ROOT):
     record_coverage(root)
     host_run_checks(root)
     host_bundles(root)
-    require(pins['released']['cli'] == '3.11.1' and 'pending' not in pins, 'release standing: sources.lock.json pins the released 3.11.1 and no unreleased build')
+    require(pins['released']['cli'] == '3.13.0' and 'pending' not in pins, 'release standing: sources.lock.json pins the released 3.13.0 and no unreleased build')
     schema_check(load(root / 'examples/review-dossier.json'), load(root / 'schemas/review-dossier.schema.json'))
     return {'status':'passed', 'plugins':len(PLUGINS), 'selectedFiles':len(entries), 'skills':skills,
             'hostQualified':False, 'policyRatified':False}

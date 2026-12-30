@@ -21,7 +21,7 @@ Python 3.11 or later and Node.js `>=22.22.0 <23`. Run this once in each checkout
 npm ci
 ```
 
-It installs Biome, lefthook and the pinned `@inventarch/cli` 3.11.1, and lefthook installs this repository's Git hooks, which run the gates before each commit and push. `LEFTHOOK=0` skips them for one command; CI still runs them. Never use an `ia` on your `PATH` for this repository: the gates use the pinned one.
+It installs Biome, lefthook and the pinned `@inventarch/cli` 3.13.0, and lefthook installs this repository's Git hooks, which run the gates before each commit and push. `LEFTHOOK=0` skips them for one command; CI still runs them. Never use an `ia` on your `PATH` for this repository: the gates use the pinned one.
 
 To run the `ia` plugin's lanes in this repository, also install its three kits once per checkout (and again after a kit release):
 
@@ -49,11 +49,13 @@ python tools/validate.py
 python tools/selection.py --check
 node tools/bundle-kits.mjs --check
 node tools/kit.mjs index --check
+node tools/office-catalog.mjs --check
 node tools/kit.mjs package --check
 python tools/consistency.py --base origin/main
 node tools/release.mjs check
 npm run lint
 node tools/check-language.mjs
+node tools/check-kit-layering.mjs
 python -m unittest discover -s tests -v
 node --test "tests/*.test.mjs" "plugins/*/tests/*.test.mjs"
 ```

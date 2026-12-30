@@ -13,13 +13,22 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const lf = text => String(text).replace(/\r\n/g, '\n');
 const jsonText = value => `${JSON.stringify(value, null, 2)}\n`;
 
+// Antigravity 2.x resolves legacy IDE names (`view_file`, `replace_file_content`,
+// `multi_replace_file_content`, `write_to_file`) as aliases for its canonical
+// tools (`read_file`, `edit_file`, `write_file`), which causes duplicate tool-name
+// conflicts when mixed in one `tools:` allowlist. Retired/unmapped tool names
+// (`grep_search`, `find_by_name`) do not exist in Antigravity 2.x standard tools,
+// and `call_mcp_tool` is rejected in frontmatter `tools:` (`unknown component:
+// tool "call_mcp_tool" not found in registry` on Antigravity 2.43.1); instead,
+// `inheritMcp: true` provisions `call_mcp_tool`, `list_resources`, and
+// `read_resource` automatically at runtime. Map `Grep`/`Glob` to `read_file`.
 const AGY_TOOL_MAP = {
-  Read: ['view_file', 'read_file'],
-  Grep: ['grep_search', 'read_file'],
-  Glob: ['find_by_name', 'read_file'],
-  Edit: ['replace_file_content', 'edit_file'],
-  MultiEdit: ['multi_replace_file_content', 'replace_file_content', 'edit_file'],
-  Write: ['write_to_file', 'write_file'],
+  Read: ['read_file'],
+  Grep: ['read_file'],
+  Glob: ['read_file'],
+  Edit: ['edit_file'],
+  MultiEdit: ['edit_file'],
+  Write: ['write_file'],
   Bash: ['run_command', 'manage_task'],
   PowerShell: ['run_command', 'manage_task'],
   WebSearch: ['search_web'],
@@ -93,8 +102,8 @@ function parseFrontmatter(text) {
 function mapTools(csv, table, host) {
   const out = [];
   for (const token of String(csv ?? '').split(',').map(s => s.trim()).filter(Boolean)) {
-    const mcpDoorMatch = host === 'gemini' ? /^mcp__plugin_ia_ia__([A-Za-z0-9_]+)$/.exec(token) : null;
-    const mappedList = mcpDoorMatch ? [`mcp_ia_${mcpDoorMatch[1]}`] : (table[token] ?? []);
+    const geminiDoorMatch = host === 'gemini' ? /^mcp__plugin_ia_ia__([A-Za-z0-9_]+)$/.exec(token) : null;
+    const mappedList = geminiDoorMatch ? [`mcp_ia_${geminiDoorMatch[1]}`] : (table[token] ?? []);
     for (const mapped of mappedList) {
       if (!out.includes(mapped)) out.push(mapped);
     }
@@ -146,11 +155,11 @@ Resolve \`../../\` relative to the loaded \`SKILL.md\` file's containing directo
 - **Three model-invocable lanes:** \`work\`, \`knowledge\` and \`delivery\` call the IA door MCP server (\`ia_session\`, \`ia_catalogue\`, \`ia_method\`), passing \`root\` as the active workspace root when needed, or fall back to \`scripts/resolve.mjs\`. \`init\`, \`doctor\` and \`delegate\` are operator-invoked workflows; never run \`delegate\` unless the person explicitly asks for cross-model delegation.
 - **Bundled MCP servers (\`mcp_config.json\`):**
   - \`ia\`: launches \`scripts/door.mjs\` over stdio with \`IA_KITS_DIR\` pointed at the bundled \`config/kits\`.
-  - \`inventarch\`: connects over Streamable HTTP to \`https://api.inventarch.dev/mcp\` using PKCE loopback OAuth Dynamic Client Registration.
+  - \`inventarch\`: connects over Streamable HTTP to \`https://api.inventarch.com/mcp\` using PKCE loopback OAuth Dynamic Client Registration.
 - **Lifecycle hooks (\`hooks.json\`):** \`scripts/agy-hook.mjs\` runs \`SessionStart\`, \`PreInvocation\`, \`PreToolUse\` (fail-closed in \`.ia/governance.json\` workspaces), \`PostToolUse\` (buffered into \`PLUGIN_DATA\`), \`PostInvocation\` (flushing buffered post-tool and \`.ia\` advisory context), and \`Stop\` (guarded by \`continuationActive\`, \`executionNum\`, and a one-continuation-per-turn cap).
-- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`view_file\`/\`grep_search\`/\`find_by_name\` (or \`read_file\` in Antigravity 2.0 / \`agy\`), \`Edit\`/\`MultiEdit\` to \`replace_file_content\`/\`multi_replace_file_content\` (or \`edit_file\`), \`Write\` to \`write_to_file\` (or \`write_file\`), \`Bash\`/\`PowerShell\` to \`run_command\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
+- **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`read_file\` plus IA door MCP queries via \`inheritMcp: true\` (which provisions \`call_mcp_tool\` at runtime; or \`run_command\` for search in command-capable agents), \`Edit\`/\`MultiEdit\` to \`edit_file\`, \`Write\` to \`write_file\`, \`Bash\`/\`PowerShell\` to \`run_command\` and \`manage_task\`, and \`AskUserQuestion\` to \`ask_question\` (or plain-text clarification for yes/no questions).
 - **Subagents (\`agents/*.md\`):** \`reader\`, \`checker\`, \`worker\` and \`upkeep\` ship with native Antigravity subagent frontmatter (\`subagent: true\`, \`mainAgent: false\`). Never report a check as verified without \`scripts/check.mjs\` output.
-- **CLI hygiene:** scripts resolve \`@inventarch/cli@3.11.1\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.11.1\`).
+- **CLI hygiene:** scripts resolve \`@inventarch/cli@3.13.0\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.13.0\`).
 `);
 }
 
@@ -168,11 +177,11 @@ Resolve \`../../\` relative to a loaded \`SKILL.md\` file's containing directory
 - **Three lanes and operator skills:** \`work\`, \`knowledge\` and \`delivery\` call the IA door MCP server (\`ia_session\`, \`ia_catalogue\`, \`ia_method\`), or fall back to \`scripts/resolve.mjs\`. Use \`init\` for setup, \`doctor\` for diagnostics, and \`delegate\` (\`--to <codex|claude|gemini>\`) only when the person explicitly asks.
 - **Bundled MCP servers (\`gemini-extension.json\`):**
   - \`ia\`: runs \`node "\${extensionPath}/scripts/door.mjs"\` with \`IA_KITS_DIR\` set to \`\${extensionPath}/config/kits\`.
-  - \`inventarch\`: connects to \`https://api.inventarch.dev/mcp\` with OAuth PKCE (\`clientId: "gemini-cli"\`).
+  - \`inventarch\`: connects to \`https://api.inventarch.com/mcp\` with OAuth PKCE (\`clientId: "gemini-cli"\`).
 - **Lifecycle hooks (\`hooks/hooks.json\`):** \`scripts/gemini-hook.mjs\` wires \`SessionStart\`, \`BeforeAgent\`, \`BeforeTool\` (fail-closed in \`.ia/governance.json\` workspaces), \`AfterTool\` (running kit post handlers and \`onwrite.json\` checks), and \`AfterAgent\`, emitting strictly one JSON object on stdout.
 - **Tool mapping:** map \`Read\`/\`Grep\`/\`Glob\` to \`read_file\`/\`grep_search\`/\`glob\`, \`Edit\` to \`replace\`, \`Write\` to \`write_file\`, and \`Bash\` to \`run_shell_command\`.
 - **Agents (\`agents/*.md\`):** \`reader\`, \`checker\`, \`worker\` and \`upkeep\` define bounded role briefs and tool allowlists (including the IA door's \`mcp_ia_*\` tools). Never report a check as verified without \`scripts/check.mjs\` output.
-- **CLI hygiene:** scripts resolve \`@inventarch/cli@3.11.1\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.11.1\`).
+- **CLI hygiene:** scripts resolve \`@inventarch/cli@3.13.0\` via \`IA_CLI_PATH\`, the repository install, or \`npx\`, never a bare \`ia\` on \`PATH\` and never a shell (\`ia.mjs init\` and \`ia.mjs doctor\` keep \`--host claude\` on \`@inventarch/cli@3.13.0\`).
 `);
 }
 
@@ -217,7 +226,7 @@ function antigravityMcpConfig() {
         ],
       },
       inventarch: {
-        url: 'https://api.inventarch.dev/mcp',
+        url: 'https://api.inventarch.com/mcp',
       },
     },
   };
@@ -297,7 +306,7 @@ function geminiManifest(claude) {
         },
       },
       inventarch: {
-        httpUrl: 'https://api.inventarch.dev/mcp',
+        httpUrl: 'https://api.inventarch.com/mcp',
         oauth: {
           enabled: true,
           clientId: 'gemini-cli',

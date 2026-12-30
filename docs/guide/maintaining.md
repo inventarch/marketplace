@@ -65,7 +65,7 @@ A kit release is two commits: a sources commit, then a stamp commit that records
 
 ## The gates
 
-`npm ci` at the root installs Biome, lefthook and the pinned `@inventarch/cli` 3.11.1, and lefthook installs the Git hooks. The same checks run in three places:
+`npm ci` at the root installs Biome, lefthook and the pinned `@inventarch/cli` 3.13.0, and lefthook installs the Git hooks. The same checks run in three places:
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>
@@ -73,7 +73,7 @@ A kit release is two commits: a sources commit, then a stamp commit that records
 ```mermaid
 flowchart TD
   subgraph Local["On your machine (lefthook.yml)"]
-    PC["pre-commit: validate, selection, bundle,<br/>index, package, consistency,<br/>release notes, lint, language"]
+    PC["pre-commit: validate, selection, bundle,<br/>index, package, consistency,<br/>release notes, lint, language, layering"]
     PP["pre-push: the same checks,<br/>consistency against the base"]
   end
   subgraph PR["Pull request into main (gates.yml, Ubuntu)"]
@@ -103,6 +103,7 @@ flowchart TD
 | `node tools/release.mjs check` | Pending release notes and changesets are well formed |
 | `npm run lint` | Biome lint over the JavaScript |
 | `node tools/check-language.mjs` | Every bundled kit and `.ia/src` restored and validated by the pinned CLI |
+| `node tools/check-kit-layering.mjs` | Blocking 0.x allowlist layering, runnable offers and prospective `runsCode: false` evaluator inventory |
 | `npm test` | The repository, tool and plugin test suites |
 
 Two host checks stay local because they need the hosts installed: `claude plugin validate --strict plugins/ia && claude plugin validate --strict .`, and `node tools/smoke-codex.mjs` after a manifest, skill or `CODEX.md` change. Validation and tests never push, publish, install, invite or change access.

@@ -3,18 +3,21 @@
 @contract design-base-system
   version "0.1.0"
   meaning
-    says "What the public IA design base kit guarantees mechanically: that its sources admit offline under the pinned CLI with uniform steward and stewardship mandate records and zero collision with floor @template, that its declared checks match checks.json and its shipped assets match .ia/release.json and releases.json, that @design-token, @level, @part, @slot, @pattern and @recipe consent to atomic composition and cross-system citations, that check-design-patterns verifies atomic hierarchy order (atom -> molecule -> organism -> page-template -> page), slot ownership, unambiguous Figma component-set claims, pattern target/slot/evidence validity, recipe mode/override/token hygiene and sealed active pattern/recipe requirements, and that both checks run cleanly through scripts/check.mjs. Evaluated by plugins/ia/tests/kit-design-base.test.mjs."
+    says "What the public IA design base kit guarantees mechanically: that its sources admit offline under the pinned CLI with uniform steward and stewardship mandate records and zero collision with floor @template, that its declared checks match checks.json and its shipped assets match .ia/release.json and releases.json, that @design-token, @level, @part, @slot, @pattern and @recipe consent to atomic composition and cross-system citations, that check-design-patterns verifies atomic hierarchy order (atom -> molecule -> organism -> page-template -> page), slot ownership, unambiguous Figma component-set claims, pattern target/slot/evidence validity, recipe mode/override/token hygiene and sealed active pattern/recipe requirements, that both checks run cleanly through scripts/check.mjs, and that the kit ships runnable plain offline procedures (delivery.design-base -> design-base and delivery.design-template -> design-template) alongside ia.ui.template/1 structured-v1 @template laws and conventions. Evaluated by plugins/ia/tests/kit-design-base.test.mjs."
     answers "What does the IA design base kit guarantee, and how is each guarantee checked?"
   invariants
     REQ-DESIGN-BASE-01 "A scratch copy of the kit's sources restores its pinned language base offline under the pinned CLI and validates with zero errors, shipping uniform @agent design-base-system-steward and @mandate design-base-system-stewardship records and all six canonical schemas (design-token, level, part, slot, pattern, recipe) and authoring guides without colliding with floor @template."
-    REQ-DESIGN-BASE-02 "Every gate @check in the kit runs COMP-CHECK with one non-empty fixed command in check.scope that equals its checks.json argv, every listed asset in .ia/release.json exists with an allowed role and no shipped file under assets/ or scripts/ is unlisted, and releases.json format 2 matches the descriptor and sourcesDigest."
+    REQ-DESIGN-BASE-02 "Every gate @check in the kit runs COMP-CHECK with one non-empty fixed command in check.scope that equals its checks.json argv, every listed asset in .ia/release.json (including bindings.json, checks.json and delivery.json) exists with an allowed role and no shipped file under assets/ or scripts/ is unlisted, and releases.json format 2 matches the descriptor and sourcesDigest."
     REQ-DESIGN-BASE-03 "The design-base-system consent rows admit atomic composition and token/slot/level edges across @design-token, @level, @part, @slot, @pattern and @recipe, supersession on versioned design records, grounding of @spec/@plan/@task, and cross-system citations to @decision, @docket and @approval."
     REQ-DESIGN-BASE-04 "The offline check-design-patterns verifier accepts compliant atomic hierarchies (atom -> molecule -> organism -> page-template -> page), valid slot mappings, proposed scratch patterns/recipes and sealed active patterns/recipes, and refuses upward atomic composition, part/pattern/recipe cycles, primitive tokens on parts, raw colours or scale overrides on recipes, define over existing code-exports, duplicate Figma component-set claims, unknown yielded parts or slots, unsafe output paths, and unsealed active patterns or recipes."
     REQ-DESIGN-BASE-05 "Both design-check-validate and check-design-patterns run cleanly offline through the core's scripts/check.mjs runner over an admitted adopting workspace and exit 3 when atomic composition, override or seal rules are violated."
+    REQ-DESIGN-BASE-06 "The kit ships runnable plain four-phase offline procedures (@capability design-base composing @playbook design-base and @capability design-template composing @playbook design-template, both declared whole in delivery.json and recommended by bindings.json under delivery.design-base and delivery.design-template) alongside blocking ia.ui.template/1 structured-v1 @template laws forbidding raw HTML/CSS/JS and requiring semantic Instrument tokens and advisory placement/responsiveness conventions."
   relationships
     governs @law design-semantic-tokens-only
     governs @law design-active-patterns-and-recipes-sealed
     governs @law design-single-claimant-no-order-tiebreak
+    governs @law design-ui-template-no-raw-code
+    governs @law design-ui-template-semantic-tokens-only
     cites @agent design-base-system-steward
 
 @check design-base-system-coverage
@@ -80,7 +83,7 @@
     answers "Are checks, assets and recorded release metadata consistent?"
   scenario
     kind success
-    given "The kit's compliance.ia, checks.json, .ia/release.json, releases.json and shipped files."
+    given "The kit's compliance.ia, checks.json, bindings.json, delivery.json, .ia/release.json, releases.json and shipped files."
     request "Verify check scopes against checks.json, listed assets against disk, and releases.json against sourcesDigest and record triples."
     expected "Zero structural, asset or release problems."
     evaluator "plugins/ia/tests/kit-design-base.test.mjs :: REQ-DESIGN-BASE-02 success: checks, assets and format 2 release metadata match"
@@ -177,3 +180,29 @@
     evaluator "plugins/ia/tests/kit-design-base.test.mjs :: REQ-DESIGN-BASE-05 failure: check.mjs exits 3 when check-design-patterns detects violations"
   relationships
     implements @contract design-base-system#REQ-DESIGN-BASE-05
+
+@case design-base-req-06-success
+  meaning
+    says "bindings.json recommends delivery.design-base and delivery.design-template, delivery.json marks both whole, and resolve.mjs delivers all sixteen cells of design-base and design-template offline alongside the blocking ia.ui.template/1 laws."
+    answers "Do delivery.design-base and delivery.design-template resolve offline with sixteen playbook cells and UI template laws?"
+  scenario
+    kind success
+    given "An adopting workspace with inventarch/ia-design-base-kit installed and its recommended delivery bindings applied."
+    request "Resolve delivery.design-base and delivery.design-template offline through plugins/ia/scripts/resolve.mjs."
+    expected "Both resolutions exit 0, return sixteen cells from their declared playbooks with both offline checks attached, and carry the blocking ia.ui.template/1 laws."
+    evaluator "plugins/ia/tests/kit-design-base.test.mjs :: REQ-DESIGN-BASE-06 success: delivery.design-base and delivery.design-template resolve all sixteen cells offline"
+  relationships
+    implements @contract design-base-system#REQ-DESIGN-BASE-06
+
+@case design-base-req-06-failure
+  meaning
+    says "Pointing bindings.json at an undeclared capability or omitting a declared whole capability is reported by kitBindings and kitDelivery."
+    answers "Are undeclared bindings or undeclared delivery capabilities reported?"
+  scenario
+    kind failure
+    given "Scratch copies of the kit whose bindings.json or delivery.json names an undeclared capability."
+    request "Inspect the copies with kitBindings and kitDelivery."
+    expected "Both kitBindings and kitDelivery report the undeclared capability."
+    evaluator "plugins/ia/tests/kit-design-base.test.mjs :: REQ-DESIGN-BASE-06 failure: undeclared binding and delivery capabilities are reported"
+  relationships
+    implements @contract design-base-system#REQ-DESIGN-BASE-06

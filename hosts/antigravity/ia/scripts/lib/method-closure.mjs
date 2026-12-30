@@ -10,6 +10,7 @@ import { TextDecoder } from 'node:util';
 import { inspectMethodGraph } from './closure-native.mjs';
 import { attestRuntime } from './closure-runtime.mjs';
 import { sourcesDigest } from './kit.mjs';
+import { readCarrierManifest } from './retained.mjs';
 import { runIa } from './cli.mjs';
 import { canonicalMethod as canonical, safeMethodPath } from './method-json.mjs';
 import { executorFileRoles, executorProfile, qualifyNodeExecutor, validateExecutor, validateExecutorNative } from './closure-executors.mjs';
@@ -87,7 +88,7 @@ function validateManifest(manifest, digest) {
   const { closureSha256, ...body } = manifest;
   if (sha(canonical(body)) !== closureSha256) fail('Closure envelope digest differs');
   if (!manifest.kit?.id || !manifest.kit.version || !manifest.distributionRoots?.length || !Array.isArray(manifest.packagedWorkspaces) || !Array.isArray(manifest.systems)) fail('Incomplete method closure');
-  if (manifest.native?.cliVersion !== '3.11.1' || manifest.native.languageId !== 'inventarch/language' || manifest.native.languageVersion !== '3.2.0') unsupported('Unsupported native cohort');
+  if (manifest.native?.cliVersion !== '3.13.0' || manifest.native.languageId !== 'inventarch/language' || manifest.native.languageVersion !== '3.2.0') unsupported('Unsupported native cohort');
   for (const value of [manifest.native.languageArchiveSha256, manifest.release?.archiveSha256, manifest.release?.manifestSha256, manifest.release?.sourcesSha256]) if (!HEX.test(value ?? '')) fail('Invalid release digest');
   if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(manifest.release.sourceCommit ?? '') || !manifest.release.sourceRepository) fail('Invalid release provenance');
   if (!Array.isArray(manifest.files) || manifest.files.length > LIMITS.files || !Array.isArray(manifest.checks) || manifest.checks.length > LIMITS.checks || !Array.isArray(manifest.capabilities) || manifest.capabilities.length > LIMITS.capabilities) fail('Closure inventory limit or shape refused');
@@ -215,7 +216,12 @@ function qualifyChecks(kitRoot, graph, contracts, payloadRoot) {
   return checks;
 }
 
-export async function createMethodClosure({ kit, cli, workspaceContracts = {}, capabilityContracts = {}, executionContracts = {}, storeRoot, validateBeforePublish }) {
+const PLUGIN_ROOT = fileURLToPath(new URL('../..', import.meta.url));
+export function readPluginManifest(pluginRoot = PLUGIN_ROOT, options = {}) {
+  return readCarrierManifest(pluginRoot, options);
+}
+
+export async function createMethodClosure({ kit, cli, workspaceContracts = {}, capabilityContracts = {}, executionContracts = {}, storeRoot, validateBeforePublish, pluginRoot = PLUGIN_ROOT }) {
   const runtime = await attestRuntime(cli);
   const source = capture(kit.dir, { normalize: true, excludeRuntime: true, excludeHistory: true });
   const destination = store(storeRoot);
@@ -270,14 +276,14 @@ export async function createMethodClosure({ kit, cli, workspaceContracts = {}, c
     const graphBytes = Buffer.from(canonical(graph) + '\n');
     if (graphBytes.length > LIMITS.file) fail('Native graph exceeds retained file limit');
     writeFileSync(join(root, 'graph.json'), graphBytes, { flag: 'wx', mode: 0o600 });
-    const pluginManifest = JSON.parse(readFileSync(fileURLToPath(new URL('../../.claude-plugin/plugin.json', import.meta.url)), 'utf8'));
+    const { parsed: pluginManifest } = readPluginManifest(pluginRoot);
     const roles = executorFileRoles(checks);
     const files = inventory(capture(root)).map(row => ({ ...row, role: roles.get(row.path) ?? (row.path.startsWith('kit/.ia/src/') ? 'source' : row.path.endsWith('.json') && row.path !== 'graph.json' ? 'sidecar' : 'asset') }));
     const body = {
       format: FORMAT, kit: { id: descriptor.id, version: descriptor.version }, plugin: { id: pluginManifest.name, version: pluginManifest.version },
       distributionRoots: graph.distributionRoots, packagedWorkspaces: graph.packagedWorkspaces, systems: graph.systems,
       release: { archiveSha256: packed.archiveDigest, manifestSha256: packed.manifestDigest, sourcesSha256: release.sources, sourceRepository: descriptor.source?.repository, sourceCommit: descriptor.source?.commit },
-      native: { cliVersion: '3.11.1', languageId: 'inventarch/language', languageVersion: '3.2.0', languageArchiveSha256: runtime.identity.nativeLanguageArchive },
+      native: { cliVersion: '3.13.0', languageId: 'inventarch/language', languageVersion: '3.2.0', languageArchiveSha256: runtime.identity.nativeLanguageArchive },
       runtimeIdentity: runtime.identity, files, checks, capabilities: graph.capabilities,
     };
     const digest = sha(canonical(body)), manifest = { ...body, closureSha256: digest };

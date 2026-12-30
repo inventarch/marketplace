@@ -17,7 +17,7 @@ This folder is the source of truth for every public kit the core carries: the th
 
 ## Where each kit is bundled
 
-`bundle.json` maps each kit to the plugin folder that carries a copy. `node tools/bundle-kits.mjs --write` generates the copies, and `--check` (a gate) fails on any difference, on a kit no entry names, and on a plugin kit folder no entry generates. [`index.json`](index.json) broadcasts each kit's latest release, its index file and the binding keys it offers; `node tools/kit.mjs index --check` holds it equal to the kits.
+`bundle.json` maps each kit to the plugin folder that carries a copy. `node tools/bundle-kits.mjs --write` generates the copies, and `--check` (a gate) fails on any difference, on a kit no entry names, and on a plugin kit folder no entry generates. [`index.json`](index.json) broadcasts each kit's latest release, its index file and the binding keys it offers; `node tools/kit.mjs index --check` holds it equal to the kits. [`office-catalog.json`](office-catalog.json) projects the public kits into the `ia.marketplace-catalog/1` Office neighbor catalog (lifecycle `spineStage`, capabilities, zero-path `installCommand` and `accountRequired: false`); `node tools/office-catalog.mjs --check` (or `node tools/kit.mjs office-catalog --check`) holds both `kits/office-catalog.json` and `plugins/ia/config/office-catalog.json` equal to the sources without touching any published release file.
 
 ## Release a kit
 
@@ -25,7 +25,7 @@ Edit `kits/<kit>`, never the copy inside a plugin.
 
 1. Edit the sources and bump `.ia/release.json` `version`. Commit (the sources commit).
 2. Set `.ia/release.json` `source.commit` to that commit and `source.epoch` to its commit time.
-3. `IA_CLI_PATH=<@inventarch/cli 3.11.1 dist/main.js> node tools/kit.mjs pack <kit>` packs it in a scratch copy and records `releases/<version>.json` and the index row (with `source`).
-4. `node tools/kit.mjs bundle --write`, `node tools/kit.mjs index --write`; add a release note for the core (`node tools/release.mjs note --plugin ia ...`, [releases/README.md](../releases/README.md)): the release pull request bumps its version and CHANGELOG. Raise the version in `packages/public-kits/package.json`, then run `node tools/kit.mjs package --write` ([docs/public-kits-package.md](../docs/public-kits-package.md)), then `python tools/selection.py --write` (the package rewrites `plugins/ia/config/public-kits.json`, which the selection hashes). Commit (the stamp commit).
+3. `IA_CLI_PATH=<@inventarch/cli 3.13.0 dist/main.js> node tools/kit.mjs pack <kit>` packs it in a scratch copy and records `releases/<version>.json` and the index row (with `source`).
+4. `node tools/kit.mjs bundle --write`, `node tools/kit.mjs index --write`, `node tools/office-catalog.mjs --write`; add a release note for the core (`node tools/release.mjs note --plugin ia ...`, [releases/README.md](../releases/README.md)): the release pull request bumps its version and CHANGELOG. Raise the version in `packages/public-kits/package.json`, then run `node tools/kit.mjs package --write` ([docs/public-kits-package.md](../docs/public-kits-package.md)), then `node tools/build-host-plugins.mjs --write` and `python tools/selection.py --write` (the package rewrites `plugins/ia/config/public-kits.json`, which the selection hashes). Commit (the stamp commit).
 
 `node tools/kit.mjs convert <kit folder>` converts a format 1 `releases.json` to format 2 losslessly and verifies the round trip; `--expand` prints the format 1 document back.

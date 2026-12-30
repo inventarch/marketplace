@@ -1,7 +1,7 @@
 {
   "schema": "ia.workbench/1",
-  "door": "3.11.1",
-  "kit": "0.10.0",
+  "door": "3.13.0",
+  "kit": "0.10.1",
   "bases": [
     {
       "id": "inventarch/language",
@@ -59,6 +59,6 @@
     }
   ],
   "htmlSha256": "83966872f513c3438eaaa481aee2c888cfe07de0e1da70471989ed3eaa7ad472",
-  "toolsSha256": "9ffd002b87fffa7c64fd63c35028549cae0f117dc5d8b1964ec61685eec8d0b2",
-  "methodSha256": "fbc614cd5c7747b6e418607f1baf36f7aa5206cd97d5b02959e727a71fbbf2f4"
+  "toolsSha256": "5f700cddf8cdd9eecb9699602267a6f4d624fe6a96b8b159c5157bf841f24d3c",
+  "methodSha256": "e18c58712546f3a35452831775f285503a1bb5a165ad279e5fbf3dfdafa9cb48"
 }

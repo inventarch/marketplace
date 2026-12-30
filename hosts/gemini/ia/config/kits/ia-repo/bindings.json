@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "recommend": {
+    "delivery.repo-structure": {
+      "capability": "repo-structure"
+    }
+  }
+}

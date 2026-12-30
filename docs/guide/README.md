@@ -68,8 +68,8 @@ flowchart LR
   end
 
   HomeKits["IA home kits<br/>~/.ia/kits/kit/version/"]
-  CLI["IA CLI @inventarch/cli 3.11.1<br/>(scripts/lib/cli.mjs)"]
-  Account["InventArch account connector<br/>api.inventarch.dev/mcp"]
+  CLI["IA CLI @inventarch/cli 3.13.0<br/>(scripts/lib/cli.mjs)"]
+  Account["InventArch account connector<br/>api.inventarch.com/mcp"]
 
   Skills -- "ia_session, ia_catalogue, ia_method" --> Door
   Door -- "IA_KITS_DIR" --> Bundled

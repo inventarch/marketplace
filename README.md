@@ -4,7 +4,7 @@
 
 **Give your coding agent a method to follow, not a prompt to improvise.**
 
-[![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![ia plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Finventarch%2Fmarketplace%2Fmain%2Fplugins%2Fia%2F.claude-plugin%2Fplugin.json&query=%24.version&label=ia%20plugin)](plugins/ia/CHANGELOG.md) [![IA CLI](https://img.shields.io/badge/%40inventarch%2Fcli-3.11.1-blue)](sources.lock.json) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE) [![Node](https://img.shields.io/badge/node-22.x-brightgreen)](package.json) [![Hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20Gemini%20CLI-8a63d2)](docs/guide/install.md)
+[![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![ia plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Finventarch%2Fmarketplace%2Fmain%2Fplugins%2Fia%2F.claude-plugin%2Fplugin.json&query=%24.version&label=ia%20plugin)](plugins/ia/CHANGELOG.md) [![IA CLI](https://img.shields.io/badge/%40inventarch%2Fcli-3.13.0-blue)](sources.lock.json) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE) [![Node](https://img.shields.io/badge/node-22.x-brightgreen)](package.json) [![Hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity%20%C2%B7%20Gemini%20CLI-8a63d2)](docs/guide/install.md)
 
 [Get started](#-get-started-in-3-steps) · [How it works](#-how-it-works) · [Guide](docs/guide/README.md) · [Changelog](plugins/ia/CHANGELOG.md)
 
@@ -58,7 +58,7 @@ codex plugin add ia@inventarch
 
 **2. Set up your repository.** Run `/ia:init`. It turns the folder into an IA workspace and offers to add the three default kits.
 
-For a hosted workspace, ask your agent to “Set up this project with InventArch and register my organization.” Follow the link from the agent and approve the organization in your browser. The plugin registers the workstation and installs the public Work, Knowledge and Delivery kits. Existing members can connect their organization the same way. [Organization and workstation setup](https://api.inventarch.dev/onboarding)
+For a hosted workspace, ask your agent to “Set up this project with InventArch and connect it to my organization.” Follow the link from the agent and choose your organization in your browser. You need to be a member of it already. The plugin registers the workstation and installs the public Work, Knowledge and Delivery kits. InventArch starts new organizations.
 
 **3. Ask for work.** For example: "plan the next task", "where is the auth decision documented?", "review this change".
 
@@ -71,7 +71,7 @@ Using Google Antigravity, Gemini CLI or GitHub Copilot, or setting this up for a
 
 - 👀 **Nothing changes without a preview.** The kit and setup commands show you what they will do first, and act only when you add `--apply` or confirm.
 - 🛡️ **Only trusted kits run code.** A kit from an unknown publisher, or one whose files were changed after release, is treated as plain data.
-- 🙈 **No secrets touched.** The session start-up hook only reads. It never reads credentials and never downloads anything.
+- 🙈 **No secrets touched.** The session start-up hook never reads credentials and never downloads anything. It writes only which server your kits come from, when you pick another one.
 
 ## 📖 The guide
 

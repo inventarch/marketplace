@@ -73,6 +73,8 @@ jobs:
         run: npm run lint
       - name: IA language admission with the pinned CLI
         run: node tools/check-language.mjs
+      - name: Blocking 0.x kit layering, offers and runsCode inventory
+        run: node tools/check-kit-layering.mjs
       - name: Repository tests
         run: python -m unittest discover -s tests -v
       - name: Tool tests

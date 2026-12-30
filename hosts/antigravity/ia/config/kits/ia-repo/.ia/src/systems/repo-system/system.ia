@@ -3,9 +3,10 @@
 @system repo-system
   provider "local"
   version "0.1.0"
-  describes "The public base repository structure system (inventarch/ia-repo-kit). It mints four words: repository, a Git repository declaring its canonical URL, structural profile tie and optional organisation knowledge-base pointer; layer, one ranked dependency tier; package, one codebase package assigned to a layer with an optional dependency-role kind; and area, one functional boundary grouping packages across layers. It consents to structural dependencies and spec citations, carries authoring guidance and the public dependency-role grammar, and ships the offline check-layers verifier. It grants no host authority."
+  describes "The public base repository structure system (inventarch/ia-repo-kit). It mints four words: repository, a Git repository declaring its canonical URL, structural profile tie and optional organisation knowledge-base pointer; layer, one ranked dependency tier; package, one codebase package assigned to a layer with an optional dependency-role kind; and area, one functional boundary grouping packages across layers. It consents to structural dependencies and spec citations, carries authoring guidance, the public dependency-role grammar, a plain four-phase offline procedure (repo-structure) for maintaining and verifying repository structure records, and ships the offline check-layers verifier. It grants no host authority."
   steward @agent repo-system-steward
   requires
+    - agent-composition-system
     - agent-system
     - compliance-system
     - governance-system
@@ -62,7 +63,7 @@
     says "Accountable owner of repo-system vocabulary, canonical schemas, authoring guidance, relationship consent, dependency-role rules and offline layer check."
     answers "Who owns the repository, layer, package and area words?"
   governance
-    applies [repository, layer, package, area, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [repository, layer, package, area, capability, playbook, convention, law, contract, check, case, agent, mandate, distribution]
 
 @mandate repo-system-stewardship
   meaning

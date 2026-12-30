@@ -328,7 +328,7 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_core_hooks_must_equal_the_qualified_set(self):
-        # public-core-hooks: the read-only SessionStart bootstrap on startup, resume and compact, 15 seconds, no argument.
+        # public-core-hooks: the SessionStart bootstrap on startup, resume and compact, 15 seconds, no argument.
         # public-kit-handlers: scripts/handlers.mjs with one event argument for every SessionStart source, UserPromptSubmit,
         # PreToolUse on edits and shell commands, PostToolUse on edits, shell commands and AskUserQuestion (post only, so a
         # kit can witness answers but never block or rewrite a question), and Stop. The expectation is written out here,
@@ -387,21 +387,20 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_core_door_must_equal_the_qualified_server(self):
-        # public-door-mcp and public-account-connector: the IA door, ia, run by node through the plugin's door launcher
+        # public-door-mcp and public-server-choice: the IA door, ia, run by node through the plugin's door launcher
         # (which starts npx at the pinned IA version, never through a shell) and told where the bundled kits are; and the
-        # account connector, inventarch, a remote HTTP server whose OAuth client is the public Claude Code client.
+        # account connector, inventarch, a remote HTTP server without an OAuth client: Claude Code brings its own.
         expected = {'mcpServers': {'ia': {'command': 'node', 'args': ['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs'],
                                           'env': {'IA_KITS_DIR': '${CLAUDE_PLUGIN_ROOT}/config/kits'}},
-                                   'inventarch': {'type': 'http', 'url': 'https://api.inventarch.dev/mcp',
-                                                  'oauth': {'clientId': 'claude-code', 'callbackPort': 43822}}}}
+                                   'inventarch': {'type': 'http', 'url': '${user_config.server}/mcp'}}}
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.mcp.json')), canonical(expected))
         def door(value): return value['mcpServers']['ia']
         def connector(value): return value['mcpServers']['inventarch']
         edits = {
-            'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.11.1']),
-            'cmd /c npx': lambda v: door(v).update(command='cmd', args=['/c', 'npx', '-y', '@inventarch/mcp-door@3.11.1']),
+            'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.13.0']),
+            'cmd /c npx': lambda v: door(v).update(command='cmd', args=['/c', 'npx', '-y', '@inventarch/mcp-door@3.13.0']),
             'other script': lambda v: door(v).update(args=['${CLAUDE_PLUGIN_ROOT}/scripts/resolve.mjs']),
             'extra argument': lambda v: door(v)['args'].append('--root'),
             'shell command': lambda v: door(v).update(command='bash'),
@@ -410,9 +409,9 @@ class ScaffoldTests(unittest.TestCase):
             'remote server': lambda v: v['mcpServers'].update(ia={'type': 'http', 'url': 'https://example.com/mcp'}),
             'connector dropped': lambda v: v['mcpServers'].pop('inventarch'),
             'connector elsewhere': lambda v: connector(v).update(url='https://example.com/mcp'),
-            'connector other client': lambda v: connector(v)['oauth'].update(clientId='other'),
-            'connector other port': lambda v: connector(v)['oauth'].update(callbackPort=1234),
-            'connector with a secret': lambda v: connector(v)['oauth'].update(clientSecret='x'),
+            'connector fixed to one server': lambda v: connector(v).update(url='https://api.inventarch.com/mcp'),
+            'connector with a client': lambda v: connector(v).update(oauth={'clientId': 'claude-code', 'callbackPort': 43822}),
+            'connector with a secret': lambda v: connector(v).update(oauth={'clientSecret': 'x'}),
             'connector with a header': lambda v: connector(v).update(headers={'Authorization': 'Bearer x'}),
             'connector over stdio': lambda v: v['mcpServers'].update(inventarch={'command': 'npx', 'args': ['-y', 'x']}),
             'extra env': lambda v: door(v)['env'].update(TOKEN='x'),
@@ -425,21 +424,49 @@ class ScaffoldTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'ia MCP servers differ from the qualified door: plugins/ia/.mcp.json'):
                     validate(self.root)
 
+    def test_the_server_option_is_the_qualified_one_and_claude_only(self):
+        # public-server-choice: three servers, Production by default, in the Claude manifest alone.
+        def server(m): return m['userConfig']['server']
+        edits = {
+            'dropped': lambda m: m.pop('userConfig'),
+            'another server': lambda m: server(m)['options'].append('https://example.com'),
+            'any address': lambda m: server(m).pop('options'),
+            'other default': lambda m: server(m).update(default='https://api.localhost'),
+            'second option': lambda m: m['userConfig'].update(token={'type': 'string', 'title': 'Token', 'description': 'x'}),
+        }
+        for name, change in edits.items():
+            with self.subTest(edit=name):
+                self.tearDown(); self.setUp()
+                self.edit_json('plugins/ia/.claude-plugin/plugin.json', change)
+                with self.assertRaisesRegex(ValueError, 'ia Server option differs from the qualified one'):
+                    validate(self.root)
+        self.tearDown(); self.setUp()
+        option = load(self.root / 'plugins/ia/.claude-plugin/plugin.json')['userConfig']
+        self.edit_json('plugins/ia/.codex-plugin/plugin.json', lambda m: m.update(userConfig=option))
+        with self.assertRaises(ValueError):
+            validate(self.root)
+
     def test_codex_door_must_equal_the_qualified_server(self):
         expected = qualified_codex_mcp()
         self.assertNotIn('cwd', expected['mcpServers']['ia'])
         self.assertIn('workbench-server.mjs', expected['mcpServers']['ia']['args'][1])
+        self.assertEqual(expected['mcpServers']['inventarch'], {'type': 'http', 'url': 'https://api.inventarch.com/mcp'})
         canonical = lambda value: json.dumps(value, sort_keys=True)
         self.assertEqual(canonical(qualified_codex_mcp()), canonical(expected))
         self.assertEqual(canonical(load(self.root / 'plugins/ia/.codex-mcp.json')), canonical(expected))
         def door(value): return value['mcpServers']['ia']
+        def connector(value): return value['mcpServers']['inventarch']
         edits = {
             'claude placeholder': lambda v: door(v).update(args=['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs']),
-            'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.11.1']),
+            'bare npx': lambda v: door(v).update(command='npx', args=['-y', '@inventarch/mcp-door@3.13.0']),
             'other script': lambda v: door(v).update(args=['./scripts/resolve.mjs']),
             'plugin cwd': lambda v: door(v).update(cwd='./'),
             'wrong cache': lambda v: door(v)['args'].__setitem__(2, '0.0.0'),
-            'second server': lambda v: v['mcpServers'].update(extra={'command': 'npx', 'args': ['-y', 'x']}),
+            'connector dropped': lambda v: v['mcpServers'].pop('inventarch'),
+            'connector elsewhere': lambda v: connector(v).update(url='https://example.com/mcp'),
+            'connector with a header': lambda v: connector(v).update(headers={'Authorization': 'Bearer x'}),
+            'connector over stdio': lambda v: v['mcpServers'].update(inventarch={'command': 'npx', 'args': ['-y', 'x']}),
+            'third server': lambda v: v['mcpServers'].update(extra={'command': 'npx', 'args': ['-y', 'x']}),
         }
         for name, change in edits.items():
             with self.subTest(edit=name):
