@@ -1501,7 +1501,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/retained.mjs",
-      "sha256": "1e8a91b787a78ddb87698e7988acb9aa7ef08b294283eb04fcf831d79c0be4bd"
+      "sha256": "6bed8dde153dde5fc5784483fc384d08de3f066dba4f65e96f3f8647b82dc5b4"
     },
     {
       "path": "plugins/ia/scripts/lib/scratch.mjs",
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "plugins/ia/scripts/method-advise.mjs",
-      "sha256": "89ab2a7d748ae0744cb2e6f5ed65ecdc0c8991684a588f14886494314975fed9"
+      "sha256": "12ad0a2200e7c8d01e4a4ab9ca55ad20f4c34fbc5e7f02837747fb0c06de8744"
     },
     {
       "path": "plugins/ia/scripts/method-gate.mjs",

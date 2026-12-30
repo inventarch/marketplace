@@ -58,6 +58,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveCli } from './lib/cli.mjs';
 import { iaHome } from './lib/home.mjs';
 import { childEnv, killRunning, runChild } from './lib/hygiene.mjs';
+import { readCarrierManifest } from './lib/retained.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url));
@@ -282,15 +283,15 @@ function writeCache(env, workspace, cache, now) {
 }
 
 const versionOf = path => { try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))).version ?? null; } catch { return null; } };
-import { readCarrierManifest } from './lib/retained.mjs';
-// Advisory reports still run without a valid identity, but never reuse a cached result.
+// Null is a separate advisory cache bucket so bounded batches still advance.
+// A valid manifest invalidates these entries. Retention still refuses invalid input.
 const PLUGIN_VERSION = (() => {
   try { return readCarrierManifest(PLUGIN).parsed.version; } catch { return null; }
 })();
 const KIT_VERSION = versionOf(join(PLUGIN, 'config', 'kits', 'ia-method', '.ia', 'release.json'));
 
 function valid(entry, key, now) {
-  if (!PLUGIN_VERSION || !entry || entry.digest !== key.digest || entry.head !== key.head || entry.cli !== key.cli || entry.pluginVersion !== PLUGIN_VERSION || entry.kitVersion !== KIT_VERSION) return false;
+  if (!entry || entry.digest !== key.digest || entry.head !== key.head || entry.cli !== key.cli || entry.pluginVersion !== PLUGIN_VERSION || entry.kitVersion !== KIT_VERSION) return false;
   if (typeof entry.at !== 'number') return false;
   if (entry.kind === 'clean') return now - entry.at < CLEAN_TTL_MS;
   if (entry.kind === 'not-evaluated') return now - entry.at < NOT_EVALUATED_TTL_MS;
