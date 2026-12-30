@@ -488,6 +488,82 @@
       "sha256": "aa516cade322f1ee172f70b86cd5a35a134bbadfc715dcd657b3f475e24d616d"
     },
     {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/distributions.lock.json",
+      "sha256": "439c69ec6e2b78f8e3ff9bfe80e88fabafab084fd1cd06784cdf911350a2b095"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/release.json",
+      "sha256": "346f222b3897b6d542033825e7ec6f9dbf3e8d2eb7cd15831bfdfc5417d7de06"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/compliance.ia",
+      "sha256": "2724d752135c0990384d805fffdda29cf3f68a30636f072a945c8bd31e168afe"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/conventions.ia",
+      "sha256": "a2361fa03d72b40073e9e1b5a8e6ff7ea675e0a9227a6b44520f9ebfd3159852"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/distribution.ia",
+      "sha256": "e04c5f6ce5d3bbe4aba374be3cd53a4ecff546a8292cdc40d0715b1ed2bd882a"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/laws.ia",
+      "sha256": "fcc1fe501ea3197f1c583bb92e67758a6c843b05fb01e1eb9910b3cb417f278c"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/principles.ia",
+      "sha256": "0603f8fa8065e45e176ec8d9d6c528a88187f15a25f07c2a435a20cc0989c3f7"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/procedures.ia",
+      "sha256": "138ebab93950b851cac952f574b806d51d30d4ce365f19356daec9a0a7692a4d"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/records/profiles.ia",
+      "sha256": "28292a4ca39296bc0d487cb433d6fe48e1324660b03af76563755aaaedfb2ac4"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/systems/ia-dispatch/system.ia",
+      "sha256": "95bc02730d03559f7ac1f8f604b2ac9f517e8b1e489ebc1bc169e388c7fea861"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/.ia/src/workspace.ia",
+      "sha256": "130e896d0a1fe5e4ab51ab1b880abd69d5d86d1f32bb2148532f7f1128f65217"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/README.md",
+      "sha256": "4ba5b6a62e33b3c3a2d94abc132bc26e9136f9238397cb9b9dd116f0db8be64b"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/assets/dispatch-guide.md",
+      "sha256": "c9319c6e31d439af54ad42eac79fcdd6d5d90743265922f2c73adb1993c08e86"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/assets/envelope-template.json",
+      "sha256": "d49aa8f8f43285768306aabf07eeb7a4ccdc6f5cd8d4d9cdd6b932d45bc09b0d"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/assets/plan-template.json",
+      "sha256": "4e06dd225f105075e17b10322e3b5f47eb34074515de2071efa87714b02b254f"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/bindings.json",
+      "sha256": "aa5ff542409af55768d95ebdd3f4a5a3c849542fc4531b29a743bfbcefd01ff9"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/delivery.json",
+      "sha256": "7ec6e7288c650496a0872bd543d1ea6ebb63313e8fce91b1ec4f157a7d176bfd"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/releases/0.5.0.json",
+      "sha256": "61bd43a9986b73e231247b7864cff136e02233bbe7014444d593714b1805e4ea"
+    },
+    {
+      "path": "plugins/ia/config/kits/ia-dispatch/releases.json",
+      "sha256": "d7bdfa23b1c58eac6206562e4aa3781e03e84b2ca80d0130e2f5f0f9bc17a190"
+    },
+    {
       "path": "plugins/ia/config/kits/ia-kb/.ia/distributions.lock.json",
       "sha256": "439c69ec6e2b78f8e3ff9bfe80e88fabafab084fd1cd06784cdf911350a2b095"
     },
@@ -1209,11 +1285,11 @@
     },
     {
       "path": "plugins/ia/config/office-catalog.json",
-      "sha256": "8d65e3ab148dd7dc58ad3c95daf9de89e80c4da2e493f010cfe9ceb1574ef2c8"
+      "sha256": "a61170c2db2a3e583534b7cf9a46e75e669ad2102463a3e183099fab42e180ed"
     },
     {
       "path": "plugins/ia/config/public-kits.json",
-      "sha256": "48da94e1998ce0e7963140e7ce39dac6ae876c96b31cad95764ea99e296e6073"
+      "sha256": "73d367ee8e6733f066d1ad081e32a235985f7e2a3904193b4ff0c074ef180ad4"
     },
     {
       "path": "plugins/ia/config/qualified-executors.json",
@@ -1501,7 +1577,7 @@
     },
     {
       "path": "plugins/ia/scripts/punt.mjs",
-      "sha256": "a2829fe34a74366c01fe10ba5450e189fb83e5dab3b2d0947bee04fbf62aaa42"
+      "sha256": "0ca289ce3e06317fc4ed38ba542f7eee0856a1a7a0b4b7a94656e077ec6bd71a"
     },
     {
       "path": "plugins/ia/scripts/resolve.mjs",
