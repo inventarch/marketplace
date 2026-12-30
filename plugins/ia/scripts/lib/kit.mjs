@@ -733,7 +733,10 @@ const LANGUAGE_ID = 'inventarch/language';
 // on its own, or an exit that changed nothing we can account for, refuses IA-CORE-INSTALL-UNCERTAIN and removes nothing.
 export function installForBind(root, kit, { apply = false, cli, env = process.env, installTimeoutMs } = {}) {
   const id = canonicalKitId(kit.id);
-  if (kitInstallation(root, id) !== null) return { kit: id, already: true, route: 'installed', added: [], commands: [], applied: false };
+  if (kitInstallation(root, id) !== null) {
+    const upgrade = upgradeAvailable(root, kit, env);
+    return { kit: id, already: true, route: 'installed', added: [], commands: [], applied: false, ...(upgrade ? { upgrade } : {}) };
+  }
   const pkg = publicKitsPackage(env);
   if (!pkg || !packageKitIds(env).has(id)) {
     const release = kit.latest;
@@ -749,18 +752,50 @@ export function installForBind(root, kit, { apply = false, cli, env = process.en
   const seed = lock ? null : seedLock(env);
   const commands = [...(seed ? ['ia restore --apply --yes'] : []), `ia install --package ${pkg.spec} --apply --yes`];
   if (!apply) return { kit: id, already: false, route: 'package', package: pkg.spec, seeded: Boolean(seed), added: [], commands, applied: false };
+  const before = installedKits(root);
+  const ran = installKitsPackage(root, pkg, { cli, installTimeoutMs, seed, id, again: `bind ${id} --install` });
+  const status = ran.json?.applied?.status ?? ran.json?.status;
+  const row = kitInstallation(root, id);
+  if (row?.via !== 'entry') throw new KitError(`ia install --package ${pkg.spec} ${status === 'installed' ? 'reported installed' : 'exited 0'} but the lock does not install ${id} through the package entry (${row ? `it is installed from the ${row.via} rows` : 'no row names it'}); the package may not carry it. Inspect .ia/distributions.lock.json before running bind ${id} --install again.`, 'IA-CORE-INSTALL-UNCERTAIN', { kit: id });
+  const known = new Set(before.map(k => k.id));
+  return { kit: id, already: false, route: 'package', package: pkg.spec, seeded: Boolean(seed), added: installedKits(root).filter(k => !known.has(k.id)).map(k => ({ kit: k.id, version: k.version })), commands, applied: true };
+}
+
+// A file replaced whole, by a temporary file and a rename.
+function writeAtomic(path, bytes) {
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, bytes);
+  renameSync(temporary, path);
+}
+
+// A fresh clone has the lock and no active installation, which ia install needs: ia restore first.
+export function restoreIfInactive(root, { cli, installTimeoutMs, id } = {}) {
+  if (!existsSync(join(root, '.ia', 'distributions.lock.json')) || existsSync(join(root, '.ia', 'distributions', 'active.json'))) return;
+  const args = ['restore', '--apply', '--yes', ...(existsSync(join(root, 'vendor', 'ia', 'catalog.json')) ? ['--catalog', 'vendor/ia/catalog.json'] : [])];
+  let why = null;
+  try {
+    const ran = runIa(root, args, { cli: cli ?? resolveCli(root), ...(installTimeoutMs ? { timeoutMs: installTimeoutMs } : {}) });
+    if (ran.code !== 0) why = ran.json?.message ?? ran.stderr.trim();
+  } catch (error) { why = error.message; }
+  if (why !== null) throw new KitError(`the lock has no active installation here and ia restore failed: ${why}. Run ia ${args.join(' ')} in ${root}, then run this again.`, 'IA-CORE-INSTALL-REFUSED', { kit: id });
+}
+
+// `ia install --package` at root, after `ia restore` of the seed lock when one is given. A definite CLI refusal restores
+// the lock and the active generation; anything else refuses IA-CORE-INSTALL-UNCERTAIN and removes nothing. `id` names
+// the kit the call is for, `again` the kit.mjs command to run after inspecting.
+export function installKitsPackage(root, pkg, { cli, installTimeoutMs, seed = null, id, again }) {
   const lockPath = join(root, '.ia', 'distributions.lock.json'), generations = join(root, '.ia', 'distributions'), activePath = join(generations, 'active.json');
   const read = path => (existsSync(path) ? readFileSync(path) : null);
+  if (!seed) restoreIfInactive(root, { cli, installTimeoutMs, id });
   const lockBefore = read(lockPath), activeBefore = read(activePath), generationsBefore = existsSync(generations);
-  const before = installedKits(root);
   const resolved = cli ?? resolveCli(root);
   const timeout = installTimeoutMs ? { timeoutMs: installTimeoutMs } : {};
   const rollback = () => {
-    if (lockBefore === null) rmSync(lockPath, { force: true }); else writeFileSync(lockPath, lockBefore);
-    if (activeBefore === null) rmSync(activePath, { force: true }); else writeFileSync(activePath, activeBefore);
+    if (lockBefore === null) rmSync(lockPath, { force: true }); else writeAtomic(lockPath, lockBefore);
+    if (activeBefore === null) rmSync(activePath, { force: true }); else writeAtomic(activePath, activeBefore);
     if (!generationsBefore) rmSync(generations, { recursive: true, force: true });
   };
-  const uncertain = (command, why) => new KitError(`installation outcome is uncertain: ${command} ${why}. Nothing was removed. Wait for it to finish, then inspect the native installation (kit.mjs status ${id}) before running bind ${id} --install again.`, 'IA-CORE-INSTALL-UNCERTAIN', { kit: id });
+  const uncertain = (command, why) => new KitError(`installation outcome is uncertain: ${command} ${why}. Nothing was removed. Wait for it to finish, then inspect the native installation (kit.mjs status ${id}) before running ${again} again.`, 'IA-CORE-INSTALL-UNCERTAIN', { kit: id });
   // The lock and the active generation as bytes: a step that exits nonzero is a definite refusal only if neither moved.
   const state = () => JSON.stringify([read(lockPath), read(activePath)].map(b => (b ? b.toString('base64') : null)));
   // One CLI step. A command that could not start ran nothing, so the files are restored; one that did not exit on its own,
@@ -785,15 +820,10 @@ export function installForBind(root, kit, { apply = false, cli, env = process.en
     throw new KitError(`ia ${args[0]} refused${code ? ` (${code})` : ''}: ${detail}.${hint}`, code ?? 'IA-CORE-INSTALL-REFUSED', { kit: id });
   };
   if (seed) {
-    writeLf(lockPath, JSON.stringify(seed) + '\n');
+    writeAtomic(lockPath, JSON.stringify(seed) + '\n');
     step('restore', ['restore', '--apply', '--yes']);
   }
-  const ran = step('install', ['install', '--package', pkg.spec, '--apply', '--yes']);
-  const status = ran.json?.applied?.status ?? ran.json?.status;
-  const row = kitInstallation(root, id);
-  if (row?.via !== 'entry') throw new KitError(`ia install --package ${pkg.spec} ${status === 'installed' ? 'reported installed' : 'exited 0'} but the lock does not install ${id} through the package entry (${row ? `it is installed from the ${row.via} rows` : 'no row names it'}); the package may not carry it. Inspect .ia/distributions.lock.json before running bind ${id} --install again.`, 'IA-CORE-INSTALL-UNCERTAIN', { kit: id });
-  const known = new Set(before.map(k => k.id));
-  return { kit: id, already: false, route: 'package', package: pkg.spec, seeded: Boolean(seed), added: installedKits(root).filter(k => !known.has(k.id)).map(k => ({ kit: k.id, version: k.version })), commands, applied: true };
+  return step('install', ['install', '--package', pkg.spec, '--apply', '--yes']);
 }
 
 // The language-only lock a workspace with none starts from: a carried kit's own, filtered to the language base, as
@@ -805,6 +835,58 @@ function seedLock(env) {
     if (packages.length === 1) return { ...lock, packages, requests: (lock.requests ?? []).filter(r => r?.id === LANGUAGE_ID) };
   }
   throw new KitError('no kit this plugin carries pins the language base, so there is no lock to start the install from; run ia init, then ia install --package yourself', 'IA-CORE-INSTALL-REFUSED');
+}
+
+const older = (a, b) => compareVersions(a, b) < 0;
+
+// The lock's entry for a kits package of this name, or null.
+export const packageEntryOf = (lock, name) => (Array.isArray(lock?.entries) ? lock.entries : []).find(e => e?.kind === 'package' && e.name === name) ?? null;
+
+// What moving the lock's public-kits package entry to the version this plugin names changes, or null when the lock has
+// no such entry. behind only when that is forward: a newer package, and no kit of it newer than the plugin carries.
+export function packageMove(root, env = process.env) {
+  const pkg = publicKitsPackage(env);
+  const entry = pkg && packageEntryOf(readLock(root), pkg.name);
+  if (!entry) return null;
+  const kits = [];
+  let back = false;
+  for (const kit of listKits(kitsDir(env))) {
+    const from = entry.kits?.find(k => k.id === kit.id)?.version ?? null, to = kit.latest?.version;
+    if (!to || from === to) continue;
+    if (from && older(to, from)) back = true;
+    kits.push({ kit: kit.id, from, to });
+  }
+  return { name: pkg.name, from: entry.version, to: pkg.version, kits, behind: !back && older(entry.version, pkg.version), ids: (entry.kits ?? []).map(k => k.id) };
+}
+
+// The upgrade an installed kit has waiting, or null. Forward only.
+export function upgradeAvailable(root, kit, env = process.env) {
+  const id = canonicalKitId(kit.id);
+  const row = kitInstallation(root, id), to = kit.latest?.version;
+  if (!row || !to) return null;
+  const move = row.via === 'entry' ? packageMove(root, env) : null;
+  if (row.via === 'entry' ? !(move?.behind && move.ids.includes(id)) : !older(row.version, to)) return null;
+  return { kit: id, from: row.version, to, ...(move ? { package: { name: move.name, from: move.from, to: move.to } } : {}), command: upgradeCommand(root, id) };
+}
+
+export const KIT_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/;
+
+// kit.mjs upgrade as it can be run as written, from any folder.
+export const upgradeCommand = (root, id = null, apply = true) =>
+  `node "${fileURLToPath(new URL('../kit.mjs', import.meta.url)).replaceAll('\\', '/')}" upgrade${id ? ` ${id}` : ''} "${resolve(root).replaceAll('\\', '/')}"${apply ? ' --apply' : ''}`;
+
+// A lock row whose text may be shown: the lock is the repository's own file, so nothing else of it reaches a message.
+export const printableRow = row => typeof row?.id === 'string' && KIT_ID.test(row.id) && isVersion(row.version);
+
+// Says that the repository's lock installs another version of a kit than the one that runs here (`running`: the copy
+// this plugin carries, or the one a task pin keeps), or null. It never suggests moving anything back.
+export function lockDrift(root, kitId, running, carried = running) {
+  const id = canonicalKitId(kitId);
+  const row = kitInstallation(root, id);
+  if (!row || !KIT_ID.test(id) || !isVersion(row.version) || !isVersion(running) || compareVersions(row.version, running) === 0) return null;
+  const then = older(row.version, running) ? `run ${upgradeCommand(root, id)} to move the lock`
+    : carried && !older(carried, row.version) ? 'pass --rebind to move the task pin' : 'update the ia plugin to run the version the lock installs';
+  return { kind: 'kit-lock', kit: id, installed: row.version, running, message: `kit ${id}: this repository's lock installs ${row.version}, and what runs here is ${running}; ${then}` };
 }
 
 // Identity: true only when the lock's row for the kit carries exactly this version
@@ -922,6 +1004,8 @@ export function adopt(target, kit, { cli, dry = false, installTimeoutMs } = {}) 
   const already = current?.archive === release.archive;
   const noChange = { root, kit: kit.id, version: release.version, archive: release.archive, written: [], upgraded: [], dependencies: [], requests: [], already: true };
   if (already && current.via === 'entry') return noChange;
+  // A direct row beside a package entry is a conflict the installer refuses: the package moves as a whole.
+  if (current?.via === 'entry' && !already) throw new KitError(`kit ${kit.id} ${current.version} is installed through a kits package, so it moves with that package: ${upgradeCommand(root, kit.id)}`, 'IA-CORE-INSTALL-CONFLICT', { kit: kit.id });
   const lock = readLock(root);
   const language = (lock?.packages ?? []).find(p => p.id === 'inventarch/language');
   const baseLock = readLock(kit.dir)?.packages.find(p => p.id === 'inventarch/language');

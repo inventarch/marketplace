@@ -162,9 +162,23 @@ export function recordRelease(dir, row, records, { offers, replace = false } = {
   return { index, file: body };
 }
 
-const parts = v => v.split(/[.-]/).map(p => (/^\d+$/.test(p) ? Number(p) : p));
+// Semantic Versioning precedence: the three numbers, then a prerelease before its release; build metadata is ignored.
+const parts = v => {
+  const [core, ...pre] = String(v).split('+')[0].split('-');
+  return { core: core.split('.').map(Number), pre: pre.length ? pre.join('-').split('.') : null };
+};
+const order = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
 export function compareVersions(a, b) {
   const [x, y] = [parts(a), parts(b)];
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) return (x[i] ?? -1) < (y[i] ?? -1) ? -1 : 1;
+  for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return order(x.core[i] ?? -1, y.core[i] ?? -1);
+  if (!x.pre || !y.pre) return order(x.pre ? 0 : 1, y.pre ? 0 : 1);
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const [l, r] = [x.pre[i], y.pre[i]];
+    if (l === r) continue;
+    if (l === undefined || r === undefined) return l === undefined ? -1 : 1;
+    const [ln, rn] = [/^\d+$/.test(l), /^\d+$/.test(r)];
+    if (ln !== rn) return ln ? -1 : 1;
+    return ln ? order(Number(l), Number(r)) : order(l, r);
+  }
   return 0;
 }

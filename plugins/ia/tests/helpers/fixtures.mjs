@@ -10,6 +10,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourcesDigest } from '../../scripts/lib/kit.mjs';
 
+// No test reaches the network: the session-start update check (lib/updates.mjs) is off unless a test turns it on
+// with its own fetch.
+process.env.IA_NO_UPDATE_CHECK = '1';
+
 export const PLUGIN = fileURLToPath(new URL('../..', import.meta.url));
 export const SCRIPTS = join(PLUGIN, 'scripts');
 
@@ -39,13 +43,14 @@ if (command === 'install' && args.includes('--package')) {
   if (INSTALL === 'hang') { setInterval(() => {}, 1000); await new Promise(() => {}); }
   else {
     if (!existsSync(lockPath)) refuse('IA-DB-SOURCE-UNAVAILABLE', 'Distribution contract-invalid: Missing/self locked dependency', 1);
+    if (NEEDS_RESTORE && !existsSync(join(root, '.ia', 'distributions', 'active.json'))) refuse('IA-DB-SOURCE-UNAVAILABLE', 'no active installation', 1);
     if (INSTALL === 'notfound') refuse('IA-CLI-KITS-PACKAGE-UNAVAILABLE', 'The kits package ' + spec + ' is unavailable: npm error code E404', 3);
     if (INSTALL === 'mutatefail') { const moved = JSON.parse(readFileSync(lockPath, 'utf8')); moved.entries = [{ kind: 'package', name: 'x', version: '0.0.0', kits: [] }]; writeFileSync(lockPath, JSON.stringify(moved)); refuse('IA-DIST-CONFLICT', 'failed after the lock changed', 3); }
     if (INSTALL === 'refuse') refuse('IA-DIST-CONFLICT', 'inventarch/language: ranges conflict', 3);
     if (INSTALL !== 'norow') {
       const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
       const at = spec.lastIndexOf('@');
-      lock.entries = [...(lock.entries ?? []), { kind: 'package', name: spec.slice(0, at), version: spec.slice(at + 1), integrity: 'sha512-' + 'A'.repeat(86) + '==', kits: PACKAGE_KITS.map(k => ({ ...k, manifest: 'f'.repeat(64) })) }];
+      lock.entries = [...(lock.entries ?? []).filter(e => e.name !== spec.slice(0, at)), { kind: 'package', name: spec.slice(0, at), version: spec.slice(at + 1), integrity: 'sha512-' + 'A'.repeat(86) + '==', kits: PACKAGE_KITS.map(k => ({ ...k, manifest: 'f'.repeat(64) })) }];
       writeFileSync(lockPath, JSON.stringify(lock));
       mkdirSync(join(root, '.ia', 'distributions'), { recursive: true });
       writeFileSync(join(root, '.ia', 'distributions', 'active.json'), '{"installed":true}');
@@ -116,12 +121,12 @@ process.exit(2);
 // { applied: { status: 'installed' } }. install: 'ok' | 'notfound' (IA-CLI-KITS-PACKAGE-UNAVAILABLE, exit 3) | 'refuse'
 // (IA-DIST-CONFLICT, exit 3) | 'mutatefail' (changes the lock, then exits 3) | 'norow' (installed, but no row written) | 'hang' (never exits). Every call after --version is
 // appended to <cli folder>/calls.log; cliCalls(main) reads it.
-export function fakeCli(dir, version = '3.13.0', { restoreUnavailable = false, restoreDelisted = false, restoreConflict = false, install = 'ok', packageKits = [] } = {}) {
+export function fakeCli(dir, version = '3.13.0', { restoreUnavailable = false, restoreDelisted = false, restoreConflict = false, install = 'ok', packageKits = [], needsRestore = false } = {}) {
   const pkg = join(dir, 'fake-cli');
   mkdirSync(join(pkg, 'dist'), { recursive: true });
   writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@inventarch/cli', version, bin: { ia: 'dist/main.js' } }));
   const main = join(pkg, 'dist', 'main.js');
-  writeFileSync(main, `const VERSION = ${JSON.stringify(version)};\nconst UNAVAILABLE = ${restoreUnavailable};\nconst DELISTED = ${restoreDelisted};\nconst CONFLICT = ${restoreConflict};\nconst INSTALL = ${JSON.stringify(install)};\nconst PACKAGE_KITS = ${JSON.stringify(packageKits)};\nconst LOG = ${JSON.stringify(join(pkg, 'calls.log'))};\n` + FAKE_CLI);
+  writeFileSync(main, `const VERSION = ${JSON.stringify(version)};\nconst UNAVAILABLE = ${restoreUnavailable};\nconst DELISTED = ${restoreDelisted};\nconst CONFLICT = ${restoreConflict};\nconst INSTALL = ${JSON.stringify(install)};\nconst NEEDS_RESTORE = ${needsRestore};\nconst PACKAGE_KITS = ${JSON.stringify(packageKits)};\nconst LOG = ${JSON.stringify(join(pkg, 'calls.log'))};\n` + FAKE_CLI);
   writeFileSync(join(pkg, 'dist', 'package.json'), '{"type":"module"}');
   return main;
 }
@@ -261,6 +266,7 @@ export function makeRepo(dir, { bindings, lock } = {}) {
 // kits folder, a private temp folder, and no inherited IA settings.
 export function envFor({ cli, kitsDir, temp, runRoot, extra = {} }) {
   const env = { ...process.env, IA_CLI_PATH: cli, IA_CORE_KITS_DIR: kitsDir, TMPDIR: temp, TEMP: temp, TMP: temp, IA_CORE_CLOSURES_DIR: join(temp, 'closures') };
+  env.IA_NO_UPDATE_CHECK = '1';
   for (const k of ['IA_METHOD_CLI', 'IA_CORE_RUN_ROOT', 'IA_CORE_HOST', 'IA_CORE_HOST_ENFORCES_CHECKS', 'IA_CORE_NO_NPX', 'CLAUDE_PLUGIN_ROOT']) delete env[k];
   Object.assign(env, extra);
   if (runRoot) env.IA_CORE_RUN_ROOT = runRoot;

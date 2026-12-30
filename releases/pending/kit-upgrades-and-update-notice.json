@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Upgrade kits forward and hear about updates",
+  "summary": "`kit.mjs upgrade` moves a kit installed by the public-kits package with the whole package and never downgrades; `kit.mjs add --from` accepts an IA distribution archive (`*.ia.tgz`); the resolver, status and session start say when the lock installs another kit version than the one that runs. At session start, in Claude Code, Antigravity and Gemini CLI, the plugin now makes at most one request a day to see whether a newer version is published and tells you; nothing is updated for you. Turn it off with `\"updates\": \"off\"` in `~/.ia/config.json` or `IA_NO_UPDATE_CHECK=1`.",
+  "plugins": [
+    "ia"
+  ]
+}

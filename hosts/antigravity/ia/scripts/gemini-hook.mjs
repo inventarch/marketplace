@@ -14,6 +14,8 @@ import { payload as bootstrapPayload } from './bootstrap.mjs';
 import { answer as handlersAnswer, BUDGET_MS } from './handlers.mjs';
 import { gate } from './lib/handlers.mjs';
 import { normalizeHookInput } from './lib/host-hook.mjs';
+import { updateNotice } from './lib/updates.mjs';
+import { findWorkspace } from './lib/workspace.mjs';
 import { killRunning } from './lib/hygiene.mjs';
 import { kitsDir, listKits } from './lib/kit.mjs';
 
@@ -27,7 +29,7 @@ const GEMINI_EVENT = {
   stop: 'AfterAgent',
 };
 
-export async function runGeminiHook(phase, rawText, { env = process.env, kits } = {}) {
+export async function runGeminiHook(phase, rawText, { env = process.env, kits, fetch } = {}) {
   const hookEventName = GEMINI_EVENT[phase];
   if (!hookEventName) return {};
   const effectiveEnv = {
@@ -44,7 +46,8 @@ export async function runGeminiHook(phase, rawText, { env = process.env, kits } 
       boot?.hookSpecificOutput?.additionalContext,
       handlers?.hookSpecificOutput?.additionalContext,
     ].filter(s => typeof s === 'string' && s.trim());
-    const systemMessage = typeof boot?.systemMessage === 'string' && boot.systemMessage.trim() ? boot.systemMessage.trim() : undefined;
+    const update = await updateNotice({ env: effectiveEnv, source: normalized.source, host: 'gemini', root: findWorkspace(normalized.cwd), fetch });
+    const systemMessage = [boot?.systemMessage?.trim(), update].filter(Boolean).join('\n') || undefined;
     return {
       ...(systemMessage ? { systemMessage } : {}),
       ...(parts.length ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: parts.join('\n\n') } } : {}),

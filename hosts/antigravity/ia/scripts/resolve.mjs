@@ -21,7 +21,7 @@
 import { realpathSync } from 'node:fs';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings, RENAMED, renamedMessage, selectBinding } from './lib/binding.mjs';
-import { assertPinnedKit, findKit, implementationDigest, installedKit, kitBindings, kitChecks, kitDelivery, listKits, readRoot, requireKitInstalled, sourcesDigest } from './lib/kit.mjs';
+import { assertPinnedKit, findKit, implementationDigest, installedKit, kitBindings, kitChecks, kitDelivery, listKits, lockDrift, readRoot, requireKitInstalled, sourcesDigest } from './lib/kit.mjs';
 import { ACTIVATION_PACKET_CONTRACT, CONTRACT, assemblePacket } from './lib/packet.mjs';
 import { closureStore } from './lib/home.mjs';
 import { kitUpdate, PinError, pinRootFor, readPin, writePin } from './lib/pin.mjs';
@@ -190,6 +190,10 @@ async function main() {
   const update = kitPin && !options.rebind ? kitUpdate(kitPin, available) : null;
   if (update) note(`kit ${kit.id} ${update.available.version} is available; the task stays pinned to ${update.pinned.version} (pass --rebind to move)`, { kind: 'kit-update' });
   if (effective.kit.version !== available.version) note(`the records readable now are kit ${kit.id} ${available.version}, not the pinned ${effective.kit.version}`, { kind: 'kit-version' });
+
+  // The lock is the repository's word: another version running than the one it installs is never silent.
+  const drift = workspaceRoot ? lockDrift(workspaceRoot, kit.id, effective.kit.version, available.version) : null;
+  if (drift) missing.push(drift);
 
   assertPinnedKit(kit, effective.kit);
 
