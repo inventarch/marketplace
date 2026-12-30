@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "8e9ecaecb1e4927a1fe6d25315452da1ffc7d57d42eeae3a0d0f6d05b4527fea"
+      "sha256": "4412a4367ec556eee1900d3d9ac639f06a51b1b040e41fa1776149ef3fb39aa6"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1277,11 +1277,11 @@
     },
     {
       "path": "plugins/ia/scripts/bind.mjs",
-      "sha256": "186abc8911c052f2153f7868e7c6eb199c87dafd5a0d9062af31571b632a0477"
+      "sha256": "0a3c7ec863e5ba1e427d2df380bcf9fd48788b842836259b9881c3e29fff5f85"
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
-      "sha256": "d0e9546f4470cc070c16f77102904283b522e025f0df2b29efa82f38380cd218"
+      "sha256": "a62232bccd76cd7ac65ab24bc94fc24110c01764999a25ec89120c5687530ccd"
     },
     {
       "path": "plugins/ia/scripts/ceiling.mjs",
@@ -1393,11 +1393,11 @@
     },
     {
       "path": "plugins/ia/scripts/lib/kit-ops.mjs",
-      "sha256": "c9c0c434a064f4f15e4de6403cc4401cc8e455e01df97909afdd590309d206a1"
+      "sha256": "8c8c23105311e9347d7dc815378a324c9336823e6e404bfeba31fdd13f5018cf"
     },
     {
       "path": "plugins/ia/scripts/lib/kit.mjs",
-      "sha256": "4baa0706dfd233ffcb5e59347555d8baa7efdd25e6eaf8d769eed9c7531ebb8c"
+      "sha256": "04fc6274c9f88f6b112c18a60611757b340224364d943db77e690b3ce2cd4a2e"
     },
     {
       "path": "plugins/ia/scripts/lib/method-check.mjs",
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",
-      "sha256": "70cfef8569435d68fc94177eec632ff6f8b704db424bbdacfa23b0f702ce6fbf"
+      "sha256": "6ca91508a447bab03d06459ecb4eafdffb7e6338230060291e611e9dcc400abf"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench.mjs",
@@ -1497,7 +1497,7 @@
     },
     {
       "path": "plugins/ia/scripts/resolve.mjs",
-      "sha256": "5621c0f5b762e7a59e8f5f715a41df30193bb86e7523e4653bb967ec94c5262b"
+      "sha256": "66c7369e54b91bf57f1598fd8ca5f1136eaaa5ffcdd122b71225b330f9bbb6c9"
     },
     {
       "path": "plugins/ia/scripts/upkeep.mjs",

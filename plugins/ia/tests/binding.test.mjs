@@ -924,7 +924,7 @@ test('bind.mjs check reports the four states, one row per kit, and passes when e
     [carried.id, 'installed', '0.3.0', ['work.*']],
     ['inventarch/hosted-kit', 'hosted', '1.2.0', ['delivery.change', 'delivery.review']],
   ]);
-  assert.deepEqual(ran.json.counts, { installed: 1, hosted: 1, 'proprietary-installed-locally': 1, 'no-route': 0 });
+  assert.deepEqual(ran.json.counts, { installed: 1, bundled: 0, hosted: 1, 'proprietary-installed-locally': 1, 'no-route': 0 });
   assert.equal(ran.json.ok, true);
   assert.deepEqual(ran.json.failing, []);
 });

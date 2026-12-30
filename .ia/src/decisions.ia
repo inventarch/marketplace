@@ -893,3 +893,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A plugins/ia/.codex-mcp.json declares both server ia (the workbench/door launcher) and server inventarch (type http, url https://api.inventarch.com/mcp, with no secret, token or custom headers; Codex handles Streamable HTTP OAuth natively). tools/validate.py pins that exact pair and refuses any alteration. plugins/ia/scripts/lib/retained.mjs and method-closure.mjs detect whichever host manifest exists on the active carrier (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) with fallback only for missing candidates, and fail closed if no regular host manifest exists."
     rationale "This supersedes the Codex exclusion in public-account-connector. Codex needs dynamic registration and live sign-in verification. Only the plugin scripts gain host manifest support here. Native ia_method depends on a separately released and pinned door with equivalent support for each host."
+
+@decision public-language-source-kits
+  meaning
+    says "Let the repository that authors the IA language run the kits this plugin carries without installing them, and refuse an install there with the reason."
+  work
+    title "Run bundled kits in the language source repository without a lock"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How does the repository that authors the IA language run a bound method, when installing any kit brings a packaged language that conflicts with the systems it authors?"
+    options ["A run a bound kit from the plugin's own copy, only in a repository known by its records to author the language and only while it has no lock", "B leave every method refused there", "C drop the lock requirement for every repository"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A resolve.mjs, check.mjs and kit.mjs bind accept a bound kit without a lock row when the workspace is the language source (package name @inventarch/workspace and private, the language-workspace record, the kernel-kind schema, no distribution lock) and the kit is carried by the plugin with bytes that match its recorded release. A kit from the IA home never qualifies. kit.mjs add and bind --install refuse IA-CORE-LANGUAGE-SOURCE there before anything is packed or written, and refusals name only commands that can work."
+    rationale "The lock proves which kit bytes run. Here the installed plugin and the kit's recorded release prove it instead, and a task pin still retains exact bytes. Every other repository keeps the lock rule. The IA door has its own copy of the guard in inventarch/ia and needs the same rule there before ia_method answers."
