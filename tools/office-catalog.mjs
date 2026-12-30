@@ -63,6 +63,16 @@ export const KIT_SPINE_METADATA = Object.freeze({
       'check-design-patterns',
     ]),
   }),
+  'inventarch/ia-dispatch-kit': Object.freeze({
+    spineStage: 'planning',
+    title: 'IA Dispatch Base Kit',
+    summary: 'Pure-.ia checkpoint dispatch methodology (ia-dispatch, runsCode: false): acyclic milestone planning (work.dispatch), immutable attempt envelope coordination (work.dispatch-run), and strictly read-only independent verification (work.dispatch-verify).',
+    capabilities: Object.freeze([
+      'checkpoint-dag-planning',
+      'attempt-envelope-coordination',
+      'independent-dispatch-verification',
+    ]),
+  }),
   'inventarch/ia-kb-kit': Object.freeze({
     spineStage: 'lobby',
     title: 'IA Knowledge Base Kit',

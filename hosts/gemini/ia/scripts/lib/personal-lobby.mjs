@@ -127,7 +127,27 @@ function verified(home,cwd,authorize){
       }catch{ /* unavailable member never becomes a different workspace */ }
     }
     if(!members.some(m=>m.root===root))return;
-    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version:digest(JSON.stringify([pointer,root,members]))};
+    // The private folder may receive a thread. It is never a peer repository,
+    // a selectable execution root or a source of authority for this session.
+    let handoffProject,handoffIssue;
+    if(typeof pointer.codexProjectId==='string'&&pointer.codexProjectId.trim()&&
+       pointer.codexProjectId===pointer.codexProjectId.trim()&&pointer.codexProjectId.length<=4096&&
+       (!isAbsolute(pointer.codexProjectId)||pointer.codexProjectId===folder)){
+      try{
+        if(authorize(folder)!==folder)handoffIssue='The personal lobby folder is not trusted as its own Codex project.';
+        else if(index.projects.some(p=>p.members.some(m=>inside(folder,m.root)||inside(m.root,folder))))
+          handoffIssue='The personal lobby folder overlaps an attached repository.';
+        else{
+          handoffIssue='The personal lobby needs a supported .ia/distributions.lock.json. Check the installed IA language in the lobby.';
+          if(boundary(folder,folder).kind==='installed'){
+            handoffProject={projectId:pointer.codexProjectId,root:folder};
+            handoffIssue=undefined;
+          }
+        }
+      }catch{handoffIssue??='Codex trust for the personal lobby folder could not be verified.'}
+    }
+    const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
+    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
@@ -154,17 +174,48 @@ function aimed(before,after){
   // Or a short topic, such as "canvas guide".
   return aims.has(words.at(-1))||count===1&&!joins.has(words[0])&&!after.trim();
 }
+// A negation in a bug description warrants asking. Only a restriction on the
+// named repository or the requested work can overrule an explicit destination.
+const negative=/ (?:not|don t|dont|never|no) /;
+const exclusion=/ (?:without|except|avoid|ignore|skip|instead of|rather than|anything but|everything but) /;
+const keepOut=/ (?:stays?|keeps?)(?: \S+){0,3} (?:out of|away from)(?: (?:the|our|this))? $/;
+const negativeTarget=/ (?:not|don t|dont|never|no)(?: (?:in|on|to|for|the|our|this|that|any)){0,3} $/;
+// Match commands at a clause boundary or addressed to the operator. A report
+// such as "the list will not update" has a different subject.
+const noWork=/(?:^ | (?:please|and|but|then|make) )no(?: (?:more|code|further)){0,2} (?:work|changes?|edits?|updates?)(?: (?:to|in|on|for|the|our|this)){0,3} $/;
+const instruction=/(?:^ | (?:please|also|and|but|then|to) | you (?:(?:must|should|may|can|will) )?)(?:do not|don t|dont|never|not)(?: (?:ever|directly|even)){0,2} (\S+)/g;
+const leaveOut=/(?:^ | (?:please|also|and|but|then) )leave /;
+const actions=new Set('work touch modify delete merge move run use alter proceed'.split(' '));
+function restricts(prefix){
+  if(exclusion.test(prefix)||keepOut.test(prefix)||negativeTarget.test(prefix)||noWork.test(prefix)||leaveOut.test(prefix))return true;
+  // "Do not work in Office" is an instruction. "The buttons do not work in
+  // Office" describes a problem, even though both have the same ending.
+  for(const [,verb] of prefix.matchAll(instruction))if(aims.has(verb)||actions.has(verb))return true;
+  return false;
+}
+const stateWord=/ (?:forbidden|frozen|read only|closed|untouched|alone|unchanged) /;
+const doubtful=text=>stateWord.test(text)||/ (?:cannot|can t) /.test(text);
+function barred(prefix,suffix){
+  if(restricts(prefix)||/ (?:is fine|off limits|out of scope) /.test(suffix))return true;
+  // A state of the repository itself is a restriction. A read-only settings
+  // screen or a closed page can be what someone wants to change.
+  const rest=suffix.replace(/^ (?:repo|repository|codebase|code|project|workspace)(?= )/,'');
+  const state=stateWord.exec(rest);
+  if(state){
+    if(state.index===0&&/ (?:keeps?|leave)(?: the)? $/.test(prefix))return true;
+    const predicate=rest.slice(0,state.index);
+    if(/^ (?:is|are|has been|have been|stays?|remains?|(?:must|should|has to|needs? to) (?:be|stay|remain))(?: (?!not$|never$)\S+)?$/.test(predicate))return true;
+  }
+  if(/^ cannot be (?:changed|touched|modified|edited) /.test(rest))return true;
+  // "Must not change the date format" describes behaviour. "Must not change"
+  // and "must not be changed" rule out the repository.
+  return /^ (?:(?:must|should|may|can) (?:not|never)|mustn t|shouldn t|can t) (?:change $|be (?:changed|touched|modified|edited) )/.test(rest);
+}
 function mentions(project,objective){
   const found=[];
-  const negated=/ (?:not|don t|dont|never|without|except|avoid|(?:stay|stays|keep|keeps) (?:out of|away from)|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
   // "X's screen into the storefront": the work goes to something else.
   const known=project.members.flatMap(m=>[m.name,...m.terms].map(normalize)).filter(Boolean);
   const elsewhere=rest=>[...rest.matchAll(/(?<= (?:into|onto|to) (?:the|a|an|our|my) )(.+)/g)].some(([,place])=>!known.some(term=>(' '+place+' ').includes(' '+term+' ')));
-  // "Is frozen" is a rule only as a statement about the repository itself. "Make
-  // the settings screen read only" is ordinary work.
-  const barred=/ (?:is fine|off limits|out of scope|untouched|alone|unchanged) |^(?: (?:repo|repository|codebase|project|workspace))?(?: (?:is|are|stays?|remains?|(?:must|should|has to) (?:be|stay|remain))(?: (?!not |never )\S+)? (?:forbidden|frozen|read only|closed)| (?:must|should|may|can|mustn t|shouldn t|can t|cannot)(?: not| never)? (?<=(?:not|never|n t|cannot) )(?:change|be (?:changed|touched|modified|edited))) /;
-  // Past a comma it may be about anything, so it only asks.
-  const doubtful=/ (?:forbidden|frozen|read only|closed) /;
   // A rule can govern the rest of its sentence, past a comma or a colon.
   const clauses=String(objective).split(/[.;!?]+(?=\s|$)|[\r\n]+/).flatMap(sentence=>{
     const parts=sentence.split(/([:,])(?=\s|$)/);
@@ -193,11 +244,13 @@ function mentions(project,objective){
     }
     // Prefer a whole phrase over its embedded word. Keep distinct destinations.
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
-      const lead=consulted.exec(input.slice(0,h.start+1));
-      found.push({name:h.member.name,direct:aimed(input.slice(0,h.start+1),input.slice(h.end+1)),source:!!lead&&!breaks.test(lead[1]+' '),
+      const prefix=input.slice(0,h.start+1),suffix=input.slice(h.end+1);
+      const lead=consulted.exec(prefix);
+      found.push({name:h.member.name,direct:aimed(prefix,suffix),source:!!lead&&!breaks.test(lead[1]+' '),
         // Clearly ruled out, against only possibly so.
-        barred:negated.test(governed.trimEnd()+input.slice(0,h.start+1))||barred.test(input.slice(h.end+1)),
-        excluded:compared.test(input.slice(0,h.start+1))||negated.test(before)||barred.test(after)||doubtful.test(after)||elsewhere(input.slice(h.end))});
+        barred:barred(governed.trimEnd()+prefix,suffix),
+        excluded:compared.test(prefix)||negative.test(prefix)||/ leave /.test(prefix)||negative.test(before)||restricts(before)||
+          doubtful(suffix)||barred('',after)||doubtful(after)||elsewhere(input.slice(h.end))});
     }
   }
   return found;

@@ -33,6 +33,7 @@ export const PUBLIC_KIT_IDS = Object.freeze(new Set([
   'inventarch/ia-method-kit',
   'inventarch/ia-kb-kit',
   'inventarch/ia-authoring-kit',
+  'inventarch/ia-dispatch-kit',
   'inventarch/ia-approval-kit',
   'inventarch/ia-repo-kit',
   'inventarch/ia-repo-law-kit',

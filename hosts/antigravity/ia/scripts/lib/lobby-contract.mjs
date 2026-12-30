@@ -77,6 +77,8 @@ export const CODES={
   'IA-LOBBY-OPERATION-UNSUPPORTED':'Ask the person to run this step, or to decide whether to lift the guard.',
   'IA-LOBBY-HANDOFF-REQUIRED':'Select the other repository with ia_open_explorer, call ia_lobby_handoff with action prepare, then pass its prompt and target to create_thread unchanged.',
   'IA-LOBBY-HANDOFF-MISMATCH':'Call ia_lobby_handoff with action prepare again and pass its result unchanged.',
+  'IA-LOBBY-HANDOFF-SETUP':'The owner checks the indicated lobby requirement in the personal project, then reopens the objective with ia_open_explorer.',
+  'IA-LOBBY-HANDOFF-SELECTION':'Use ia_open_explorer to select the other attached repository involved in this task. For a personal task alone, open the personal project directly.',
   'IA-LOBBY-HANDOFF-UNCERTAIN':'Call ia_lobby_handoff with action verify before any retry.',
   'IA-LOBBY-HANDOFF-RESTRICTED':'Remove the credential or token. The destination establishes its own.',
   'IA-LOBBY-INSTALL-UNCONFIRMED':'If nobody edited the plugin folder, nothing is needed. Otherwise reinstall it: codex plugin marketplace upgrade inventarch, then codex plugin add ia@inventarch.',

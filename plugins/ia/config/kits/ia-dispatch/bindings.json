@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "recommend": {
+    "work.dispatch": {
+      "capability": "dispatch-plan",
+      "profile": "dispatch-planner-profile"
+    },
+    "work.dispatch-run": {
+      "capability": "dispatch-execute",
+      "profile": "dispatch-coordinator-profile"
+    },
+    "work.dispatch-verify": {
+      "capability": "dispatch-verify",
+      "profile": "dispatch-verifier-profile"
+    }
+  },
+  "unbound": [
+    "dispatch-plan",
+    "dispatch-execute",
+    "dispatch-verify"
+  ]
+}

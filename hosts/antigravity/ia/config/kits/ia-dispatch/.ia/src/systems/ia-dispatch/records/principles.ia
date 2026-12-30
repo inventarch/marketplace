@@ -1,0 +1,21 @@
+#! ia 1.0
+
+@principle dispatch-honest-capability-boundaries
+  meaning
+    says "Structural admission, DAG linting and synthetic fixture checks prove plan structure only; they never prove durable background execution, host process isolation, credential availability or independent runtime identities. Always separate declared structure, executed checks, independently verified evidence and operator acceptance, reporting unavailable executors or unverified runtime guarantees explicitly as unavailable rather than complete."
+    answers "How does the dispatch methodology separate structural checks from real runtime qualification?"
+  governance
+    severity advisory
+    requires "Label structural validation, executor availability, runtime verification and operator acceptance distinctly, and report any missing executor or unrun check as unavailable."
+  subject
+    subject-word plan
+
+@principle dispatch-bounded-context-slicing
+  meaning
+    says "Give every dispatched worker and verifier only the exact bounded slice of files, contracts, record identities, input digests and failure excerpts required for its checkpoint. Passing unfiltered full logs, unrelated repository history or oversized raw dumps obscures exit criteria, exhausts token budgets and invites off-scope edits."
+    answers "How should context and failure artifacts be scoped when constructing a dispatch envelope?"
+  governance
+    severity advisory
+    requires "Pass minimal, cited artifact slices and exact failing excerpts with pinned digests rather than raw log dumps or unbounded workspace context."
+  subject
+    subject-word task

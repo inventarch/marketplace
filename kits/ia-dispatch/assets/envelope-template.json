@@ -1,0 +1,44 @@
+{
+  "format": "ia.dispatch-envelope/1",
+  "planId": "SELECT_EXPLICITLY",
+  "planRevision": 1,
+  "checkpointId": "SELECT_EXPLICITLY",
+  "attemptId": "SELECT_EXPLICITLY",
+  "idempotencyKey": "SELECT_EXPLICITLY",
+  "executor": "UNSELECTED",
+  "workerIdentity": "SELECT_EXPLICITLY",
+  "verifierIdentity": "SELECT_DISTINCT_IDENTITY",
+  "contextSlice": {
+    "files": [],
+    "records": [],
+    "failureExcerpts": [],
+    "inputDigests": {}
+  },
+  "scope": {
+    "targetWorkspace": "SELECT_EXPLICITLY",
+    "coordinationStore": "SELECT_EXPLICITLY",
+    "allowedPaths": [],
+    "allowedEffects": [
+      "read"
+    ]
+  },
+  "budget": {
+    "maxAttempts": 2,
+    "maxTokens": 50000,
+    "maxModelCalls": 40,
+    "timeoutSeconds": 600
+  },
+  "outputContract": {
+    "schema": "SELECT_STRUCTURED_OUTPUT_SCHEMA",
+    "requiredFields": [
+      "status",
+      "artifacts",
+      "evidence"
+    ]
+  },
+  "landing": {
+    "ephemeralWorkspace": true,
+    "durableTarget": "SELECT_EXPLICITLY",
+    "mustLandBeforeTeardown": true
+  }
+}

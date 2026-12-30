@@ -11,7 +11,7 @@ const LOBBY={
   ia_explorer_activity:{op:'lobby.browse',args:card},
   ia_session:{op:'session.establish',args:none},
   ia_lobby_diagnose:{op:'lobby.diagnose',args:none},
-  ia_lobby_handoff:{op:'handoff.prepare',args:{action:v=>['prepare','verify'].includes(v),projectId:text(4096),
+  ia_lobby_handoff:{op:'handoff.prepare',args:{action:v=>['prepare','verify'].includes(v),projectId:text(4096),personalLobby:v=>v===true,
     threadId:text(64),packet:v=>!!v&&typeof v==='object'&&!Array.isArray(v)}},
 };
 // Finding a tool and asking the person which destination they mean touch no
