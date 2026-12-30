@@ -197,11 +197,14 @@ test('a broken registry never becomes a launch session, and an unlisted project 
   assert.equal((await enter(server,'Change the floor builder')).session.refused,'IA-LOBBY-REGISTRY');
 });
 test('only one of several simultaneous thread requests is allowed',async t=>{
-  const {connect,ask}=lobbyFixture(t),server=connect('Apps');
+  const {connect,ask,home}=lobbyFixture(t),server=connect('Apps');
   await enter(server,'Change the floor builder');
   const {create}=(await server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet})).body;
-  const all=await Promise.all(Array.from({length:8},()=>ask('mcp__codex_app__create_thread',create)));
-  assert.equal(all.filter(a=>!a.denied).length,1);
+  // Replay the race: a second guard still sees the record as it was before the first.
+  const file=join(home,'ia-guard','handoffs',digest('one')+'.json'),before=readFileSync(file,'utf8');
+  assert.equal((await ask('mcp__codex_app__create_thread',create)).denied,false);
+  writeFileSync(file,before);
+  assert.equal((await ask('mcp__codex_app__create_thread',create)).code,'IA-LOBBY-HANDOFF-UNCERTAIN');
 });
 
 // These go straight to the server, as they would with no guard registered.
