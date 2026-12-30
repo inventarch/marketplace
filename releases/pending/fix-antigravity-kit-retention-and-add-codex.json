@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Fix Antigravity kit retention and add Codex account connector",
+  "summary": "Add the Codex account connector alongside ia. Host manifest fixes apply to plugin scripts only. Native ia_method needs a separately updated and pinned door.",
+  "plugins": [
+    "ia"
+  ]
+}
