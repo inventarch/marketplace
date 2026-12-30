@@ -833,6 +833,43 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   assert.equal(read('Move a rule from the kb to Office','office'),'Office<Knowledge');
 });
 
+test('routing respects named exclusions even with an explicit destination',()=>{
+  const project={members:[{name:'Office',terms:['office app']}]};
+  for(const text of ['Fix the login bug, but keep your changes out of Office','Stay well away from the office app',
+    'No changes to Office','Do not work in Office','Never modify Office','Not Office','Do not touch: Office',
+    'Do not open Office','Please never run Office','Fix the login, but do not merge Office',
+    "Don't check the files in Office",'Do not proceed with Office','No code changes to Office',
+    'Keep Office read only. Fix the login bug','Office has been frozen','The Office code is frozen',
+    'Office must not change','Office must not be touched','Office cannot be edited']){
+    assert.equal(resolveIntent(project,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+    assert.equal(resolveIntent(project,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  }
+});
+
+test('routing asks about uncertain states and lets a label settle a negative bug report',()=>{
+  const project={members:[{name:'Office',terms:[]}]};
+  for(const text of ['Changes to Office have been frozen. Fix the login bug',
+    'Work in Office has been closed for the quarter. Fix the login bug','Office needs to stay closed. Fix the login bug',
+    'Fix the Office page that is closed','Fix the Office view that is read only'])
+    assert.equal(resolveIntent(project,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Fix the bug where the list does not load in Office','Fix the list that never loads in Office',
+    'Add a no results page to Office','Office must not change the date format when it saves',
+    'The buttons do not work in Office','Fix the lists that never update in Office','No updates appear in Office',
+    'Users of Office cannot change their avatar. Fix it','Office cannot change','Keep the Office settings screen read only']){
+    assert.equal(resolveIntent(project,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+    assert.deepEqual(resolveIntent(project,text,'Office'),{targets:['Office'],sources:[]},text);
+  }
+});
+
+test('routing drops a prior session when a restriction replaces the bug report',async t=>{
+  const {connect,repos}=lobbyFixture(t),server=connect('Apps');
+  const open=(text,destination)=>enter(server,text,'review',destination?{destination}:{});
+  assert.equal((await open('Add a no results page to Office','Office')).session.body.root,repos.Office);
+  assert.equal((await open('Keep your changes out of Office','Office')).session.refused,'IA-LOBBY-DESTINATION-CONFLICT');
+  assert.equal((await open('Work in Office has been closed for the quarter. Fix the login bug')).session.refused,'IA-LOBBY-DESTINATION-AMBIGUOUS');
+  assert.equal((await open('Users of Office cannot change their avatar. Fix it','Office')).session.body.root,repos.Office);
+});
+
 test('repair previews first, changes only the registered guard and refuses unpublished bytes',t=>{
   const home=sandbox(t);
   const {version}=JSON.parse(readFileSync(join(PLUGIN,'.codex-plugin','plugin.json'),'utf8'));
