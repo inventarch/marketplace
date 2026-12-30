@@ -199,8 +199,9 @@ export function preview(root) {
 import { describeContext } from './workbench-context.mjs';
 export async function admitted(call,root) {
   const scope=await call('ia_scope',{});
+  if(!scope?.token||!scope.revision)throw new SelectionError('Cannot verify the current workspace scope.');
   const {records,revision}=await call('ia_records',{within:scope.token});
-  if (!scope.token || !revision || revision!==scope.revision) throw new SelectionError('Workspace scope changed. Reopen the selected revision.');
+  if (revision!==scope.revision) throw new SelectionError('Workspace scope changed. Reopen the selected revision.');
   const field=(r,key)=>r.sections.flatMap(s=>s.fields??[]).find(f=>f.key===key)?.value?.text;
   // Use the admitted journal projection only. Never open a journal, payload or task prompt.
   const journal=r=>r.band===0 && ['run','observation'].includes(r.discriminator) &&

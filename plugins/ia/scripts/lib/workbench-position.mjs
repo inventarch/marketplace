@@ -1,3 +1,5 @@
+import {matchesKit} from './desk-discovery.mjs';
+
 const words=s=>String(s??'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 const normalize=s=>words(s).join(' ');
 function best(rows,score){
@@ -32,7 +34,7 @@ export function route(data,objective,binding,snapshot){
   if(namedItems.length>1)return {reason:choices(namedItems.map(i=>i.id))};
   if(data.task&&namedItems.length&&namedItems[0]!==pinned)return {reason:'Requested item differs from the current task pin.'};
   const named=pinned||namedItems[0];
-  const candidates=items.filter(i=>!named||i===named).flatMap(i=>i.stages
+  const candidates=items.filter(i=>named?i===named:!data.task).flatMap(i=>i.stages
     .filter(s=>['ready','accept','start'].includes(s.status)).map(s=>({i,s})));
   const kit=binding?.kit;
   const targets=best(candidates,({s})=>Math.max(score(s.desk),score(s.id),named&&contains(s.id)?100:0,named?1:0,
@@ -44,9 +46,11 @@ export function route(data,objective,binding,snapshot){
     const focus={item:i.id,stage:s.id,reason:pinned?'Current stage of pinned item':named?'Current stage of requested item':objective?'Objective matches an available stage':'Observed method matches a required kit'};
     if(!data.desks)return {...focus,desk:s.desk};
     const matches=desks.filter(d=>d.id===s.desk||d.title===s.desk||d.id.split('/').at(-1)===s.desk);
-    if(matches.length===1&&s.kit){
-      const kits=data.desks.get(matches[0].id).kits;
-      if(kits&&!kits.some(id=>id===s.kit||id.split('/').pop().replace(/-kit$/,'')===s.kit))
+    if(matches.length===1){
+      const {kits,person}=data.desks.get(matches[0].id);
+      if(s.actor&&person&&person.agent.name!==s.actor)
+        return {...focus,reason:'The accepted participant differs from the declared owner.'};
+      if(kits&&!matchesKit(kits,s.kit))
         return {...focus,reason:'No eligible binding for the stage kit.'};
     }
     return selectDesk(data,matches,focus);

@@ -1,5 +1,5 @@
 import {one,refs,texts,find,participant,hasCoverage} from './desk-evidence.mjs';
-import {methodState} from './desk-discovery.mjs';
+import {matchesKit,methodState} from './desk-discovery.mjs';
 import {deskFile} from './workbench-context.mjs';
 
 const fields=['takes','gives','gate','decider','refusal'];
@@ -8,7 +8,8 @@ const label=value=>typeof value==='string'&&value===value.trim()&&/^[^\p{C}]{1,1
 const field=(row,section,name)=>one(texts(row,section,name));
 
 // A published floor describes repeatable work, even before the first item.
-// An admitted profile can also specify a recurring capability and its outcome.
+// A profile can specify a recurring outcome. A delegated capability with
+// both an input and an outcome also describes a reusable handoff.
 // Neither a task nor an installed kit provides evidence of a handoff.
 function handoffs(data){
   const found=[];
@@ -20,7 +21,7 @@ function handoffs(data){
         if(!key(stage?.id)||!label(stage.desk)||!label(stage.output))continue;
         const prior=floor.layers[i-1];
         const takes=Array.isArray(prior)?prior.map(s=>s?.output).filter(label).join(' + '):undefined;
-        found.push({id:stage.id,label:stage.desk,takes:label(takes)?takes:undefined,gives:stage.output,
+        found.push({id:stage.id,label:stage.desk,kit:stage.kit,takes:label(takes)?takes:undefined,gives:stage.output,
           source:'floor/'+floor.id+'@'+floor.version+'#'+stage.id});
       }
     }
@@ -34,6 +35,15 @@ function handoffs(data){
     if(existing.length===1&&!existing[0].profile)Object.assign(existing[0],{profile,owner});
     else found.push({id,label:id.replaceAll('-',' '),gives,owner,profile,source:profile.identity});
   }
+  for(const cap of data.rows.filter(r=>r.discriminator==='capability')){
+    const id=cap.name;
+    const owner=one(refs(cap,'invocation','agent','agent'));
+    const gives=field(cap,'execution','outcomes');
+    if(!key(id)||!key(owner)||field(cap,'invocation','mode')!=='delegated'||
+      !label(field(cap,'execution','input'))||!label(gives)||found.some(f=>f.id===id))continue;
+    const person=participant(data.rows,data.workspace.name,owner);
+    if(person?.mandates.length)found.push({id,label:id.replaceAll('-',' '),owner,gives,source:cap.identity});
+  }
   return found;
 }
 
@@ -45,7 +55,9 @@ export function deskSetup(data){
   const steward=participant(rows,workspace.name,contact);
   const known=[...desks.values()];
   const drafts=[];
-  const missing=handoffs(data).filter(h=>!known.some(({desk})=>desk.id.endsWith('/'+h.id)||desk.title===h.label||desk.id===h.label));
+  const missing=handoffs(data).filter(h=>!known.some(({desk,cap})=>
+    desk.id.endsWith('/'+h.id)||desk.title===h.label||desk.id===h.label||
+    (!h.source.startsWith('floor/')&&(data.primary.get(desk.id)===h.id||cap?.name===h.id))));
   for(const h of missing.slice(0,24)){
     const cap=find(rows,'capability',h.id);
     const owner=one(refs(cap,'invocation','agent','agent'))??h.owner;
@@ -53,19 +65,22 @@ export function deskSetup(data){
     const state=methodState(data,person,cap?.name);
     const book=find(rows,'playbook',one(refs(cap,'composition','playbooks','playbook')));
     const subject=field(book,'subject','subject-word');
-    const takes=h.takes??(label(subject)?subject:undefined);
+    const input=field(cap,'execution','input');
+    const takes=label(input)?input:h.takes??(label(subject)?subject:undefined);
+    const inputSource=label(input)?cap.identity:h.takes?h.source:book?.identity;
     const contract=field(h.profile,'execution','mandate-contract');
     const desk={id:h.id,label:h.label,owner:person?.agent?.name,method:cap?.name,takes,gives:h.gives,
       gate:undefined,decider:undefined,refusal:undefined};
     const conflict=missing.some(other=>other!==h&&(other.id===h.id||other.label===h.label))||
       (h.owner&&owner!==h.owner)||h.profile&&!person?.mandates?.some(m=>m.name===one(refs(h.profile,'composition','mandate','mandate')));
-    const issue=conflict?'Conflicting handoff evidence':state.issue;
+    const issue=conflict?'Conflicting handoff evidence':state.issue??
+      (matchesKit(state.kits,h.kit)?undefined:'No eligible binding for the stage kit.');
     const sources=[workspace.identity,h.source,h.profile?.identity,cap?.identity,book?.identity,
       person?.agent?.identity,...(person?.mandates??[]).map(r=>r.identity)].filter(Boolean);
     drafts.push({desk,issue,gaps:fields.filter(k=>!desk[k]),sources:[...new Set(sources)],
       evidence:['Key, label and output from '+h.source,
         'Owner and method from '+(cap?.identity??h.profile?.identity??'unresolved references'),
-        takes&&'Input from '+(h.takes?h.source:book.identity),label(contract)&&'Review '+contract+' on '+h.profile.identity+' before choosing a gate'].filter(Boolean)});
+        takes&&'Input from '+inputSource,label(contract)&&'Review '+contract+' on '+h.profile.identity+' before choosing a gate'].filter(Boolean)});
   }
   const problems=known.filter(d=>d.issue).map(d=>d.desk.title+' · '+d.issue);
   const message=[!desks.size&&'No desk declared',...problems.slice(0,3),

@@ -23,6 +23,7 @@ export function methodFor(rows,owner,method){
   const book=find(rows,'playbook',method);
   const capability=one(rows.filter(r=>r.discriminator==='capability'
     &&one(refs(r,'invocation','agent','agent'))===owner
+    &&texts(r,'invocation','mode').every(mode=>mode==='delegated')
     &&(r.name===method||book&&refs(r,'composition','playbooks','playbook').includes(method))));
   if(capability&&find(rows,'capability',capability.name))return capability;
 }

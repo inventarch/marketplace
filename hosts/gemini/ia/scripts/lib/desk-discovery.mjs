@@ -13,6 +13,10 @@ function binding(data,key){
   }
 }
 
+export function matchesKit(kits,required){
+  return !required||kits?.some(id=>id===required||id.split('/').pop().replace(/-kit$/,'')===required);
+}
+
 export function methodState(data,person,method){
   if(!person)return {issue:'Owner unresolved'};
   if(!method)return {issue:'Method missing'};

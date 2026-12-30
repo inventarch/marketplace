@@ -17,6 +17,38 @@ const row=(discriminator,name,sections={},path='.ia/src/workspace.ia')=>({
   discriminator,name,identity:discriminator+'/'+name,source:{path},
   sections:Object.entries(sections).map(([name,fields])=>({name,fields:Object.entries(fields).map(([key,value])=>({key,value}))}))
 });
+
+test('a scoped delegated capability supplies its declared input and output once',async t=>{
+  const f=fixture(t);
+  const cap=row('capability','inspect',{
+    invocation:{agent:ref('agent','fern'),mode:scalar('delegated')},
+    execution:{effects:scalar('read'),input:scalar('seed-request'),outcomes:scalar('seed-report')}
+  });
+  f.records[3]=cap;
+  const draft=async()=>f.suggestions(await f.open('Inspect desk'));
+  const [first]=await draft();
+  const desk=JSON.parse(first.changes.at(-1)).desks[0];
+  assert.equal(desk.takes,'seed-request');
+  assert.equal(desk.gives,'seed-report');
+  assert.ok(first.changes.includes('Input from capability/inspect'));
+  publish(t,f);
+  const stage=await draft();
+  assert.equal(stage.filter(s=>s.title==='Proposed desk/garden/inspect').length,1);
+  assert.equal(JSON.parse(stage[0].changes.at(-1)).desks[0].takes,'seed-request');
+  f.declare(inspection);
+  cap.sections[0].fields[1].value=scalar('none');
+  assert.match(focus(await f.open('Seed inspection')).reason,/Method unresolved/);
+});
+
+test('a missing scope token stops before any record read',async t=>{
+  const f=fixture(t);
+  const calls=[];
+  const reader=createWorkbench(f.root,()=>true,async(_,name)=>{calls.push(name);return {revision:'first'}});
+  const page=await reader.call('ia_open_explorer');
+  assert.equal(page.structuredContent.mode,'repair');
+  assert.match(page.structuredContent.message,/workspace scope/);
+  assert.deepEqual(calls,['ia_scope']);
+});
 const base=JSON.parse(readFileSync(new URL('../config/workbench/build.json',import.meta.url))).bases[0];
 const kit={id:'example/garden-kit',version:'1.0.0'};
 const binding={key:'knowledge.structure',kit:kit.id,capability:'inspect',version:kit.version};
@@ -128,17 +160,31 @@ test('method drift and broken references withhold focus and never create a repla
   assert.equal(bad[authority].status,'unresolved');
 });
 
-function publish(t,f){
+function publish(t,f,kit=''){
   const before=process.env.IA_HOME;
   process.env.IA_HOME=sandbox(t);
   t.after(()=>{if(before===undefined)delete process.env.IA_HOME;else process.env.IA_HOME=before});
   const floor={id:'seed-cycle',title:'Seed cycle',layers:[
-    [{id:'inspect',desk:'Seed inspection',output:'Seed report'}],
+    [{id:'inspect',desk:'Seed inspection',kit,output:'Seed report'}],
     [{id:'verify',desk:'Independent review',review:true,output:'Verdict'}],
     [{id:'deliver',desk:'Distribution',output:'Release'}]
   ]};
   ledger(f.root,{op:'publish',expected:0,floor});
 }
+
+test('a required stage kit must match a current binding before proposal approval or focus',async t=>{
+  const f=fixture(t);
+  publish(t,f,'unavailable-kit');
+  const [draft]=await f.suggestions(await f.open());
+  assert.match(draft.changes.join(' '),/No eligible binding for the stage kit/);
+  assert.doesNotMatch(draft.validation,/--review/);
+  f.declare(inspection);
+  ledger(f.root,{op:'create',expected:1,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
+  const answer=await f.open('Spring seeds');
+  assert.match(focus(answer).reason,/No eligible binding for the stage kit/);
+  assert.equal(focus(answer).deskId,undefined);
+  assert.equal(answer[authority].status,'unresolved');
+});
 
 test('the pinned item selects a verified stage in its own workspace without accepting or starting it',async t=>{
   const f=fixture(t);

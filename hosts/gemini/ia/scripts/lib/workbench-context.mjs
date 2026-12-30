@@ -69,18 +69,18 @@ export function describeContext(rows, data, read, digest, present) {
     }
   }
   for(const [id,entry] of declarations){
-      if(!entry)continue;
-      const {desk,parent,path,desks,idFor}=entry;
-      if(key(desk.method))data.primary.set(id,desk.method);
-      const summary=['owner','decider','takes','gives','gate','refusal','method'].filter(k=>text(desk[k])).map(k=>k+': '+text(desk[k])).join('\n');
-      add({id,word:'desk',title:text(desk.label)||desk.id,status:'Declared',locator:path+'#'+desk.id,summary},parent);
-      if(key(desk.owner))link(id,index.get('agent/'+desk.owner),'owner');
-      for(const method of [desk.method,...list(desk.also)].filter(key)){
-        link(id,index.get('playbook/'+method)??index.get('capability/'+method),'method');
-      }
-      for(const next of list(desk.next).filter(key)){
-        if(desks.some(d=>d?.id===next))link(id,idFor(next),'next');
-      }
+    if(!entry)continue;
+    const {desk,parent,path,desks,idFor}=entry;
+    if(key(desk.method))data.primary.set(id,desk.method);
+    const summary=['owner','decider','takes','gives','gate','refusal','method'].filter(k=>text(desk[k])).map(k=>k+': '+text(desk[k])).join('\n');
+    add({id,word:'desk',title:text(desk.label)||desk.id,status:'Declared',locator:path+'#'+desk.id,summary},parent);
+    if(key(desk.owner))link(id,index.get('agent/'+desk.owner),'owner');
+    for(const method of [desk.method,...list(desk.also)].filter(key)){
+      link(id,index.get('playbook/'+method)??index.get('capability/'+method),'method');
+    }
+    for(const next of list(desk.next).filter(key)){
+      if(desks.some(d=>d?.id===next))link(id,idFor(next),'next');
+    }
   }
   const lock=json(join('.ia','distributions.lock.json'));
   data.packages=list(lock?.packages);

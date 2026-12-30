@@ -17,8 +17,10 @@ export async function reviewDesk(root,id,read,ask){
   const draft=deskSetup(data).drafts.find(d=>d.desk.id===id);
   if(!draft||draft.issue||data.deskDocument)throw Error('Review the current suggestions. Only a new, unambiguous declaration can be created.');
   const answers={};
-  for(const gap of draft.gaps)answers[gap]=await ask('Supply '+gap+' for '+id+' (blank cancels) ');
-  if(Object.values(answers).some(answer=>!answer))return false;
+  for(const gap of draft.gaps){
+    answers[gap]=await ask('Supply '+gap+' for '+id+' (blank cancels) ');
+    if(!answers[gap])return false;
+  }
   const body=proposal(data,id,answers);
   const accept='approve '+data.workspace.name+'/'+id;
   const preview=['Create '+deskFile+' in '+root,'Revision '+data.revision,...draft.sources,body,
@@ -51,6 +53,7 @@ async function main(args){
     return answer.structuredContent.result;
   };
   const read=async()=>{
+    if(select().version!==selection.version)throw Error('The selected release changed.');
     const data=await admitted(call,root);
     if(select().version!==selection.version)throw Error('The selected release changed.');
     discover(root,data);
