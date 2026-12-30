@@ -3,12 +3,14 @@
 // default. --apply changes one thing: the release that the registered Codex
 // tool guard runs. Installing a release stays with Codex, and restarting it
 // stays with the person. --register adds the guard where there is none.
+// --release-handoff <id> records that the person saw no thread for a handoff.
 import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
 import {isAbsolute,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
+import {release} from './lib/codex-handoff.mjs';
 import {PLUGIN} from './lib/lobby-contract.mjs';
 
 const quote=s=>/[^\w:\\/.-]/.test(s)?'"'+s+'"':s;
@@ -27,6 +29,8 @@ export function plan(home,{register=false}={}){
   if(hooks.length>1)return refuse('More than one IA guard is registered. Remove the extra entry in Codex first.');
   const [hook]=hooks;
   if(hook&&hook.matcher!==undefined&&!['','*','.*'].includes(hook.matcher))return refuse('The registered guard has a matcher that skips tools. Remove the matcher first.');
+  if(hook&&(hook.commandWindows!==undefined||hook.async||hook.timeout!==undefined&&!(hook.timeout>=30)))
+    return refuse('The registered guard has a second command, runs in the background or has a timeout under 30 seconds. Correct it in Codex first.');
   // Replacing any other command could drop what the operator added to it.
   if(hook&&!guardCommand(home,hook.command))return refuse('The registered guard is not one plain command for this plugin cache. Edit or remove it in Codex first.');
   // Version managers hand each shell a temporary path. Persist the real one.
@@ -69,8 +73,13 @@ export function apply(home,options){
 if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url){
   const args=process.argv.slice(2);
   const home=process.env.CODEX_HOME||join(homedir(),'.codex');
+  if(args[0]==='--release-handoff'&&args.length===2&&isAbsolute(home)){
+    const released=release(realpathSync.native(home),args[1]);
+    process.stdout.write(JSON.stringify({ok:released,handoffId:args[1],message:released?'The handoff can be prepared again.':'No open handoff has this id.'},null,2)+'\n');
+    process.exit(released?0:1);
+  }
   if(args.some(a=>!['--apply','--register'].includes(a))||!isAbsolute(home)){
-    process.stderr.write('usage: node lobby-repair.mjs [--register] [--apply]\n');process.exit(2);
+    process.stderr.write('usage: node lobby-repair.mjs [--register] [--apply] | --release-handoff <id>\n');process.exit(2);
   }
   const options={register:args.includes('--register')};
   const real=realpathSync.native(home);

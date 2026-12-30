@@ -7,7 +7,7 @@ import {lookup,pinnedDoor,unresolved,verifyRoute} from './codex-route.mjs';
 import {temporaryDoor} from './temporary-door.mjs';
 import {inspect} from './codex-enrollment.mjs';
 import {readBindings} from './binding.mjs';
-import {unbound} from './codex-policy.mjs';
+import {unbound,fingerprint} from './codex-policy.mjs';
 import {registry} from './personal-lobby.mjs';
 import {readHandoff} from './codex-handoff.mjs';
 import {buildAt,CODES,CONTRACT,enrolled,LOADED,LobbyError,PLUGIN,versionAt} from './lobby-contract.mjs';
@@ -169,7 +169,9 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
           invalidatedBy:['redirect','workspace revision','release or binding change','trust change','expiry']};
         // This summarizes one resolved method. Every operation is still checked on its own.
         if(m&&!m.required.length&&p.moves.includes(m.key==='delivery.change'?'Synthesis':'Observation')&&
-          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length)&&!m.conditional&&!m.runner.length))status='AUTHORIZED';
+          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length)&&!m.conditional&&!m.runner.length)&&
+          (!p.stage||p.stage.actor===p.owner&&(p.stage.status==='start'||m.key!=='delivery.change'&&p.stage.status==='accept'))&&
+          attempt(()=>fingerprint(m.kitRoot))===m.material)status='AUTHORIZED';
         if(!p.covers.length||p.covers.some(g=>!g.length))add('IA-LOBBY-COVERAGE','No writable coverage is declared for this workspace participant.');
       }else add({mandate:'IA-LOBBY-MANDATE-MISSING',steward:'IA-LOBBY-MANDATE-MISSING',observation:'IA-LOBBY-MANDATE-REFUSES',
         declaration:'IA-LOBBY-CAPABILITY-MISSING',capability:'IA-LOBBY-CAPABILITY-MISSING'}[p?.cause]??'IA-LOBBY-DESK-UNRESOLVED',

@@ -1,5 +1,5 @@
 import {doorRefusal} from './lobby-contract.mjs';
-import {lstatSync,readFileSync,realpathSync} from 'node:fs';
+import {lstatSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {isAbsolute,join,relative,resolve,sep} from 'node:path';
 import {homedir} from 'node:os';
@@ -37,15 +37,26 @@ const normalize=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')??
 export const membership=(home,cwd,authorize)=>registry(home,cwd,authorize).state;
 // broken: a lobby is configured and cannot be verified. That is different from
 // a project that no verified registry lists.
+// Called by the server after a selection from a verified registry.
+export function remember(home,state){
+  const file=join(home,'ia-guard','members.json'),data=JSON.stringify({roots:state.listed});
+  try{if(bytes(file).toString('utf8')===data)return}catch{ /* written below */ }
+  const temp=file+'.'+randomUUID();
+  writeFileSync(temp,data,{flag:'wx',mode:0o600});
+  renameSync(temp,file);
+}
 export function registry(home,cwd,authorize){
   if(!lstatSync(join(home,'ia-guard','lobby.json'),{throwIfNoEntry:false}))return {};
   try{const state=verified(home,cwd,authorize);if(state)return {state};if(state===false)return {}}
   catch{ /* told apart below */ }
-  // A project that even the unverified registry does not list is not affected.
+  // A project is unaffected only when neither the unverified registry nor the
+  // last verified one lists it. An edit cannot lift a restriction.
   try{
     const root=authorize(cwd),pointer=read(join(home,'ia-guard','lobby.json'));
     const index=read(join(resolve(pointer.folder),'.ia','office','projects.json'));
     if(root===resolve(pointer.folder))return {};
+    const known=read(join(home,'ia-guard','members.json')).roots;
+    if(!Array.isArray(known)||known.includes(root))return {broken:true};
     if(!root||!index.projects.some(p=>p.members.some(m=>m.root===root)))return {};
   }catch{ /* unreadable, so nothing shows that it is not affected */ }
   return {broken:true};
@@ -86,7 +97,7 @@ function verified(home,cwd,authorize){
       }catch{ /* unavailable member never becomes a different workspace */ }
     }
     if(!members.some(m=>m.root===root))return;
-    return {project,root,members,version:digest(JSON.stringify([pointer,root,members]))};
+    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version:digest(JSON.stringify([pointer,root,members]))};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
@@ -96,15 +107,24 @@ function verified(home,cwd,authorize){
 const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,2}) $/;
 const breaks=/ (?:rewrite|add|remove|move|copy|build|create|make|write|integrate|replace|delete|and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
 // A comparison or an origin says where something comes from, not where work goes.
-const compared=/ (?:like|matching|mirroring|from|as in|same as|similar to|compared (?:to|with)|modell?ed on|copied from)(?: \S+){0,2} $/;
+const compared=/ (?:like|call|calls|calling|use|uses|that|which|matching|mirroring|from|as in|same as|similar to|compared (?:to|with)|modell?ed on|copied from)(?: \S+){0,2} $/;
 // A repository named by kind that is no member. The work may belong there.
-const kinds=/(?<= )(\S+)(?= (?:repo|repository|codebase|service|project|workspace|website) )/g;
+const kinds=/(?<= )(\S+)(?= (?:repo|repository|codebase|service|project|workspace|website|client|storefront) )/g;
 const plain=new Set('the this that a an our my your its their each every any new same other one whole current own single in to of for and or'.split(' '));
 function mentions(project,objective){
   const found=[];
   const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
-  const barred=/ (?:off limits|out of scope|untouched|alone|unchanged) /;
-  for(const clause of String(objective).split(/[.;:,!?]+(?=\s|$)|[\r\n]+/)){
+  // "X's screen into the storefront": the work goes to something else.
+  const known=project.members.flatMap(m=>[m.name,...m.terms].map(normalize)).filter(Boolean);
+  const elsewhere=rest=>[...rest.matchAll(/(?<= (?:into|onto|to) (?:the|a|an|our|my) )(.+)/g)].some(([,place])=>!known.some(term=>(' '+place+' ').includes(' '+term+' ')));
+  const barred=/ (?:is fine|off limits|out of scope|untouched|alone|unchanged) /;
+  // A rule can govern the rest of its sentence, past a comma or a colon.
+  const clauses=String(objective).split(/[.;!?]+(?=\s|$)|[\r\n]+/).flatMap(sentence=>{
+    const parts=sentence.split(/([:,])(?=\s|$)/);
+    return parts.filter((_,i)=>i%2===0).map((clause,i)=>({clause,before:' '+normalize(parts.slice(0,i*2).join(' '))+' ',
+      governed:parts[i*2-1]===':'?' '+normalize(parts[i*2-2])+' ':' ',after:' '+normalize(parts.slice(i*2+1).join(' '))+' '}));
+  });
+  for(const {clause,before,governed,after} of clauses){
     const input=' '+normalize(clause)+' ';
     const hits=[];
     for(const member of project.members){
@@ -123,7 +143,10 @@ function mentions(project,objective){
     // Prefer a whole phrase over its embedded word. Keep distinct destinations.
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
       const lead=consulted.exec(input.slice(0,h.start+1));
-      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),excluded:compared.test(input.slice(0,h.start+1))||negated.test(input.slice(0,h.start+1))||barred.test(input.slice(h.end))});
+      found.push({name:h.member.name,source:!!lead&&!breaks.test(lead[1]+' '),
+        // Clearly ruled out, against only possibly so.
+        barred:negated.test(governed.trimEnd()+input.slice(0,h.start+1))||barred.test(input.slice(h.end)),
+        excluded:compared.test(input.slice(0,h.start+1))||negated.test(before)||barred.test(after)||elsewhere(input.slice(h.end))});
     }
   }
   return found;
@@ -137,12 +160,16 @@ export function intents(project,objective){
 // contradict the only repository the objective names as its target.
 export function resolveIntent(project,objective,destination){
   const found=mentions(project,objective??'');
-  const targets=[...new Set(found.filter(m=>!m.source).map(m=>m.name))];
+  const targets=[...new Set(found.filter(m=>!m.source&&!(destination!==undefined&&m.barred)).map(m=>m.name))];
   const all=[...new Set(found.map(m=>m.name))];
   const sources=name=>all.filter(n=>n!==name);
   if(destination!==undefined){
     const member=project.members.find(m=>normalize(m.name)===normalize(destination));
     if(!member)return {targets:[],sources:[],code:'IA-LOBBY-DESTINATION-UNKNOWN'};
+    // A label cannot select what the objective rules out, or stand in for a
+    // repository that is not attached.
+    if(found.some(m=>m.barred&&m.name===member.name)||found.foreign&&!all.includes(member.name))
+      return {targets:[member.name],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     if(targets.length===1&&targets[0]!==member.name)
       return {targets:[...new Set([targets[0],member.name])],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     // A label the objective never mentions, next to ones it does, is a contradiction.
@@ -152,7 +179,7 @@ export function resolveIntent(project,objective,destination){
   }
   // What an exclusion or a comparison covers is not certain, and an unknown
   // repository is no member, so the person names the destination.
-  if(found.some(m=>m.excluded)||found.foreign&&all.length)return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
+  if(found.some(m=>m.excluded||m.barred)||found.foreign&&all.length)return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
   if(targets.length===1)return {targets,sources:sources(targets[0])};
   // Only sources were named, so nothing says where the work belongs.
   if(all.length&&!targets.length)return {targets:[],sources:all,code:'IA-LOBBY-DESTINATION-UNRESOLVED'};

@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {digest,SelectionError} from './workbench-source.mjs';
 import {fingerprint} from './codex-policy.mjs';
-import {membership,resolveIntent} from './personal-lobby.mjs';
+import {membership,resolveIntent,remember} from './personal-lobby.mjs';
 import {CONTRACT,enrolled,LOADED,LobbyError} from './lobby-contract.mjs';
 
 // The operator can stage an exact private cohort before the registry has it.
@@ -91,6 +91,7 @@ export function routing(home,cwd,lobby,authorize){
     active.delete(thread);
     blocked('IA-LOBBY-DESTINATION-UNRESOLVED');
     if(!state)return;
+    remember(home,state);
     const intent=resolveIntent(state.project,objective,destination);
     if(intent.code)return blocked(intent.code,intent.targets);
     const [name]=intent.targets;

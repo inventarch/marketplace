@@ -3,6 +3,7 @@
 // a plugin folder that changes under a running server leaves two builds in one
 // conversation. A version label cannot show that. The bytes can.
 import {existsSync,lstatSync,readdirSync,readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
 import {dirname,join} from 'node:path';
 import {digest,SelectionError} from './workbench-source.mjs';
 
@@ -31,7 +32,9 @@ export function versionAt(plugin){
   }catch{return}
 }
 // Taken once when this process loads the modules. Never recomputed.
-export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:buildAt(PLUGIN),contract:CONTRACT});
+// An incomplete folder matches no record, so the guard can still refuse.
+const own=()=>{try{return buildAt(PLUGIN)}catch{return 'unreadable-'+randomUUID()}};
+export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:own(),contract:CONTRACT});
 
 // Each code names one missing prerequisite and the supported operation that
 // resolves it. None of them suggests a bypass.

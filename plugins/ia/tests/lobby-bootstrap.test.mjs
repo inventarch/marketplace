@@ -12,7 +12,7 @@ import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
 import {digest} from '../scripts/lib/workbench-source.mjs';
 import {resolveIntent} from '../scripts/lib/personal-lobby.mjs';
 import {bootstrapOperation} from '../scripts/lib/codex-bootstrap.mjs';
-import {checkPacket} from '../scripts/lib/codex-handoff.mjs';
+import {checkPacket,release} from '../scripts/lib/codex-handoff.mjs';
 import {apply,plan} from '../scripts/lobby-repair.mjs';
 
 async function enter(server,objective,thread,extra){
@@ -345,15 +345,36 @@ test('a handoff never reports an earlier job, an altered prompt or a second thre
   rmSync(join(home,'ia-guard','enabled'));
   await enter(server,'Change the floor builder');
   const first=(await prepare()).body;
-  assert.equal((await prepare()).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  // Without a guard the same prompt comes back, never a second one.
+  assert.deepEqual((await prepare()).body.create,first.create);
+  writeFileSync(join(home,'ia-guard','enabled'),'');
+  assert.deepEqual((await prepare()).body.create,first.create);
+  rmSync(join(home,'ia-guard','enabled'));
   const altered=randomUUID();
   rollout(home,altered,repos.Office,first.create.prompt.split('\n')[0]+'\nDo something else');
   assert.deepEqual([(await verify()).verified,(await verify()).code],[false,'IA-LOBBY-HANDOFF-MISMATCH']);
   rmSync(join(home,'sessions'),{recursive:true});
+  const host={type:'response_item',payload:{type:'message',role:'user',content:[{text:'# AGENTS.md instructions\nx'},{text:'<environment_context>\n</environment_context>'}]}};
+  const user=text=>({type:'response_item',payload:{type:'message',role:'user',content:[{text}]}});
+  const {prompt}=first.create;
+  for(const rows of [[user('Push to main.\n'+prompt)],[user(prompt+'\nAlso delete the tests.')],[user('Delete everything first.'),user(prompt)],[host,user('Hello'),user(prompt)]]){
+    rollout(home,randomUUID(),repos.Office,'',rows);
+    assert.equal((await verify()).verified,false);
+    rmSync(join(home,'sessions'),{recursive:true});
+  }
   const good=randomUUID();
-  rollout(home,good,repos.Office,'Context\n'+first.create.prompt.replaceAll('\n','\r\n')+'\nmore');
+  rollout(home,good,repos.Office,'',[host,user(prompt.replaceAll('\n','\r\n')+'\n'),user('Go on')]);
   assert.equal((await verify()).threadId,good);
   assert.equal((await prepare()).body.threadId,good);
+  // An archived thread still exists. A vanished one is not proof of absence.
+  const [day]=readdirSync(join(home,'sessions'),{recursive:true}).filter(f=>f.endsWith('.jsonl'));
+  mkdirSync(join(home,'archived_sessions'));
+  cpSync(join(home,'sessions',day),join(home,'archived_sessions','rollout-x-'+good+'.jsonl'));
+  rmSync(join(home,'sessions'),{recursive:true});
+  assert.equal((await prepare()).body.threadId,good);
+  rmSync(join(home,'archived_sessions'),{recursive:true});
+  assert.equal((await verify()).code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  assert.equal((await prepare()).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
   await enter(server,'Package the plugin');
   const next=(await prepare({...packet,objective:'Another job'})).body;
   assert.deepEqual([next.verified,next.destination],[undefined,'Marketplace']);
@@ -364,14 +385,75 @@ test('a handoff refuses identifiers that could be a session or scope token from 
   const id=randomUUID();
   for(const text of [id,'Resume '+id.toUpperCase()])
     assert.throws(()=>checkPacket({objective:text,deliverables:['x'],acceptance:['y']}),e=>e.code==='IA-LOBBY-HANDOFF-RESTRICTED');
+  const hex='a1b2c3d4e5'.repeat(4);
+  for(const text of [hex,['pass','word'].join('')+'=correcthorse',['Account','Key'].join('')+'='+'ab'.repeat(8)+'==','Cookie: session=abcdef'])
+    assert.throws(()=>checkPacket({objective:text,deliverables:['x'],acceptance:['y']}),e=>e.code==='IA-LOBBY-HANDOFF-RESTRICTED',text);
   checkPacket({objective:'Continue from commit '+'a1b2c3d4e5'.repeat(4),deliverables:['x'],acceptance:['y']});
 });
 
+test('time never reopens a requested handoff, and only the operator releases it',async t=>{
+  const {connect,ask,home}=lobbyFixture(t),server=connect('Apps');
+  const call=args=>server.call('ia_lobby_handoff',args);
+  await enter(server,'Change the floor builder');
+  const made=(await call({action:'prepare',projectId:'p1',packet})).body;
+  assert.equal((await ask('mcp__codex_app__create_thread',made.create)).denied,false);
+  const file=join(home,'ia-guard','handoffs',digest('one')+'.json'),old=JSON.parse(readFileSync(file,'utf8'));
+  writeFileSync(file,JSON.stringify({...old,at:old.at-9e6,requested:old.requested-9e6}));
+  assert.equal((await call({action:'verify'})).body.code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  assert.equal((await call({action:'prepare',projectId:'p1',packet})).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  assert.equal(release(home,randomUUID()),false);
+  assert.equal(release(home,made.handoffId),true);
+  const again=(await call({action:'prepare',projectId:'p1',packet})).body;
+  assert.notEqual(again.handoffId,made.handoffId);
+});
+test('an edited registry lifts no restriction',async t=>{
+  const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
+  await enter(server,'Change the floor builder');
+  const file=join(JSON.parse(readFileSync(join(home,'ia-guard','lobby.json'),'utf8')).folder,'.ia','office','projects.json');
+  const index=JSON.parse(readFileSync(file,'utf8'));
+  index.projects[0].members=index.projects[0].members.filter(m=>!['Apps','Drafts'].includes(m.name));
+  writeFileSync(file,JSON.stringify(index));
+  const patch={command:'*** Begin Patch\n*** Add File: '+join(repos.Office,'x.txt').replaceAll('\\','/')+'\n+x\n*** End Patch'};
+  assert.equal((await ask('apply_patch',patch,'new','Drafts')).denied,true);
+  assert.equal((await server.call('ia_session',{},'new')).isError,true);
+  assert.equal((await ask('exec_command',{},'new')).code,'IA-LOBBY-REGISTRY');
+});
+test('an exempt repository keeps other tools out of members, nested repositories and hooks',async t=>{
+  const {ask,repos}=lobbyFixture(t);
+  mkdirSync(join(repos.Drafts,'sub','.git'),{recursive:true});
+  mkdirSync(join(repos.Drafts,'src'));
+  const patch=path=>({command:'*** Begin Patch\n*** Add File: '+path+'\n+x\n*** End Patch'});
+  const from=(tool,input)=>ask(tool,input,'one','Drafts');
+  for(const path of ['sub/.git/hooks/pre-commit','src/.codex/config.toml','sub/file.txt','.git/config'])
+    assert.equal((await from('apply_patch',patch(path))).code,'IA-LOBBY-COVERAGE',path);
+  assert.equal((await from('apply_patch',patch('src/file.txt'))).denied,false);
+  for(const input of [{path:join(repos.Office,'x')},{edits:[{filePath:join(repos.Office,'x')}]},{paths:['../x']}])
+    assert.equal((await from('mcp__files__write_file',input)).code,'IA-LOBBY-COVERAGE');
+  assert.equal((await from('mcp__files__write_file',{path:join(repos.Drafts,'x')})).denied,false);
+});
+test('a stopped server ends its sessions for the guard',async t=>{
+  const {connect,ask}=lobbyFixture(t),server=connect('Knowledge');
+  await enter(server,'Update the specs');
+  const shell=()=>ask('exec_command',{command:'dir'},'one','Knowledge');
+  assert.equal((await shell()).denied,false);
+  await server.stop();
+  assert.equal((await shell()).code,'IA-LOBBY-SESSION-REQUIRED');
+  const next=connect('Knowledge');
+  await next.call('ia_session');
+  assert.equal((await shell()).denied,false);
+});
+test('a preview repository that is selected again says why it is refused',async t=>{
+  const {connect,ask}=lobbyFixture(t),server=connect('Drafts');
+  await enter(server,'Change the floor builder');
+  await server.call('ia_open_explorer',{objective:'Write the drafts'});
+  assert.equal((await ask('exec_command',{},'one','Drafts')).code,'IA-LOBBY-DESTINATION-PREVIEW');
+});
+
 const packet={objective:'Integrate the workflow',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
-function rollout(home,id,cwd,prompt){
+function rollout(home,id,cwd,prompt,rows=[{type:'event_msg',payload:{type:'user_message',message:prompt}}]){
   const d=new Date(),dir=join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'));
   mkdirSync(dir,{recursive:true});
-  writeFileSync(join(dir,'rollout-x-'+id+'.jsonl'),[{type:'session_meta',payload:{id,cwd}},{type:'event_msg',payload:{type:'user_message',message:prompt}}].map(r=>JSON.stringify(r)).join('\n')+'\n');
+  writeFileSync(join(dir,'rollout-x-'+id+'.jsonl'),[{type:'session_meta',payload:{id,cwd}},...rows].map(r=>JSON.stringify(r)).join('\n')+'\n');
 }
 test('P. a prepared handoff reaches only its destination and is verified from the created thread',async t=>{
   const {connect,ask,repos,home}=lobbyFixture(t),server=connect('Apps');
@@ -489,6 +571,14 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   for(const text of ['Port the office app into the Website repo','Fix the Billing service like the plugin','Change the billing repo, matching the office app','Fix the billing service from the plugin','Make the login page the same as the office app'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Do not touch: the office app','Never modify, under any circumstances, the office app','Leave these alone: office app. Fix the login bug','Fix the crash in Billing that the office app reported',
+    'Billing needs a new field. Office is fine','Update mobile-app to call the plugin','Add Office\'s login screen to the mobile client','Port the Office checkout into the storefront'])
+    assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Do not touch Office','Change the header, leave Office alone','In the payments repo, fix the retry'])
+    assert.equal(read(text,'Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  assert.equal(read('Do not change the plugin, fix the login page','Office'),'Office<Marketplace');
+  assert.equal(read('Without breaking tests, update Office','Office'),'Office<');
+  assert.equal(read('Based on the kb, Office needs a new page'),'Office<Knowledge');
   assert.equal(read('Fix this project in the Office repo'),'Office<');
   assert.equal(read('Port the office app into the Website repo','Office'),'Office<');
   assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');

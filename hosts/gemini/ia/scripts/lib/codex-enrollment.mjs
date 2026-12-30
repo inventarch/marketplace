@@ -1,10 +1,10 @@
 import {authority,stamp,resolved} from './codex-policy.mjs';
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { digest } from './workbench-source.mjs';
 import { lookup } from './codex-route.mjs';
-import { CONTRACT,enrolled, LOADED } from './lobby-contract.mjs';
+import { CONTRACT,enrolled, LOADED, LobbyError } from './lobby-contract.mjs';
 import { temporaryDoor,temporaryEvidence } from './temporary-door.mjs';
 
 // Local coordination evidence, never an authorization credential. The operator
@@ -20,7 +20,7 @@ function location(home,thread,selection){
     const path=join(selection.root,name);
     if(!existsSync(path))return null;
     const st=lstatSync(path);
-    if(!st.isFile()||st.size>4194304)throw Error('Invalid metadata');
+    if(!st.isFile()||st.size>4194304)throw new LobbyError('IA-LOBBY-SOURCE',name+' is not an ordinary file.');
     const bytes=readFileSync(path);
     if(name==='.ia/bindings.json')languageOnly=false;
     if(name==='.ia/distributions.lock.json'){
@@ -36,6 +36,19 @@ function location(home,thread,selection){
   return {file,version,dir,languageOnly,hasDesks:source.desks,generation:route?.nonce??null};
 }
 const lifetime=8*3600000;
+// A session ends with the server that opened it. Its door and tokens are gone
+// then, so the record names a lease that only a running server keeps.
+const leaseOf=(home,id)=>join(home,'ia-guard','servers',id);
+function leased(home,id){
+  if(typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return false;
+  try{
+    const file=leaseOf(home,id);
+    if(!lstatSync(file).isFile())return false;
+    const pid=Number(readFileSync(file,'utf8'));
+    if(!Number.isSafeInteger(pid)||pid<=0)return false;
+    try{process.kill(pid,0);return true}catch(error){return error.code==='EPERM'}
+  }catch{return false}
+}
 // Return the verified record, or the one prerequisite that is missing.
 export function inspect(home,thread,selection,now=Date.now()){
   const {file,version,languageOnly,generation}=location(home,thread,selection);
@@ -59,13 +72,23 @@ export function inspect(home,thread,selection,now=Date.now()){
   if(typeof record.session!=='string'||record.session.length!==64||!Number.isSafeInteger(record.at)||now<record.at)return missing('IA-LOBBY-SESSION-STALE');
   if(now-record.at>=lifetime)return missing('IA-LOBBY-SESSION-EXPIRED');
   if(record.version!==version)return missing('IA-LOBBY-SESSION-STALE');
+  if(!leased(home,record.server))return missing('IA-LOBBY-SESSION-REQUIRED');
   return {record:{...record,languageOnly}};
 }
 export function current(...args){return inspect(...args).record??false}
 export function checked(...args){return !!current(...args)}
 export function enrollment(home){
-  const scopes=new Map();
-  return function observe(thread,selection,name,result,before){
+  const scopes=new Map(),server=randomUUID();
+  let open=false;
+  const lease=()=>{
+    if(open)return;
+    mkdirSync(join(home,'ia-guard','servers'),{recursive:true,mode:0o700});
+    writeFileSync(leaseOf(home,server),String(process.pid),{flag:'wx',mode:0o600});
+    open=true;
+  };
+  observe.end=()=>{if(open)rmSync(leaseOf(home,server),{force:true});open=false};
+  return observe;
+  function observe(thread,selection,name,result,before){
     if(!thread || !enrolled(home))return;
     const {dir,file,version,hasDesks,generation}=location(home,thread,selection);
     if(before&&before!==version)result=undefined;
@@ -92,7 +115,8 @@ export function enrollment(home){
     if(scopes.size>=64&&!previous)scopes.delete(scopes.keys().next().value);
     scopes.set(thread,state);
     const admitted=!!state.owner&&state.owner===state.session?.owner;
-    const identity={contract:CONTRACT,build:LOADED.build,plugin:LOADED.version,thread:digest(thread),root:selection.root,generation,version};
+    lease();
+    const identity={server,contract:CONTRACT,build:LOADED.build,plugin:LOADED.version,thread:digest(thread),root:selection.root,generation,version};
     const record=admitted?{...identity,admitted,owner:state.owner,session:state.session.id,at:state.session.at,expires:state.session.at+lifetime,
       policy:state.policy,method:state.method,unverified:state.unverified}:{...identity,admitted:false};
     if(admitted&&state.session.temporary)record.temporary=state.session.temporary;
@@ -101,5 +125,5 @@ export function enrollment(home){
     writeFileSync(temp,JSON.stringify(record),{flag:'wx',mode:0o600});
     renameSync(temp,file);
     return version;
-  };
+  }
 }

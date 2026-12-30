@@ -420,7 +420,7 @@ export async function start(host,home){
     }
   };
   const input=createInterface({input:process.stdin});
-  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{lobby?.close();closeAll();process.exit(0)});
+  for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{observe?.end();lobby?.close();closeAll();process.exit(0)});
   try{
     for await(const line of input){
       let id=null,response;
@@ -437,5 +437,5 @@ export async function start(host,home){
       }catch{response=rpcError(-32600,'Invalid request')}
       process.stdout.write(JSON.stringify({jsonrpc:'2.0',id,...response})+'\n');
     }
-  }finally{lobby?.close();closeAll()}
+  }finally{observe?.end();lobby?.close();closeAll()}
 }

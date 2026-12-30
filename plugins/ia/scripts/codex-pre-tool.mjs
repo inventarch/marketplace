@@ -76,7 +76,8 @@ export async function guard(event,home){
     const why=(lobby?.state||lobby?.broken)&&operation?.op!=='handoff.discover'&&confined({...event,cwd},trusted);
     return why?refuse(why):undefined;
   }
-  if(route?.home)return refuse(say('IA-LOBBY-ROUTE-STALE','IA was set up in this repository after it was selected.'));
+  if(route?.home&&selected)return refuse(say('IA-LOBBY-ROUTE-STALE','IA was set up in this repository after it was selected.'));
+  if(route?.home)return refuse(say('IA-LOBBY-DESTINATION-PREVIEW','This conversation selected another repository before, so its preview exemption has ended. Start a new conversation to work here.'));
   if(operation?.op==='handoff.discover')
     return operation.invalid?refuse(say('IA-LOBBY-ARGUMENTS','list_projects takes no arguments.')):undefined;
   if(!route?.target||pending&&operation){

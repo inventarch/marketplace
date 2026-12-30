@@ -1,5 +1,5 @@
 import {lstatSync,readFileSync,readdirSync,realpathSync} from 'node:fs';
-import {isAbsolute,join,relative,resolve,sep} from 'node:path';
+import { dirname, isAbsolute,join,relative,resolve,sep } from 'node:path';
 import {digest} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
@@ -162,6 +162,20 @@ const whole=Symbol('own repository');
 // A lobby repository without its own method keeps the host's behavior, inside
 // its own folder. This is not a sandbox: a shell command is bounded only by the
 // host's own sandbox. The exemption ends when the conversation goes elsewhere.
+// Text a shell runs is not checked. Every other tool names its paths.
+const shells=/^(?:exec_command|shell|shell_command|local_shell|unified_exec|write_stdin|view_image|apply_patch|Write|Edit)$/;
+function strays(root,cwd,value,key='',depth=0){
+  if(depth>8)return true;
+  if(typeof value==='string')return /(?:path|file|dir|directory|folder|root)s?$/i.test(key)&&(isAbsolute(value)||/(?:^|[\\/])\.\.(?:[\\/]|$)/.test(value))&&!!escape(relative(root,resolve(cwd,value)));
+  if(!value||typeof value!=='object')return false;
+  return Object.entries(value).some(([name,item])=>strays(root,cwd,item,Array.isArray(value)?key:name,depth+1));
+}
+// Another repository inside this one keeps its own rules.
+function nested(root,target){
+  for(let dir=dirname(target);!escape(relative(root,dir))&&relative(root,dir);dir=dirname(dir))
+    if(lstatSync(join(dir,'.git'),{throwIfNoEntry:false}))return true;
+  return false;
+}
 export function confined(event,root){
   const {tool_name:tool,tool_input:input={}}=event;
   const outside=()=>say('IA-LOBBY-COVERAGE','This conversation may change only its own repository here.');
@@ -170,6 +184,7 @@ export function confined(event,root){
     try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
     catch{return outside()}
   }
+  if(!shells.test(tool)&&strays(root,event.cwd,input))return outside();
   if(!['apply_patch','Write','Edit'].includes(tool))return;
   const targets=patchTargets(input);
   if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
@@ -178,7 +193,7 @@ export function confined(event,root){
   if(!targets.every(target=>{
     const path=target.split(sep).join('/');
     const [base,name]=path.startsWith(prefix)?[root,path.slice(prefix.length)]:[event.cwd,path];
-    return covered(root,base,name,whole)&&!/^\.(?:codex|git)(?:\/|$)/i.test(relative(root,resolve(base,name)).split(sep).join('/'));
+    return covered(root,base,name,whole)&&!/(?:^|\/)\.(?:codex|git)(?:\/|$)/i.test(relative(root,resolve(base,name)).split(sep).join('/'))&&!nested(root,resolve(base,name));
   }))return outside();
 }
 export function refusal(event,selection,record){
