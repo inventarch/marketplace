@@ -127,7 +127,7 @@ sequenceDiagram
   Contributor->>Main: PR with a change + releases/pending/id.json<br/>(node tools/release.mjs note)
   Main->>Gates: push (Ubuntu, Windows, macOS)
   Gates->>Rel: passed
-  Rel->>Rel: newest main commit that passed Gates,<br/>notes new or changed since the last release
+  Rel->>Rel: newest main commit that passed Gates,<br/>notes no release has used
   Rel->>Npm: do the versions the plugin names exist?
   Rel->>Rel: release.mjs stamp, selection.py --write, static checks
   Rel->>Stable: commit and plugin-vversion tag, in one push

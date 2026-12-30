@@ -111,6 +111,9 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
     def test_only_a_dispatch_starts_it_from_main(self):
         self.assertRegex(self.text, r'\non:\n  workflow_dispatch:\n    inputs:\n      sha:\n(?: {8}.*\n)+\npermissions:')
         self.assertIn('git merge-base --is-ancestor "$SHA" origin/main', self.text)
+        # npm records the run's own commit as the source, so nothing else may be checked out.
+        self.assertIn('git diff --quiet "$SHA" HEAD -- packages/public-kits kits plugins/ia/config/kits', self.text)
+        self.assertNotRegex(self.text, r'git (switch|checkout)')
         for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run'):
             self.assertNotIn(trigger, self.text)
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)

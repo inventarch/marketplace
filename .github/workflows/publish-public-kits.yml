@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: The main commit whose package to publish (the newest one when empty)
+        description: The main commit a release qualified; its package must be the one published here
         required: false
         type: string
 
@@ -40,8 +40,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # A release waits for the package of the commit it qualified, which main may have passed since.
-      - name: Take the commit the release asked for, which must be on main
+      # npm records this run's own commit as the package's source, so the package is always built from it. When main has
+      # changed the package since the release asked, this refuses, and the release of the newer commit asks again.
+      - name: Refuse a package other than the one the release qualified
         shell: bash
         env:
           SHA: ${{ inputs.sha }}
@@ -49,7 +50,8 @@ jobs:
           if [ -n "$SHA" ]; then
             [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full commit id" >&2; exit 1; }
             git merge-base --is-ancestor "$SHA" origin/main || { echo "$SHA is not on main" >&2; exit 1; }
-            git switch --quiet --detach "$SHA"
+            git diff --quiet "$SHA" HEAD -- packages/public-kits kits plugins/ia/config/kits LICENSE NOTICE || {
+              echo "main has changed the package since $SHA; the next release asks for the new one" >&2; exit 1; }
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

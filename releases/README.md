@@ -47,7 +47,7 @@ Releases are automatic (decision `public-automatic-releases`). Merging a pull re
 
 The workflow is red and says why, and `stable` has not moved. It tries again after the next Gates run; to retry sooner, dispatch **Release** from `main`. A run that stopped after the push and before the GitHub release is finished by the next one.
 
-When only the `@inventarch/public-kits` version is missing from npm, the workflow starts the [publish workflow](../.github/workflows/publish-public-kits.yml), which starts the release again when it is done. While the `npm` environment has a required reviewer, that publish waits for their approval. This wait is a notice on a green run, not a failure: look for a waiting or failed **Publish public kits** run when a release is late.
+When only the `@inventarch/public-kits` version is missing from npm, the workflow starts the [publish workflow](../.github/workflows/publish-public-kits.yml), which starts the release again when it is done. While the `npm` environment has a required reviewer, that publish waits for their approval. This wait is a notice on a green run, not a failure: look for a waiting or failed **Publish public kits** run when a release is late. A run left waiting also holds back the publish a newer release needs, so approve it or cancel it.
 
 ### One-time setup
 
