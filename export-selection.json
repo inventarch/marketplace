@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "236850c5b07a418db1a6c91d67d25b2a2701cd7edd9265ca01de197c341347bf"
+      "sha256": "610b0b8518789fa97fe3482015275872f1f322e6cc6fcd0abe9b7a3ecbd86e6b"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",
