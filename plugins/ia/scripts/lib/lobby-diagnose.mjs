@@ -105,10 +105,11 @@ const binding=(root,key)=>{
 };
 const bindings=root=>Object.fromEntries(['knowledge.structure','knowledge.find','delivery.change'].map(key=>[key,binding(root,key)]));
 
-export function diagnose({home,cwd,authorize,thread,lobby}){
+export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
   const {problems,release,server}=diagnoseInstallation(home);
   const add=(code,message)=>problems.unshift({code,message,next:CODES[code]});
   const trusted=attempt(()=>authorize(cwd));
+  if(unknown)add('IA-LOBBY-TRUST','Project trust in the Codex config.toml cannot be read, so no folder counts as trusted.');
   const launch={root:trusted||null,trusted:!!trusted,admission:'untrusted'};
   let selection;
   if(trusted)try{
@@ -131,6 +132,7 @@ export function diagnose({home,cwd,authorize,thread,lobby}){
         status=route.recovery?'DESTINATION_SELECTED':'BLOCKED';
         add(route.code??'IA-LOBBY-DESTINATION-UNRESOLVED',unresolved(route));
       }else{
+        if(route.origin!==cwd)throw new LobbyError('IA-LOBBY-ROUTE-STALE','The selection belongs to another project folder.');
         target=verifyRoute(home,route,authorize);
         destination={...destination,root:target.root,admission:'installed'};
         status='VERIFYING';
@@ -147,7 +149,11 @@ export function diagnose({home,cwd,authorize,thread,lobby}){
   const session={established:false,record:null};
   let execution=null,authorization=null;
   if(active&&thread){
-    const evidence=attempt(()=>inspect(home,thread,active))??{code:'IA-LOBBY-SESSION-STALE'};
+    let evidence;
+    try{evidence=inspect(home,thread,active)}
+    catch(error){evidence={code:error instanceof LobbyError?error.code:'IA-LOBBY-SESSION-STALE',why:error instanceof LobbyError?error.message:undefined}}
+    // The record outlives the server that wrote it. The door and tokens do not.
+    if(evidence.record&&target&&!held)evidence={code:'IA-LOBBY-SESSION-REQUIRED',why:'The saved session belongs to an earlier server process.'};
     if(evidence.record){
       const {record}=evidence,{policy:p,method:m}=record;
       execution={root:active.root,workspace:record.owner};
@@ -168,7 +174,7 @@ export function diagnose({home,cwd,authorize,thread,lobby}){
       }else add({mandate:'IA-LOBBY-MANDATE-MISSING',steward:'IA-LOBBY-MANDATE-MISSING',observation:'IA-LOBBY-MANDATE-REFUSES',
         declaration:'IA-LOBBY-CAPABILITY-MISSING',capability:'IA-LOBBY-CAPABILITY-MISSING'}[p?.cause]??'IA-LOBBY-DESK-UNRESOLVED',
         'The session is established, and no participant is authorized for this objective.');
-    }else add(evidence.code,'The selected workspace has no current session in this conversation.');
+    }else add(evidence.code,evidence.why??'The selected workspace has no current session in this conversation.');
   }
   let methods=null,doorway=null;
   if(active){

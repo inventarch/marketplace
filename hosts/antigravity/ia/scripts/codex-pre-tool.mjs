@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { automaticSelection, projectTrust } from './workbench-server.mjs';
+import { automaticSelection, projectTrust, trustUnknown } from './workbench-server.mjs';
 import { bootstrapOperation } from './lib/codex-bootstrap.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
@@ -45,6 +45,9 @@ export async function guard(event,home){
     const code=error instanceof LobbyError?error.code:'IA-LOBBY-ROUTE-STALE';
     return deny(say(code,error instanceof LobbyError?error.message:'The routing record cannot be verified.'),{state:'BLOCKED'});
   }
+  // Not trusted is the host's own case. Not readable is ours, once IA is in use.
+  if(!trusted&&enrolled(home)&&trustUnknown(home))
+    return deny(say('IA-LOBBY-TRUST','Project trust in the Codex config.toml cannot be read.'),{state:'BLOCKED'});
   if(!trusted&&!route)return;
   const facts={state:route?.target?'VERIFYING':route?'BLOCKED':'UNRESOLVED',destination:route?.name};
   const refuse=(reason,more)=>deny(reason,{...facts,...more});
@@ -66,13 +69,14 @@ export async function guard(event,home){
     return refuse(say('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.'));
   if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>projectTrust(home,dir)).broken)
     return refuse(say('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.'));
-  if(!route&&!selected||route?.home&&!route.crossed){
+  if(!route&&!selected||route?.home&&!route.crossed&&!selected){
     // A preview member has no session to ask for. Keep it inside its folder, also
     // while the registry cannot be verified.
     const lobby=trusted&&registry(home,cwd,dir=>projectTrust(home,dir));
     const why=(lobby?.state||lobby?.broken)&&operation?.op!=='handoff.discover'&&confined({...event,cwd},trusted);
     return why?refuse(why):undefined;
   }
+  if(route?.home)return refuse(say('IA-LOBBY-ROUTE-STALE','IA was set up in this repository after it was selected.'));
   if(operation?.op==='handoff.discover')
     return operation.invalid?refuse(say('IA-LOBBY-ARGUMENTS','list_projects takes no arguments.')):undefined;
   if(!route?.target||pending&&operation){
@@ -88,7 +92,12 @@ export async function guard(event,home){
     catch(error){return refuse(error instanceof LobbyError?say(error.code,error.message):say('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.'))}
     return output({additionalContext:'IA handoff request matches the prepared packet for '+route.name+'. After it returns, call ia_lobby_handoff with action verify before reporting success. No authority was transferred.'});
   }
-  const evidence=pending?{code:route.code??'IA-LOBBY-DESTINATION-UNADMITTED'}:inspect(home,event.session_id,selected);
+  let evidence;
+  try{evidence=pending?{code:route.code??'IA-LOBBY-DESTINATION-UNADMITTED'}:inspect(home,event.session_id,selected)}
+  catch(error){
+    if(!(error instanceof LobbyError))throw error;
+    return refuse(say(error.code,error.message));
+  }
   const record=evidence.record;
   const diagnostic=recoveryRead(event,selected,record);
   if(!record&&!diagnostic){
@@ -108,7 +117,9 @@ export async function guard(event,home){
     'IA workspace and session verified. Preserve the current mandate and task scope.'});
 }
 
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+// Node resolves links in its own URL. Resolve them here too, or a linked path
+// would run nothing and allow everything.
+if(process.argv[1]&&pathToFileURL(realpathSync.native(process.argv[1])).href===pathToFileURL(realpathSync.native(import.meta.filename)).href){
   const finish=value=>{if(value)process.stdout.write(JSON.stringify(value)+'\n',()=>process.exit(0));else process.exit(0)};
   const failed=()=>finish(deny(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.')));
   const timer=setTimeout(failed,27000);

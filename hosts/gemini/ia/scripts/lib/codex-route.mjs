@@ -131,5 +131,6 @@ export function routing(home,cwd,lobby,authorize){
     try{route=lobby&&lookup(home,thread)}catch{return}
     if(route?.target&&route.origin===cwd&&route.name&&!active.has(thread))return route.name;
   }
-  return {begin,current,resumable};
+  const held=thread=>active.has(thread);
+  return {begin,current,resumable,held};
 }

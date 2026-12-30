@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
 import {PLUGIN} from './lib/lobby-contract.mjs';
 
-const quote=s=>/\s/.test(s)?'"'+s+'"':s;
+const quote=s=>/[^\w:\\/.-]/.test(s)?'"'+s+'"':s;
 export function plan(home,{register=false}={}){
   const report=diagnoseInstallation(home);
   const latest=installedVersions(home).at(-1);

@@ -6,6 +6,7 @@ import {cpSync,existsSync,mkdirSync,rmSync,readdirSync,readFileSync,symlinkSync,
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 import {lobbyFixture} from './helpers/lobby.mjs';
 import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
 import {digest} from '../scripts/lib/workbench-source.mjs';
@@ -296,6 +297,67 @@ test('a handoff is verified without a guard and is void after a redirect',async 
   assert.equal((await server.call('ia_lobby_handoff',{action:'verify'})).body.verified,true);
 });
 
+test('trust that cannot be read refuses, and other multiline settings do not matter',async t=>{
+  const {ask,home}=lobbyFixture(t),config=join(home,'config.toml'),text=readFileSync(config,'utf8');
+  const q='"'.repeat(3);
+  writeFileSync(config,text+'\n[profiles.p]\nnotes = '+q+'\n[projects.x]\n'+q+'\n');
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-DESTINATION-UNRESOLVED');
+  for(const broken of [text+'\nnotes = '+q+'\n','projects = { }\n','[projects]\n'+text]){
+    writeFileSync(config,broken);
+    assert.equal((await ask('exec_command')).code,'IA-LOBBY-TRUST');
+  }
+  rmSync(config);
+  assert.equal((await ask('exec_command')).denied,false);
+});
+test('the guard still runs when its registered path goes through a link',async t=>{
+  const {home,repos}=lobbyFixture(t),link=join(sandbox(t),'scripts');
+  symlinkSync(join(PLUGIN,'scripts'),link,'junction');
+  const run=spawnSync(process.execPath,[join(link,'codex-pre-tool.mjs')],{encoding:'utf8',env:{...process.env,CODEX_HOME:home,IA_WORKBENCH_DISABLED:''},
+    input:JSON.stringify({hook_event_name:'PreToolUse',cwd:repos.Apps,session_id:'one',tool_name:'exec_command',tool_input:{}})});
+  assert.equal(JSON.parse(run.stdout).hookSpecificOutput.permissionDecision,'deny');
+});
+test('a preview selection ends when IA is set up there',async t=>{
+  const {ask,connect,repos}=lobbyFixture(t),drafts=connect('Drafts');
+  await drafts.call('ia_open_explorer',{objective:'Write the drafts'});
+  assert.equal((await ask('exec_command',{},'one','Drafts')).denied,false);
+  cpSync(join(repos.Knowledge,'.ia'),join(repos.Drafts,'.ia'),{recursive:true});
+  assert.equal((await ask('exec_command',{},'one','Drafts')).code,'IA-LOBBY-ROUTE-STALE');
+});
+test('the diagnostic does not trust a session from an earlier server, and names a linked record',async t=>{
+  const {connect,ask,repos}=lobbyFixture(t),first=connect('Apps');
+  await enter(first,'Read the platform kb');
+  await first.stop();
+  const second=connect('Apps');
+  const codes=async()=>(await second.call('ia_lobby_diagnose')).body.problems.map(p=>p.code);
+  assert.ok((await codes()).includes('IA-LOBBY-SESSION-REQUIRED'));
+  await second.call('ia_session');
+  assert.ok(!(await codes()).includes('IA-LOBBY-SESSION-REQUIRED'));
+  symlinkSync(repos.Apps,join(repos.Knowledge,'.ia','src','linked'),'junction');
+  assert.equal((await ask('exec_command')).code,'IA-LOBBY-SOURCE');
+  assert.ok((await codes()).includes('IA-LOBBY-SOURCE'));
+});
+test('a handoff never reports an earlier job, an altered prompt or a second thread as success',async t=>{
+  const {connect,repos,home}=lobbyFixture(t),server=connect('Apps');
+  const prepare=(p=packet)=>server.call('ia_lobby_handoff',{action:'prepare',projectId:'p1',packet:p});
+  const verify=async()=>(await server.call('ia_lobby_handoff',{action:'verify'})).body;
+  rmSync(join(home,'ia-guard','enabled'));
+  await enter(server,'Change the floor builder');
+  const first=(await prepare()).body;
+  assert.equal((await prepare()).refused,'IA-LOBBY-HANDOFF-UNCERTAIN');
+  const altered=randomUUID();
+  rollout(home,altered,repos.Office,first.create.prompt.split('\n')[0]+'\nDo something else');
+  assert.deepEqual([(await verify()).verified,(await verify()).code],[false,'IA-LOBBY-HANDOFF-MISMATCH']);
+  rmSync(join(home,'sessions'),{recursive:true});
+  const good=randomUUID();
+  rollout(home,good,repos.Office,'Context\n'+first.create.prompt.replaceAll('\n','\r\n')+'\nmore');
+  assert.equal((await verify()).threadId,good);
+  assert.equal((await prepare()).body.threadId,good);
+  await enter(server,'Package the plugin');
+  const next=(await prepare({...packet,objective:'Another job'})).body;
+  assert.deepEqual([next.verified,next.destination],[undefined,'Marketplace']);
+  assert.ok(next.create);
+});
+
 const packet={objective:'Integrate the workflow',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
 function rollout(home,id,cwd,prompt){
   const d=new Date(),dir=join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'));
@@ -413,7 +475,8 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   for(const text of ['Do not change the plugin, fix the login page','Leave the office app alone and fix the login page','Using plugin rewrite office app copy so the kb links resolve'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
-  for(const text of ['Anything but the plugin needs fixing','Fix the login rather than the plugin','Instead of the plugin, fix the login','Office is off limits, fix the login'])
+  assert.equal(read('Update Office using the kb refactor plugin'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
+  for(const text of ['Fix the login page. No office app changes','Anything but the plugin needs fixing','Fix the login rather than the plugin','Instead of the plugin, fix the login','Office is off limits, fix the login'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
   assert.equal(read('Summarize using the kb'),'IA-LOBBY-DESTINATION-UNRESOLVED');

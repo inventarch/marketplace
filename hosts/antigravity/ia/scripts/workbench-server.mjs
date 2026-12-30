@@ -3,7 +3,7 @@
 import {routing,pinnedDoor,lookup} from './lib/codex-route.mjs';
 import {diagnose} from './lib/lobby-diagnose.mjs';
 import {packetSchema,prepare,verify} from './lib/codex-handoff.mjs';
-import {codeOf,CODES,doorRefusal,LobbyError} from './lib/lobby-contract.mjs';
+import {codeOf,CODES,doorRefusal,enrolled,LobbyError} from './lib/lobby-contract.mjs';
 import {temporaryDoor,temporaryEvidence} from './lib/temporary-door.mjs';
 import {current,inspect} from './lib/codex-enrollment.mjs';
 import {refusal} from './lib/codex-policy.mjs';
@@ -22,6 +22,21 @@ import { createWorkbench, mimeType, uri, workbenchTools } from './lib/workbench.
 const plugin=dirname(import.meta.dirname);
 const asset=name=>readFileSync(join(plugin,'config','workbench',name),'utf8');
 
+// The caller must be able to tell "not trusted" from "cannot tell".
+const plainStrings=text=>text.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g,'""');
+function unreadableTrust(raw){
+  const text=plainStrings(raw);
+  return /"""|'''/.test(text)||/^\s*["']?projects["']?\s*[.=]/m.test(text)||
+    text.split(/\r?\n/).some(line=>/^\s*\[+\s*["']?projects\b/.test(line)&&!/^\s*\[projects\.(?:'[^']+'|"(?:\\.|[^"\\])+")\]\s*(?:#.*)?$/.test(line));
+}
+export function trustUnknown(home){
+  const file=join(home,'config.toml');
+  try{
+    const info=lstatSync(file,{throwIfNoEntry:false});
+    return !!info&&(!info.isFile()||info.size>2*1024*1024||unreadableTrust(readFileSync(file,'utf8')));
+  }catch{return true}
+}
+
 // Read only explicit, single-line project table trust declarations. An unknown
 // spelling or ambiguous multiline TOML context never grants access.
 export function projectTrust(home,cwd){
@@ -30,10 +45,10 @@ export function projectTrust(home,cwd){
     const info=lstatSync(file);
     if(!info.isFile()||info.size>2*1024*1024)return;
     const text=readFileSync(file,'utf8');
-    if(text.includes('"""')||text.includes("'''"))return;
+    if(unreadableTrust(text))return;
     const projects=new Map();
     let current;
-    for(const line of text.split(/\r?\n/)){
+    for(const line of plainStrings(text).split(/\r?\n/)){
       if(/^\s*\[/.test(line)){
         current=undefined;
         const match=/^\s*\[projects\.(('[^']+')|("(?:\\.|[^"\\])+"))\]\s*(?:#.*)?$/.exec(line);
@@ -322,7 +337,7 @@ export async function start(host,home){
     if(!tools.some(t=>t.name===name))return rpcError(-32602,'Unknown tool');
     if(name==='ia_lobby_diagnose'&&enabled){
       if(!args||Object.keys(args).length)return ok(failure('IA-LOBBY-ARGUMENTS','The diagnostic takes no arguments.'));
-      const report=diagnose({home,cwd,authorize,thread:sessionKey,lobby});
+      const report=diagnose({home,cwd,authorize,thread:sessionKey,lobby,unknown:trustUnknown(home),held:!!sessionKey&&routes.held(sessionKey)});
       return ok({_meta:{},structuredContent:report,content:[{type:'text',text:JSON.stringify(report)}]});
     }
     try{
@@ -372,7 +387,7 @@ export async function start(host,home){
       if(name==='ia_session'||name==='ia_method')view.observe(sessionKey);
       if(name==='ia_session')view.receipt(sessionKey);
       const generation=destination?lookup(home,sessionKey).nonce:'';
-      const answer=await invoke(selection,name,args,destination?sessionKey:'',generation);
+      const answer=await invoke(selection,name,args,tracked&&enrolled(home)?sessionKey:'',generation);
       const secret=[answer.structuredContent?.sessionId,answer.structuredContent?.result?.token,answer.structuredContent?.token];
       for(const token of secret)if(typeof token==='string'&&token.length>=8){
         if(issued.size>=4096)issued.delete(issued.values().next().value);

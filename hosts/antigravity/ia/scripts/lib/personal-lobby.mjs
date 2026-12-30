@@ -93,11 +93,11 @@ function verified(home,cwd,authorize){
 // records still decide what is allowed there.
 // A consulted source is not a destination. Only an explicit phrase makes it one,
 // and only inside its own clause. Anything less certain stays a destination.
-const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,4}) $/;
+const consulted=/(?:^| )(?:using|per|consulting|referencing|based on|according to|guided by|informed by)((?: \S+){0,2}) $/;
 const breaks=/ (?:rewrite|add|remove|move|copy|build|create|make|write|integrate|replace|delete|and|or|then|also|plus|but|while|in|into|to|for|within|inside|on|update|change|fix|edit) /;
 function mentions(project,objective){
   const found=[];
-  const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but|no changes?) /;
+  const negated=/ (?:not|don t|dont|never|without|except|avoid|leave|ignore|skip|instead of|rather than|anything but|everything but|no) /;
   const barred=/ (?:off limits|out of scope|untouched|alone|unchanged) /;
   for(const clause of String(objective).split(/[.;:,!?]+(?=\s|$)|[\r\n]+/)){
     const input=' '+normalize(clause)+' ';

@@ -3,7 +3,7 @@ import {isAbsolute,join,relative,resolve,sep} from 'node:path';
 import {digest} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
-import {say} from './lobby-contract.mjs';
+import {LobbyError,say} from './lobby-contract.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
 // participate. Never interpret prose, the display title or a profile as a grant.
@@ -63,10 +63,11 @@ export function constraints(data,position){
 // Bind reads to actual source bytes. Never traverse a link or assume an mtime proves freshness.
 export function fingerprint(dir,project){
   const parts=[];
+  const unverifiable=()=>{throw new LobbyError('IA-LOBBY-SOURCE','A record or kit folder holds a link, or a file that cannot be verified.')};
   let size=0;
   function walk(path){
     const stat=lstatSync(path);
-    if(stat.isSymbolicLink()||parts.length>10000)throw Error('Unverifiable source');
+    if(stat.isSymbolicLink()||parts.length>10000)unverifiable();
     if(stat.isDirectory()){
       for(const name of readdirSync(path).sort()){
         if(project&&name.toLowerCase()==='node_modules')continue;
@@ -74,7 +75,7 @@ export function fingerprint(dir,project){
         walk(join(path,name));
       }
     }else{
-      if(!stat.isFile()||(size+=stat.size)>67108864)throw Error('Unverifiable source');
+      if(!stat.isFile()||(size+=stat.size)>67108864)unverifiable();
       parts.push([relative(dir,path),digest(readFileSync(path))]);
     }
   }

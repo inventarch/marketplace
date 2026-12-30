@@ -17,7 +17,7 @@ export const packetSchema={type:'object',additionalProperties:false,required:['o
 // Known credential shapes. This is a net for accidents. It cannot recognize
 // restricted prose, so the tool description also tells the caller to leave it out.
 const secrets=[/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bbearer\s+[a-z0-9._~+/=-]{16,}/i,/\bgh[pousr]_[A-Za-z0-9]{20,}/,/\bgithub_pat_\w{20,}/,
-  /\bsk-[A-Za-z0-9_-]{16,}/,/\bxox[abeoprs]-[A-Za-z0-9-]{10,}/,/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/,/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./,
+  /\bsk[-_][A-Za-z0-9_-]{16,}/,/\bxox[abeoprs]-[A-Za-z0-9-]{10,}/,/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/,/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./,
   /\bAIza[A-Za-z0-9_-]{30,}/,/\bnpm_[A-Za-z0-9]{30,}/,/:\/\/[^\s/:@]+:[^\s/@]+@/];
 const named=/(?:password|passwd|pwd|secret|token|(?:api|access|private)[_-]?key)["']?\s{0,3}[:=]\s{0,3}["']?([^\s"']{8,200})/gi;
 const header=/\bauthorization["']?\s{0,3}[:=]\s{0,3}["']?(?:basic|bearer|token)\s{1,3}\S{8}/i;
@@ -86,14 +86,18 @@ export function prepare(home,thread,route,name,{packet,projectId},issued,now=Dat
     throw new LobbyError('IA-LOBBY-ARGUMENTS','Pass the destination\'s projectId from list_projects.');
   checkPacket(packet,issued);
   const previous=readHandoff(home,thread);
-  const made=previous?.state==='prepared'?verify(home,thread):undefined;
-  if(made?.verified)return made;
-  if(previous?.state==='requested'||made?.threadId)throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','An earlier thread request has no confirmed outcome.');
+  const job=digest(JSON.stringify([route.target,projectId,packet]));
+  const made=previous&&verify(home,thread,previous.threadId,now);
+  // The same request again is the thread that exists, never another one.
+  if(made?.verified&&previous.job===job)return made;
+  const unwatched=previous?.state==='prepared'&&!existsSync(join(home,'ia-guard','enabled'))&&previous.job===job&&now-previous.at<120000;
+  if(made&&!made.verified&&(made.code==='IA-LOBBY-HANDOFF-UNCERTAIN'||unwatched))
+    throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','An earlier thread request has no confirmed outcome.');
   // Retire the earlier prompt, unless a guard just let it through.
   if(previous?.state==='prepared')claimOnce(home,thread,previous.id);
   const id=randomUUID();
   const prompt=render(id,name,packet);
-  write(home,thread,{id,thread:digest(thread),target:route.target,name,generation:route.nonce,projectId,prompt:digest(prompt),state:'prepared',at:now});
+  write(home,thread,{id,thread:digest(thread),target:route.target,name,generation:route.nonce,projectId,prompt:digest(prompt),length:prompt.length,job,state:'prepared',at:now});
   return {handoffId:id,state:'prepared',destination:name,create:{prompt,target:{type:'project',projectId,environment:{type:'local'}}}};
 }
 // Called by the guard. The record is marked before the call can run, so a
@@ -148,10 +152,14 @@ export function verify(home,thread,threadId,now=Date.now()){
     const rows=head(file).split('\n').slice(0,400).flatMap(line=>{try{return [JSON.parse(line)]}catch{return []}});
     const meta=rows.find(r=>r.type==='session_meta')?.payload;
     if(!meta||typeof meta.id!=='string'||digest(meta.id)===record.thread)continue;
-    if(!rows.some(r=>opening(r)?.trimStart().startsWith('IA handoff '+record.id)))continue;
+    const start='IA handoff '+record.id;
+    const texts=rows.map(opening).filter(text=>text?.includes(start)).map(text=>text.replaceAll('\r\n','\n'));
+    if(!texts.length)continue;
+    // The whole prepared prompt has to be there, not only its first line.
+    const intact=texts.some(text=>digest(text.slice(text.indexOf(start),text.indexOf(start)+record.length))===record.prompt);
     let root;
     try{root=realpathSync.native(meta.cwd)}catch{ /* a missing folder is a mismatch */ }
-    matches.push({id:meta.id,rooted:root===record.target});
+    matches.push({id:meta.id,intact,rooted:root===record.target});
   }
   const uncertain=message=>({...base,state:'requested',verified:false,code:'IA-LOBBY-HANDOFF-UNCERTAIN',message});
   const chosen=threadId&&matches.find(m=>m.id===threadId);
@@ -166,6 +174,8 @@ export function verify(home,thread,threadId,now=Date.now()){
   }
   const match=chosen??matches[0];
   if(threadId!==undefined&&match.id!==threadId)return uncertain('The named thread does not carry this handoff. Another conversation does.');
+  if(!match.intact)return {...base,state:record.state,verified:false,threadId:match.id,code:'IA-LOBBY-HANDOFF-MISMATCH',
+    message:'The thread names this handoff but opened with other instructions. Do not continue there.'};
   if(!match.rooted){
     write(home,thread,{...record,state:'misrooted',threadId:match.id});
     return {...base,state:'misrooted',verified:false,threadId:match.id,code:'IA-LOBBY-HANDOFF-MISMATCH',

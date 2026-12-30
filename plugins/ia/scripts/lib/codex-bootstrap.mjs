@@ -2,13 +2,14 @@
 // work. Each one is a named tool with a closed argument list. A shell, a file
 // tool, an unknown tool or an extra argument is never one of them.
 const text=max=>v=>typeof v==='string'&&v.length<=max;
+// A claim or a parent changes coordination records, so it is not set-up.
 const none={};
 const card={workspaceId:text(512),pinnedRevision:text(512)};
 const LOBBY={
   ia_open_explorer:{op:'lobby.intake',args:{objective:text(200),destination:text(64)}},
   ia_explorer_overview:{op:'lobby.browse',args:{workspaceId:text(512)}},
   ia_explorer_activity:{op:'lobby.browse',args:card},
-  ia_session:{op:'session.establish',args:{parent:text(128),claim:v=>!!v&&typeof v==='object'}},
+  ia_session:{op:'session.establish',args:none},
   ia_lobby_diagnose:{op:'lobby.diagnose',args:none},
   ia_lobby_handoff:{op:'handoff.prepare',args:{action:v=>['prepare','verify'].includes(v),projectId:text(4096),
     threadId:text(64),packet:v=>!!v&&typeof v==='object'&&!Array.isArray(v)}},

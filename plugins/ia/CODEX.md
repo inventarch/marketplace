@@ -44,4 +44,6 @@ If this conversation cannot do the work, call `ia_lobby_handoff` with `action: "
 
 The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Codex may ask you to trust the changed hook, and skips it until you do. Run the command again after every plugin update, then restart Codex, because a running server keeps the code it loaded.
 
+Before a session, the guard also allows read-only GitHub pull request calls for the repository's own verified origin. A mandate without Observation refuses them.
+
 The guard is not a sandbox. In a lobby repository that has only the IA language, or no IA at all, a conversation keeps the host's own tools while it stays there: patches must remain inside that repository, but a shell command is bounded only by Codex's own sandbox and approvals. With full access it can reach any folder. Selecting another repository ends that exemption for the rest of the conversation.

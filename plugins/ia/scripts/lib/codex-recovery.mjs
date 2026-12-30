@@ -50,7 +50,8 @@ export function prRead({tool_name:tool,tool_input:args},root){
 export function recoveryRead(event,selection,record){
   if(!prRead(event,selection.root))return false;
   const policy=record?.policy;
-  if(!policy||policy.status==='unresolved')return true;
+  // A mandate that leaves out Observation refuses this read too.
+  if(!policy||policy.status==='unresolved'&&policy.cause!=='observation')return true;
   return policy.status==='scoped'&&policy.moves.includes('Observation')&&policy.effects.includes('read')&&
     (!policy.stage||['accept','start'].includes(policy.stage.status)&&policy.stage.actor===policy.owner);
 }
