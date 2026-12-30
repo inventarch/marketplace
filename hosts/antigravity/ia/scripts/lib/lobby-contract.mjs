@@ -37,7 +37,8 @@ const own=()=>{try{return buildAt(PLUGIN)}catch{return 'unreadable-'+randomUUID(
 export const LOADED=Object.freeze({version:versionAt(PLUGIN),build:own(),contract:CONTRACT});
 
 // Each code names one missing prerequisite and the supported operation that
-// resolves it. None of them suggests a bypass.
+// resolves it. None of them lifts the guard: only
+// the person can (codex-bypass.mjs).
 const RESTART='Restart Codex so the server loads the installed release, then call ia_open_explorer again.';
 const REOPEN='Call ia_open_explorer with the objective and set destination to the label of one attached repository.';
 const SESSION='Call ia_session without arguments.';

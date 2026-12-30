@@ -122,14 +122,18 @@ function header(file){
 // How a person starts a turn. A script or another agent starts it differently.
 const typed=/^(?:composer|queue|edit_user_message|remote_[a-z]+)$/;
 
-export function bypass(home,id){
+// The conversation the person is typing in. A subagent follows its parent.
+export function conversation(home,id){
   if(typeof id!=='string'||!uuid.test(id))return;
   let files=transcripts(home,id),meta=files.length&&header(files[0])?.payload;
-  // A subagent follows the conversation that the person is typing in.
   if(meta?.source?.subagent&&uuid.test(meta.session_id)&&meta.session_id!==id){
     id=meta.session_id;files=transcripts(home,id);meta=files.length&&header(files[0])?.payload;
   }
-  if(meta?.id!==id||!['vscode','cli'].includes(meta.source))return;
+  return meta?.id===id?{files,meta}:undefined;
+}
+export function bypass(home,id){
+  const {files,meta}=conversation(home,id)??{};
+  if(!['vscode','cli'].includes(meta?.source))return;
   // A turn's own row comes before its messages, so hold them until it appears.
   let latest,held=[];
   for(const row of history(files,['"user.text"','"task_started"'])){

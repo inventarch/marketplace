@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { automaticSelection, projectTrust, trustUnknown } from './workbench-server.mjs';
 import { bootstrapOperation } from './lib/codex-bootstrap.mjs';
-import { bypass } from './lib/codex-bypass.mjs';
+import { bypass, conversation } from './lib/codex-bypass.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
@@ -39,6 +39,21 @@ export async function guard(event,home){
   try{lifted=bypass(home,event.session_id)}catch{ /* an unreadable transcript lifts nothing */ }
   return lifted?output({additionalContext:'The person lifted the IA guard in this conversation, until '+lifted.until+'. Stay within the limits they stated and within the request itself. This is no IA authorization: do not report the work as done under IA.'}):result;
 }
+// Codex reports the folder a command starts in, which can differ from the
+// folder of its conversation. Without a selected destination, only the
+// conversation's own record shows whose rules apply.
+function elsewhere(home,event,cwd){
+  if(!enrolled(home))return false;
+  const known=conversation(home,event.session_id)?.meta.cwd;
+  if(typeof known!=='string'||!isAbsolute(known)||!existsSync(known))return false;
+  const from=realpathSync.native(known),project=projectTrust(home,from);
+  if(!project)return false;
+  const path=relative(project,cwd);
+  if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep))return false;
+  try{if(automaticSelection(from,()=>project))return true}catch{return true}
+  const lobby=registry(home,from,dir=>projectTrust(home,dir));
+  return !!(lobby.state||lobby.broken);
+}
 async function evaluate(event,home){
   if(event.hook_event_name!=='PreToolUse'||!isAbsolute(event.cwd))return deny(say('IA-LOBBY-INSTALLATION','IA could not determine the tool context.'));
   if(process.env.IA_WORKBENCH_DISABLED==='1')return;
@@ -57,6 +72,7 @@ async function evaluate(event,home){
     const code=error instanceof LobbyError?error.code:'IA-LOBBY-ROUTE-STALE';
     return deny(say(code,error instanceof LobbyError?error.message:'The routing record cannot be verified.'),{state:'BLOCKED'});
   }
+  if(!route&&elsewhere(home,event,cwd))return deny(say('IA-LOBBY-DIRECTORY-MISMATCH','The tool directory is outside this conversation\'s own project.'),{state:'UNRESOLVED'});
   // Not trusted is the host's own case. Not readable is ours, once IA is in use.
   if(!trusted&&enrolled(home)&&trustUnknown(home))
     return deny(say('IA-LOBBY-TRUST','Project trust in the Codex config.toml cannot be read.'),{state:'BLOCKED'});

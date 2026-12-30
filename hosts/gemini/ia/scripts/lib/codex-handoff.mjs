@@ -160,6 +160,8 @@ function head(file,limit=1048576){
 }
 // Codex writes one session file per conversation. Only its header and the
 // opening messages are read, and only to match this handoff's own id.
+// A name with a second id continues an earlier file and has no opening message.
+const opening=/^rollout-[^_]*\.jsonl$/;
 function conversations(home,since){
   const found=[];
   for(let day=-1;day<=Math.min(31,Math.ceil((Date.now()-since)/86400000)+1);day++){
@@ -168,20 +170,25 @@ function conversations(home,since){
     if(!existsSync(dir))continue;
     for(const name of readdirSync(dir)){
       const path=join(dir,name),st=lstatSync(path);
-      if(/^rollout-.*\.jsonl$/.test(name)&&st.isFile()&&st.mtimeMs>=since-60000)found.push(path);
+      if(opening.test(name)&&st.isFile()&&st.mtimeMs>=since-60000)found.push(path);
     }
   }
   // Codex moves an archived conversation here. It still exists.
   const archive=join(home,'archived_sessions');
   if(existsSync(archive))for(const name of readdirSync(archive)){
     const path=join(archive,name),st=lstatSync(path);
-    if(/^rollout-.*\.jsonl$/.test(name)&&st.isFile()&&st.mtimeMs>=since-60000)found.push(path);
+    if(opening.test(name)&&st.isFile()&&st.mtimeMs>=since-60000)found.push(path);
   }
   return found;
 }
-// Codex may put its own context message first. Anything else is a user message.
+// Codex may put its own context message first. It hands a created thread its
+// prompt as a create_thread result that names the conversation that asked.
 const hosted=/^\s*(?:# AGENTS\.md instructions|<environment_context>)/;
-const said=row=>{
+const said=(row,asked)=>{
+  if(row?.type==='response_item'&&row.payload?.type==='function_call_output'&&row.payload.namespace==='codex_app'&&row.payload.name==='create_thread'){
+    const [,source,input]=/^\s*<codex_delegation>\s*<source_thread_id>([^<]*)<\/source_thread_id>\s*<input>([\s\S]*)<\/input>\s*<\/codex_delegation>\s*$/.exec(row.payload.output)??[];
+    return source&&digest(source)===asked?input:undefined;
+  }
   if(row?.type==='event_msg'&&row.payload?.type==='user_message')return row.payload.message;
   if(row?.type!=='response_item'||row.payload?.type!=='message'||row.payload.role!=='user')return;
   const parts=(row.payload.content??[]).map(c=>c?.text??'');
@@ -198,7 +205,7 @@ export function verify(home,thread,threadId,now=Date.now()){
     const meta=rows.find(r=>r.type==='session_meta')?.payload;
     if(!meta||typeof meta.id!=='string'||digest(meta.id)===record.thread)continue;
     const start='IA handoff '+record.id;
-    const texts=rows.map(said).filter(text=>typeof text==='string').map(text=>text.replaceAll('\r\n','\n').trim());
+    const texts=rows.map(row=>said(row,record.thread)).filter(text=>typeof text==='string').map(text=>text.replaceAll('\r\n','\n').trim());
     if(!texts.some(text=>text.includes(start)))continue;
     // The first user message is the prepared prompt, with nothing around it.
     const intact=digest(texts[0])===record.prompt;

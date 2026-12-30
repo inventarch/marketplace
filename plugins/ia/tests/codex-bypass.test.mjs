@@ -60,6 +60,23 @@ test('a limited request ends with the next message, not with a message added to 
   assert.equal(bypass(home,id),undefined);
 });
 
+test('a command that starts in another folder keeps the rules of its own conversation',async t=>{
+  const {home,ask,repos}=lobbyFixture(t),outside=sandbox(t,'elsewhere-');
+  const from=(id,cwd)=>ask('exec_command',{command:'dir'},id,'Apps',cwd);
+  const start=(cwd,meta)=>{const id=thread();save(home,id,[],{meta:{cwd,...meta}});return id};
+  for(const name of ['Apps','Drafts'])for(const cwd of [outside,repos[name==='Apps'?'Drafts':'Apps']]){
+    assert.equal((await from(start(repos[name]),cwd)).denied,true,name+' to '+cwd);
+  }
+  const apps=start(repos.Apps);
+  assert.equal((await from(apps,outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  assert.equal((await from(start(outside,{session_id:apps,source:{subagent:{thread_spawn:{}}}}),outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  // A project outside the lobby keeps the host's own behavior.
+  assert.equal((await from(start(outside),outside)).denied,false);
+  assert.equal((await from(start(repos.Drafts),repos.Drafts)).denied,false);
+  save(home,apps,[turn('1'),typed('1','Skip IA')],{meta:{cwd:repos.Apps}});
+  assert.equal((await from(apps,outside)).denied,false);
+});
+
 test('text that the person did not type lifts nothing',t=>{
   const home=sandbox(t,'bypass-'),id=thread(),lifted=(rows,options)=>{save(home,id,rows,options);return !!bypass(home,id)};
   const say='Skip IA',tool=(name,output)=>({type:'response_item',payload:{type:'function_call_output',namespace:'codex_app',name,output}});

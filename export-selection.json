@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "0d4e506f584a9f30ba4e8645a30dbd85286c6aa88246eebcb5415a345ca9de61"
+      "sha256": "97863195f26465ad25a5e6bb1cc3e8e4ea319a5706f3b433aa9254e020f00093"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "plugins/ia/scripts/codex-pre-tool.mjs",
-      "sha256": "bef42b77eb7b5645a262264c1627ba8481ecb9f6e0a9a592f0d1c2f3565c83f5"
+      "sha256": "432c2751e217f094ed096434fee270458bfca4f60982836cddbd08ace75978b7"
     },
     {
       "path": "plugins/ia/scripts/delegate.mjs",
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-bypass.mjs",
-      "sha256": "df7a5e2e628f6c085830c05d32bd22852a20dc3c08b18212c3cee1cad6a0b9cc"
+      "sha256": "a0c4562644572e346d86678ee29855d755b7fb8e0aa37226d129ee0d3110339e"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-enrollment.mjs",
