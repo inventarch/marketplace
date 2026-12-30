@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "164260f45b552fe251f5132635d6ffdfcdc1359f9c262d161689c39ea06406ec"
+      "sha256": "7dce48c32bf93fbf622fecf6dccb2b5c44c4e06df0667f07b8678a9b461a9cda"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1393,7 +1393,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-handoff.mjs",
-      "sha256": "a126ab74548071bf6605b2389cde85df397f16fec5fa76596cbf274768c1e905"
+      "sha256": "1f8769f346e2464a17c34de5bd37faed07ca302e5056d3ffd086978b0fb14840"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-contract.mjs",
-      "sha256": "10754f219bbfc7cecbf6ebed007d98a11b6d976b6cbcbf58255d2da1cdf02a50"
+      "sha256": "299dcc7b3b5b6cb7ac3da473521c5d4f30fb9d654f99a780d240ea10babc73eb"
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "60aa20429af640e29207a35d559ec2c5f2916bbaa9f346449a6cf5e80b59cca5"
+      "sha256": "236850c5b07a418db1a6c91d67d25b2a2701cd7edd9265ca01de197c341347bf"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",
@@ -1581,7 +1581,7 @@
     },
     {
       "path": "plugins/ia/scripts/workbench-server.mjs",
-      "sha256": "ed0687ba544c4bed6d57a0a9f913a56f8f29559856316319463bb56eba98b645"
+      "sha256": "fcfba94413087b875c310cea13cbed89a15678a2736e159e22e04ca0a7de4e20"
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
