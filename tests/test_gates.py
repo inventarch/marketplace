@@ -109,7 +109,8 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.text = (ROOT / '.github' / 'workflows' / 'publish-public-kits.yml').read_text(encoding='utf-8')
 
     def test_only_a_dispatch_starts_it_from_main(self):
-        self.assertIn('on:\n  workflow_dispatch:\n\npermissions:', self.text)
+        self.assertRegex(self.text, r'\non:\n  workflow_dispatch:\n    inputs:\n      sha:\n(?: {8}.*\n)+\npermissions:')
+        self.assertIn('git merge-base --is-ancestor "$SHA" origin/main', self.text)
         for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run'):
             self.assertNotIn(trigger, self.text)
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
@@ -137,7 +138,7 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
     def test_checks_refuse_and_build_before_publishing(self):
         runs = re.findall(r'^ +run: (.*)$', self.text, re.MULTILINE)
         order = ['npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
-                 'node tools/kit.mjs package --check', '|', 'node tools/kit.mjs package --build',
+                 'node tools/kit.mjs package --check', 'node tools/kit.mjs package --build',
                  'node tools/kit.mjs package --check --built', 'npm pack --dry-run --json',
                  'npm publish --provenance --access public']
         self.assertEqual([r for r in runs if r in order], order)
@@ -177,7 +178,13 @@ class ReleaseWorkflowTests(unittest.TestCase):
             self.assertNotIn(absent, self.text)
         self.assertEqual(set(re.findall(r'secrets\.(\w+)', self.text)), {'RELEASE_DEPLOY_KEY'})
         self.assertEqual(self.text.count('git push'), 1)
-        self.assertIn('git push --atomic origin "${refs[@]}"', self.text)
+        self.assertIn('git push --atomic "git@github.com:$GITHUB_REPOSITORY.git" "${refs[@]}"', self.text)
+        self.assertIn('persist-credentials: false', self.text)
+        # The key's value reaches one step, which runs no repository code.
+        self.assertEqual(self.text.count('${{ secrets.RELEASE_DEPLOY_KEY }}'), 1)
+        push = self.text.split('      - name: Push stable and its tags together\n')[1].split('      - name: ')[0]
+        self.assertIn('${{ secrets.RELEASE_DEPLOY_KEY }}', push)
+        self.assertNotRegex(push, r'\b(node|python|npm) ')
         pinned_actions(self, self.text)
 
     def test_checks_before_it_publishes(self):
@@ -185,7 +192,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
                  'node tools/release-target.mjs select', 'node tools/release-target.mjs ready',
                  'node tools/release.mjs stamp --base', 'python tools/selection.py --write', 'python tools/validate.py',
                  'python tools/selection.py --check', 'python tools/consistency.py', 'node tools/release.mjs check',
-                 'git push --atomic', 'node tools/release.mjs show']
+                 'node tools/release.mjs show', 'git push --atomic']
         self.assertEqual(sorted(order, key=self.text.index), order)
         # Values reach the shell through the environment, never spliced into a script.
         for body in re.findall(r'run: \|\n((?: {10}.*\n|\n)+)', self.text):
@@ -195,7 +202,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
         rules = json.loads((ROOT / '.github' / 'rulesets' / 'stable.json').read_text(encoding='utf-8'))
         self.assertEqual(rules['conditions']['ref_name']['include'], ['refs/heads/stable'])
         self.assertEqual([actor['actor_type'] for actor in rules['bypass_actors']], ['DeployKey'])
-        self.assertEqual({rule['type'] for rule in rules['rules']}, {'creation', 'update', 'deletion', 'non_fast_forward'})
+        self.assertEqual({rule['type'] for rule in rules['rules']}, {'creation', 'update'})
+        # A bypass covers a whole ruleset, so what nobody may do is in one of its own.
+        history = json.loads((ROOT / '.github' / 'rulesets' / 'stable-history.json').read_text(encoding='utf-8'))
+        self.assertEqual(history['conditions'], rules['conditions'])
+        self.assertEqual(history['bypass_actors'], [])
+        self.assertEqual({rule['type'] for rule in history['rules']}, {'deletion', 'non_fast_forward'})
 
 
 def report_step(text):

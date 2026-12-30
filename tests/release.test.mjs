@@ -130,7 +130,7 @@ test('stamp takes the highest bump and moves every version the consistency check
   assert.equal(run(root, 'notes', join(root, `releases/changesets/ia-${next}.json`)).out, shown);
 });
 
-test('the next release counts from stable and takes only notes new or changed since the commit it released', t => {
+test('the next release counts from stable and takes only notes no release used', t => {
   const { root, commit, release } = repository(t);
   const previous = versionOf(root), first = nextMinor(previous);
   note(root, 'a-feature', { bump: 'minor', title: 'Add a thing' });
@@ -141,11 +141,14 @@ test('the next release counts from stable and takes only notes new or changed si
   assert.ok(existsSync(join(root, 'releases/pending/a-feature.json')), 'main keeps its notes');
   assert.equal(JSON.parse(run(root, 'plan', '--base', 'stable').out).action, 'none', 'the same commit has nothing left to release');
 
-  note(root, 'reworded', { bump: 'patch', title: 'Say it once', summary: 'It covers a second change too.' });
-  commit('merge a changed note');
+  note(root, 'reworded', { bump: 'patch', title: 'Say it once', summary: 'A typo is fixed.' });
+  commit('reword a released note');
+  assert.equal(JSON.parse(run(root, 'plan', '--base', 'stable').out).action, 'none', 'rewording a released note releases nothing');
+  note(root, 'a-fix', { title: 'Fix it' });
+  commit('merge a new note');
   const second = release('stable');
   const version = first.replace(/0$/, '1');
-  assert.deepEqual(second.releases.map(r => [r.previous, r.version, r.notes]), [[first, version, ['reworded']]]);
+  assert.deepEqual(second.releases.map(r => [r.previous, r.version, r.notes]), [[first, version, ['a-fix']]]);
 
   execFileSync('git', ['-C', root, 'checkout', '--quiet', 'stable']);
   assert.ok(existsSync(join(root, `releases/changesets/ia-${first}.json`)), 'earlier changesets are carried forward');
@@ -163,6 +166,33 @@ test('prune removes only the notes a release used, and changes no later release'
   assert.deepEqual(JSON.parse(run(root, 'prune', '--base', 'stable').out), { removed: ['releases/pending/used.json'] });
   assert.ok(existsSync(join(root, 'releases/pending/waiting.json')));
   assert.equal(run(root, 'plan', '--base', 'stable').out, before);
+});
+
+test('prune against main itself removes no unreleased note', t => {
+  const { root, commit } = repository(t);
+  note(root, 'waiting', {});
+  commit('merge');
+  assert.deepEqual(JSON.parse(run(root, 'prune', '--base', 'HEAD').out).removed, []);
+});
+
+test('a plugin the last release does not hold is released from its own version, and never stops the others', t => {
+  const { root, commit, release } = repository(t);
+  const catalogue = json(root, '.claude-plugin/marketplace.json');
+  catalogue.plugins.push({ ...catalogue.plugins[0], name: 'ib' });
+  writeFileSync(join(root, '.claude-plugin/marketplace.json'), JSON.stringify(catalogue, null, 2));
+  for (const host of ['.claude-plugin', '.codex-plugin']) {
+    mkdirSync(join(root, `plugins/ib/${host}`), { recursive: true });
+    writeFileSync(join(root, `plugins/ib/${host}/plugin.json`), '{\n  "name": "ib",\n  "version": "0.1.0"\n}\n');
+  }
+  writeFileSync(join(root, 'plugins/ib/CHANGELOG.md'), '# Changelog\n\n## 0.1.0\n\nFirst.\n');
+  const lock = read(root, 'sources.lock.json');
+  writeFileSync(join(root, 'sources.lock.json'), lock.replace(/("pluginVersion": \{\s*)/, '$1"ib": "0.1.0", '));
+  note(root, 'only-ia', { title: 'Change ia' });
+  commit('add a plugin');
+  assert.deepEqual(release('seed').releases.map(r => r.plugin), ['ia']);
+  note(root, 'now-ib', { plugins: ['ib'], title: 'Change ib' });
+  commit('change it');
+  assert.deepEqual(release('stable').releases.map(r => [r.plugin, r.previous, r.version]), [['ib', '0.1.0', '0.1.1']]);
 });
 
 test('bad usage exits 2', t => {

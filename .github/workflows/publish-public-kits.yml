@@ -9,6 +9,11 @@ name: Publish public kits
 
 on:
   workflow_dispatch:
+    inputs:
+      sha:
+        description: The main commit whose package to publish (the newest one when empty)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -26,11 +31,26 @@ jobs:
       name: npm
       url: https://www.npmjs.com/package/@inventarch/public-kits
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Publish only from main
         shell: bash
         run: test "$GITHUB_REF" = refs/heads/main || { echo "publish from main, not $GITHUB_REF" >&2; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # A release waits for the package of the commit it qualified, which main may have passed since.
+      - name: Take the commit the release asked for, which must be on main
+        shell: bash
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [ -n "$SHA" ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full commit id" >&2; exit 1; }
+            git merge-base --is-ancestor "$SHA" origin/main || { echo "$SHA is not on main" >&2; exit 1; }
+            git switch --quiet --detach "$SHA"
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # 22.22.2 is the lowest Node that npm 12.2.0 runs on, and inside the CLI's qualified 22.22.x. No registry-url:
@@ -52,6 +72,7 @@ jobs:
         shell: bash
         run: npm install --prefix "$RUNNER_TEMP/npm-cli" --no-save --package-lock=false --ignore-scripts npm@12.2.0 && echo "$RUNNER_TEMP/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Refuse a version npm already has
+        id: version
         shell: bash
         run: |
           version="$(node -p "require('./packages/public-kits/package.json').version")"
@@ -61,6 +82,7 @@ jobs:
             printf '%s\n' "$found" >&2; exit 1
           fi
           echo "@inventarch/public-kits@${version} is not published yet"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
       - name: Build the package (each archive is its kit's recorded release)
         run: node tools/kit.mjs package --build
       - name: The built package matches its sources
@@ -77,10 +99,21 @@ jobs:
     name: Release what waited for this package
     needs: publish
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       actions: write
     steps:
+      # npm can take minutes to show a new version, and the release checks for it.
+      - name: Wait until npm serves the version
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          for _ in $(seq 60); do
+            if curl -fsS -o /dev/null "https://registry.npmjs.org/@inventarch/public-kits/$VERSION"; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::npm does not serve @inventarch/public-kits@$VERSION after 15 minutes; dispatch Release once it does."
+          exit 1
       - name: Dispatch the Release workflow
         env:
           GH_TOKEN: ${{ github.token }}

@@ -2,8 +2,8 @@
 // Release notes and automatic plugin releases (decision public-automatic-releases). A pull request that changes a
 // plugin's shipped bytes adds a note under releases/pending/ and never edits a version. When Gates passes on main, the
 // Release workflow (.github/workflows/release.yml) stamps that commit with the next version and commits it to the
-// `stable` branch. Git holds the state: the stable commit's last parent is the main commit it released, and the notes
-// of the next release are those that are new or changed since that commit. Main never records a consumed note.
+// `stable` branch. That branch holds the state: a note is used once a changeset there records its id for the plugin, and
+// the stable commit's last parent is the main commit it released. Main never records a used note.
 //   node tools/release.mjs note --plugin <name> --bump <patch|minor|major|none> --title <t> --summary <s> [--id <id>]
 //   node tools/release.mjs check                         every pending note and changeset is well formed
 //   node tools/release.mjs plan --base <ref>             the release this commit would make after <ref>
@@ -131,30 +131,39 @@ export function lastRelease(root, ref) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   const commit = git('rev-parse', '--verify', `${ref}^{commit}`).trim();
   const list = dir => git('ls-tree', '-r', '--name-only', commit, '--', dir).split('\n').filter(Boolean);
-  const show = (rel, at = commit) => git('show', `${at}:${rel}`);
+  const show = rel => git('show', `${commit}:${rel}`);
   const stamped = list('releases/latest.json').length > 0;
   const source = stamped ? git('rev-list', '--parents', '-n', '1', commit).trim().split(' ').at(-1) : commit;
   if (stamped && source === commit) throw new Error(`${ref} is a stamped release without the main commit it released`);
-  return { commit, source, list, show, listSource: dir => git('ls-tree', '-r', '--name-only', source, '--', dir).split('\n').filter(Boolean) };
+  return { commit, source, list, show };
 }
 
-// The pending notes, split into those the last release already carried, byte for byte, and those it did not.
-function splitNotes(root, last) {
-  const known = new Set(last.listSource(PENDING));
-  const same = file => known.has(file) && last.show(file, last.source).replaceAll('\r\n', '\n') === readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n');
-  const pending = readPending(root);
-  return { released: pending.filter(p => same(p.file)), fresh: pending.filter(p => !same(p.file)) };
+// Which notes a release up to <ref> used for a plugin, by id: a later edit of a used note releases nothing.
+function usedNotes(last) {
+  const used = new Set();
+  for (const file of last.list(CHANGESETS)) {
+    const { plugin, notes } = JSON.parse(last.show(file));
+    for (const { id } of notes) used.add(`${plugin}/${id}`);
+  }
+  return (id, plugin) => used.has(`${plugin}/${id}`);
+}
+
+// The version a plugin was last released with; one that <ref> does not hold yet starts from its own.
+function previousVersion(root, last, plugin) {
+  const rel = manifestOf(plugin);
+  return last.list(rel).length ? JSON.parse(last.show(rel)).version : readJson(root, rel).version;
 }
 
 // The release each plugin with a fresh note that bumps would get; plugins whose notes are all bump none stay unreleased.
 export function plan(root, last) {
-  const { fresh } = splitNotes(root, last);
+  const used = usedNotes(last);
+  const fresh = readPending(root).filter(p => p.note.plugins.some(plugin => !used(p.id, plugin)));
   const releases = [];
   for (const plugin of plugins(root)) {
-    const notes = fresh.filter(p => p.note.plugins.includes(plugin));
+    const notes = fresh.filter(p => p.note.plugins.includes(plugin) && !used(p.id, plugin));
     const bump = notes.reduce((top, p) => (BUMPS.indexOf(p.note.bump) > BUMPS.indexOf(top) ? p.note.bump : top), 'none');
     if (bump === 'none') continue;
-    const previous = JSON.parse(last.show(`plugins/${plugin}/.claude-plugin/plugin.json`)).version;
+    const previous = previousVersion(root, last, plugin);
     releases.push({ plugin, previous, version: bumpVersion(previous, bump), bump, notes });
   }
   return { action: releases.length ? 'release' : 'none', pending: fresh.length, releases };
@@ -229,10 +238,10 @@ export function stamp(root, last, result) {
   for (const plugin of plugins(root)) {
     const release = released.get(plugin);
     // A plugin with nothing to release keeps the version it was last released with.
-    const version = release?.version ?? JSON.parse(last.show(manifestOf(plugin))).version;
+    const version = release?.version ?? previousVersion(root, last, plugin);
     setPluginVersion(root, plugin, version);
     const changelog = `plugins/${plugin}/CHANGELOG.md`;
-    const text = last.show(changelog);
+    const text = last.list(changelog).length ? last.show(changelog) : readFileSync(join(root, changelog), 'utf8');
     if (!release) { writeText(root, changelog, text); continue; }
     const at = text.indexOf('\n## ');
     if (!text.startsWith('# Changelog\n') || at < 0) throw new Error(`${changelog}: expected "# Changelog" and an earlier entry`);
@@ -290,7 +299,8 @@ export function main(argv, root = fileURLToPath(new URL('../', import.meta.url))
     if (problems.length) return refuse(problems);
     const last = lastRelease(root, o.base);
     if (verb === 'prune') {
-      const { released } = splitNotes(root, last);
+      const used = usedNotes(last);
+      const released = readPending(root).filter(p => p.note.plugins.every(plugin => used(p.id, plugin)));
       for (const { file } of released) rmSync(join(root, file));
       out(jsonText({ removed: released.map(p => p.file) }));
       return 0;

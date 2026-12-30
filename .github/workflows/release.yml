@@ -35,15 +35,14 @@ jobs:
       contents: write
       actions: write
     env:
-      GH_TOKEN: ${{ github.token }}
       # The last release made before stable existed; it only seeds the first automatic one.
       SEED: ia-v1.10.2
     steps:
       - name: Refuse to run without the release key
         env:
-          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          HAS_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
         run: |
-          if [ -z "$RELEASE_DEPLOY_KEY" ]; then
+          if [ "$HAS_KEY" != true ]; then
             echo "::error::The release environment has no RELEASE_DEPLOY_KEY (releases/README.md, One-time setup)."
             exit 1
           fi
@@ -51,8 +50,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          # The workflow token cannot push here: GitHub refuses it a commit that carries changed workflow files.
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          # Only the push step holds a credential that can write to the repository.
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -62,12 +61,15 @@ jobs:
       # Node and Python built-ins only: no dependency install runs beside this write token.
       - name: Finish an earlier release that has its tag but no GitHub release
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if git show-ref --verify --quiet refs/remotes/origin/stable; then
             for tag in $(git tag --points-at refs/remotes/origin/stable); do
+              # Any other tag someone put there is not a release.
+              git show "$tag:releases/changesets/${tag%-v*}-${tag##*-v}.json" > "$RUNNER_TEMP/changeset.json" 2>/dev/null || continue
               if ! gh release view "$tag" >/dev/null 2>&1; then
-                git show "$tag:releases/changesets/${tag%-v*}-${tag##*-v}.json" > "$RUNNER_TEMP/changeset.json"
                 node tools/release.mjs notes "$RUNNER_TEMP/changeset.json" > "$RUNNER_TEMP/notes.md"
                 gh release create "$tag" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/notes.md"
               fi
@@ -76,6 +78,8 @@ jobs:
       - name: Take the newest main commit that passed every gate
         id: target
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           base="$SEED"
@@ -90,6 +94,9 @@ jobs:
         id: ready
         if: steps.target.outputs.action == 'release'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
           node tools/release-target.mjs ready | tee "$RUNNER_TEMP/ready.json"
@@ -97,7 +104,7 @@ jobs:
           echo "ready=$(field ready)" >> "$GITHUB_OUTPUT"
           if [ "$(field publishKits)" = true ]; then
             waiting="$(gh run list --workflow publish-public-kits.yml --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length')"
-            if [ "$waiting" = 0 ]; then gh workflow run publish-public-kits.yml --ref main; fi
+            if [ "$waiting" = 0 ]; then gh workflow run publish-public-kits.yml --ref main -f "sha=$SHA"; fi
             echo "::notice::The release waits for @inventarch/public-kits; publishing it starts the release again."
           elif [ "$(field ready)" != true ]; then
             echo "::error::Not released: $(field blocked)"
@@ -129,20 +136,37 @@ jobs:
           python tools/consistency.py
           node tools/release.mjs check
           tags="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).releases.map(r => r.tag).join(" ")' "$RUNNER_TEMP/stamped.json")"
+          for tag in $tags; do node tools/release.mjs show "$tag" > "$RUNNER_TEMP/$tag.md"; done
           printf 'commit=%s\ntags=%s\n' "$commit" "$tags" >> "$GITHUB_OUTPUT"
-      - name: Push stable and its tags together, then publish the GitHub releases
+      # No repository code runs beside the key. The workflow token cannot do this push: GitHub refuses it a commit that
+      # carries changed workflow files, and the stable ruleset refuses everyone but a deploy key.
+      - name: Push stable and its tags together
         if: steps.commit.outputs.commit != ''
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
           COMMIT: ${{ steps.commit.outputs.commit }}
           TAGS: ${{ steps.commit.outputs.tags }}
         run: |
           set -euo pipefail
+          keys="$(mktemp -d)"
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077; printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$keys/key")
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$keys/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $keys/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
           refs=("$COMMIT:refs/heads/stable")
           for tag in $TAGS; do refs+=("$COMMIT:refs/tags/$tag"); done
           # Atomic and never forced: both arrive or neither does, and stable only moves forward.
-          git push --atomic origin "${refs[@]}"
+          git push --atomic "git@github.com:$GITHUB_REPOSITORY.git" "${refs[@]}"
+      - name: Publish the GitHub releases
+        if: steps.commit.outputs.commit != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ steps.commit.outputs.tags }}
+        run: |
+          set -euo pipefail
           for tag in $TAGS; do
-            node tools/release.mjs show "$tag" > "$RUNNER_TEMP/$tag.md"
             gh release create "$tag" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/$tag.md"
           done
