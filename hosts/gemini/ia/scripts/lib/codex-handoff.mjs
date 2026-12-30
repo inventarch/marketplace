@@ -98,6 +98,8 @@ export function prepare(home,thread,route,name,{packet,projectId,personalLobby},
   if(typeof projectId!=='string'||!projectId.trim()||projectId.length>4096)
     throw new LobbyError('IA-LOBBY-ARGUMENTS','Pass the destination\'s projectId from list_projects.');
   const personalRoot=personalTarget(state,projectId,route.target);
+  if(personalLobby&&state?.handoffIssue)
+    throw new LobbyError('IA-LOBBY-HANDOFF-SETUP',state.handoffIssue);
   // Codex normally returns an opaque id. Only a folder can be compared here.
   if(isAbsolute(projectId)&&relative(personalRoot??route.target,projectId)!=='')
     throw new LobbyError('IA-LOBBY-HANDOFF-MISMATCH','The projectId names another folder than '+name+'.');
@@ -111,7 +113,13 @@ export function prepare(home,thread,route,name,{packet,projectId,personalLobby},
   const made=previous&&verify(home,thread,previous.threadId,now,state);
   // Old jobs used the selected repository even for a personal project. Keep
   // their idempotency key after a redirect, once their actual root is proven.
-  const same=previous?.job===job||!!personalRoot&&made?.root===personalRoot&&previous.job===jobFor(previous.target);
+  const oldJob=!!personalRoot&&previous?.projectId===projectId&&previous.job===jobFor(previous.target);
+  const same=previous?.job===job||oldJob&&made?.root===personalRoot;
+  // The old prompt named a repository. Do not issue a different prompt or id
+  // while a Desktop thread with that original prompt could still appear.
+  if(oldJob&&!previous.kind&&previous.state==='prepared'&&!made.verified&&!made.threadId)
+    return {...made,code:'IA-LOBBY-HANDOFF-UNCERTAIN',
+      message:'An earlier packet named the repository. Verify the existing handoff before retrying. If no thread was created, the operator can release it.'};
   // The same request again is the thread that exists, never another one.
   if(made?.verified&&same)return made;
   const answer=(id,prompt)=>({handoffId:id,state:'prepared',destination:name,create:{prompt,target:{type:'project',projectId,environment:{type:'local'}}}});
@@ -229,12 +237,16 @@ export function verify(home,thread,threadId,now=Date.now(),state){
   // A pre-kind record pinned the repository even when the selected Codex
   // project was the lobby. Reconcile only a source-bound Desktop delegation.
   // Preserve the issued target, prompt digest, job and original handoff id.
-  const legacy=record.kind===undefined&&['prepared','requested','misrooted'].includes(record.state);
+  const legacy=record.kind===undefined&&['prepared','requested','misrooted','absent'].includes(record.state);
   const personal=record.kind==='personal-lobby'||legacy&&!!registered;
   const base={handoffId:record.id,destination:personal?'Personal Lobby':record.name};
-  if(personal&&(!registered||!legacy&&registered!==record.personalRoot))
-    return {...base,state:record.state,verified:false,code:'IA-LOBBY-HANDOFF-UNCERTAIN',
-      message:'The personal lobby registration no longer verifies. Check the original project and folder before retrying.'};
+  if(personal&&(!registered||!legacy&&registered!==record.personalRoot)){
+    // A guard claim already turns a prepared record into a request on read.
+    // Only outstanding or previously verified requests need reconciliation.
+    const pending=['requested','verified'].includes(record.state);
+    return {...base,state:record.state,verified:false,code:pending?'IA-LOBBY-HANDOFF-UNCERTAIN':'IA-LOBBY-HANDOFF-MISMATCH',
+      message:state?.handoffIssue??'The personal lobby registration no longer verifies. Check the original project and folder before retrying.'};
+  }
   const expected=personal?registered:record.target;
   const matches=[];
   for(const file of conversations(home,record.requested??record.at)){
@@ -245,12 +257,14 @@ export function verify(home,thread,threadId,now=Date.now(),state){
     const entries=rows.map(row=>said(row,record.thread,meta.id)).filter(Boolean);
     if(!entries.some(e=>e.text.includes(start)))continue;
     const first=entries[0];
-    const exact=e=>!e.invalid&&digest((e.delegated?e.text:e.text.trim()).replaceAll('\r\n','\n'))===record.prompt;
+    const exact=e=>!e.invalid&&digest(e.text.trim().replaceAll('\r\n','\n'))===record.prompt;
     const intact=exact(first)&&(!personal||first.delegated)&&
       entries.every(e=>!(e.delegated||e.invalid)||!e.text.includes(start)||exact(e));
     let root;
     try{root=realpathSync.native(meta.cwd)}catch{ /* a missing folder is a mismatch */ }
-    matches.push({id:meta.id,intact,rooted:root===expected&&(!personal||meta.cwd===expected)});
+    // Both the registration and the thread must resolve to this directory.
+    // Desktop can spell it with a trailing separator or via a local alias.
+    matches.push({id:meta.id,intact,rooted:root===expected||personal&&!!root&&relative(expected,root)===''});
   }
   const uncertain=message=>({...base,state:'requested',verified:false,code:'IA-LOBBY-HANDOFF-UNCERTAIN',message});
   const chosen=threadId&&matches.find(m=>m.id===threadId);
@@ -277,6 +291,7 @@ export function verify(home,thread,threadId,now=Date.now(),state){
   const receipt={...record,state:'verified',threadId:match.id};
   if(personal){receipt.kind='personal-lobby';receipt.personalRoot=expected}
   if(record.state!=='verified'||record.threadId!==match.id)write(home,thread,receipt);
+  const warning=personal&&record.name!==base.destination?' The original packet named another destination. Check its instructions before continuing.':'';
   return {...base,state:'verified',verified:true,threadId:match.id,root:expected,
-    message:'The thread exists and is rooted in '+base.destination+'. It establishes its own session and authority.'};
+    message:'The thread exists and is rooted in '+base.destination+'.'+warning+' It establishes its own session and authority.'};
 }
