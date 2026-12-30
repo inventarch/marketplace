@@ -97,7 +97,7 @@ flowchart TB
   CC --> CCm["MCP: .mcp.json<br/>door ia + connector inventarch"]
   CC --> CCh["Hooks: hooks/hooks.json<br/>bootstrap.mjs + handlers.mjs"]
 
-  CX --> CXm["MCP: .codex-mcp.json<br/>door ia only"]
+  CX --> CXm["MCP: .codex-mcp.json<br/>door ia + connector inventarch"]
   CX --> CXh["Hooks: none<br/>(manifest sets an empty hook map)"]
 
   AGY --> AGYm["MCP: mcp_config.json<br/>door ia + connector inventarch"]
@@ -112,7 +112,7 @@ flowchart TB
 | Host | Door | Account connector | Hooks |
 | --- | --- | --- | --- |
 | Claude Code | Yes, `plugins/ia/.mcp.json` (tools are named `mcp__plugin_ia_ia__<tool>`) | Yes, same file, public OAuth client `claude-code` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
-| Codex | Yes, `plugins/ia/.codex-mcp.json` | No: Codex users add the remote server themselves | None. `CODEX.md` tells the agent to run `scripts/bootstrap.mjs` itself |
+| Codex | Yes, `plugins/ia/.codex-mcp.json` | Yes, same file, Streamable HTTP OAuth | None. `CODEX.md` tells the agent to run `scripts/bootstrap.mjs` itself |
 | Google Antigravity | Yes, `mcp_config.json` | Yes, `mcp_config.json` | `scripts/agy-hook.mjs`, an adapter around the same bootstrap and handlers |
 | Gemini CLI | Yes, `gemini-extension.json` | Yes, OAuth client `gemini-cli` | `scripts/gemini-hook.mjs`, an adapter around the same bootstrap and handlers |
 | GitHub Copilot | Only through a door entry the repository commits | No | None |

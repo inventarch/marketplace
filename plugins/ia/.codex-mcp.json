@@ -11,6 +11,10 @@
         "CODEX_HOME",
         "IA_WORKBENCH_DISABLED"
       ]
+    },
+    "inventarch": {
+      "type": "http",
+      "url": "https://api.inventarch.com/mcp"
     }
   }
 }
