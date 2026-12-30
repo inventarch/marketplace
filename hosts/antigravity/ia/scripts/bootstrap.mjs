@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // The SessionStart bootstrap (startup|resume|compact, decision public-core-hooks):
-// read-only, never blocks, never fetches. At startup it may first show the
+// never blocks, never fetches, and writes nothing but the kit registry that matches
+// the person's Server option, and only when that option changed (lib/server.mjs
+// syncRegistry, decision public-server-choice; Claude Code only). At startup it may first show the
 // person two one-line notices (lib/account.mjs): the InventArch account offer
 // (once per session, suppressible) and, in a governed repository where no
 // installed kit declares governance handlers, that it is governed. After a
@@ -26,6 +28,7 @@ import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
 import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
+import { syncRegistry } from './lib/server.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 import { iaHome } from './lib/home.mjs';
 import { doorProjects, readPin } from './lib/pin.mjs';
@@ -246,12 +249,13 @@ export function pinSummary(root, env = process.env, plugin = null) {
 }
 
 // The hook's answer for one SessionStart input, or null to print nothing.
-export function payload(hook, env = process.env) {
+// `server` is syncRegistry's line, which only the Claude Code hook (main) passes.
+export function payload(hook, env = process.env, server = null) {
   const cwd = typeof hook.cwd === 'string' && hook.cwd ? hook.cwd : process.cwd();
   const root = findWorkspace(cwd);
   const offer = accountOffer({ env, source: hook.source, cwd, repo: root });
   const governed = governanceNotice({ env, source: hook.source, root });
-  if (!root && !offer && !governed) return null;
+  if (!root && !offer && !governed) return server && { systemMessage: server };
   const extras = [];
   if (root && hook.source === 'compact') {
     const plugin = (env.CLAUDE_PLUGIN_ROOT || fileURLToPath(new URL('..', import.meta.url))).replace(/\\/g, '/').replace(/\/+$/, '');
@@ -260,12 +264,14 @@ export function payload(hook, env = process.env) {
   }
   if (governed) extras.push('This repository is governed (.ia/governance.json) and no installed kit declares governance handlers: tell the person before changing anything, and never treat the repository as ungoverned; the ia-governance kit (ia kit add) supplies them.');
   if (offer) extras.push('The person was shown the InventArch account offer once at startup: do not repeat it and do not wait for it.');
-  const notice = [governed, offer].filter(Boolean).join('\n');
+  const notice = [governed, server, offer].filter(Boolean).join('\n');
   return { ...(notice ? { systemMessage: notice } : {}), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: root ? context(root, env, extras) : extras.join('\n') } };
 }
 
 function main() {
-  const answer = payload(input());
+  const hook = input();
+  // A compaction is not a start: the registry was matched when the session began.
+  const answer = payload(hook, process.env, hook.source === 'compact' ? null : syncRegistry());
   if (answer) process.stdout.write(JSON.stringify(answer) + '\n');
 }
 

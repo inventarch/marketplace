@@ -4,7 +4,7 @@
 > **In short**
 >
 > - **Hooks** run automatically: when a session starts, around tool calls, and when a turn ends.
-> - At start-up the plugin tells the agent where it is. It only reads and never blocks.
+> - At start-up the plugin tells the agent where it is. It never blocks, and writes only the kit registry that matches your Server option.
 > - Kits can add their own hooks, but only **trusted** kits may run code. In a **governed** repository, a trusted kit can stop a risky edit.
 
 ```mermaid
@@ -21,7 +21,7 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-The plugin's hooks do two jobs. A read-only bootstrap tells the session where it is. A handler runner runs whatever handlers the installed kits declare, and lets a kit run code only when the kit is trusted. In a governed repository, a trusted kit's pre-tool handler can block a tool call, and a gate that cannot run blocks every call.
+The plugin's hooks do two jobs. A bootstrap tells the session where it is. A handler runner runs whatever handlers the installed kits declare, and lets a kit run code only when the kit is trusted. In a governed repository, a trusted kit's pre-tool handler can block a tool call, and a gate that cannot run blocks every call.
 
 This page describes Claude Code, where the hooks are defined in `plugins/ia/hooks/hooks.json`. Google Antigravity and Gemini CLI run the same bootstrap and handlers through adapters (`scripts/agy-hook.mjs`, `scripts/gemini-hook.mjs`). Codex and GitHub Copilot run no hooks ([Install and host support](install.md#what-each-host-loads)). [docs/hosts.md](../hosts.md#kit-trust-and-process-hygiene) has the full detail on trust and process hygiene.
 
@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## The session bootstrap
 
-`scripts/bootstrap.mjs` is read-only. It never blocks, never fetches and reads no credentials. Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
+`scripts/bootstrap.mjs` writes one thing: when you change the [Server option](account-and-services.md#choose-the-server) in Claude Code, it points your kit registry at that server. It never blocks, never fetches and reads no credentials. Every IA CLI call it makes is bounded so the whole hook ends within 10 seconds.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>

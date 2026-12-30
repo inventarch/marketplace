@@ -8,8 +8,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { accountFound, accountOffer, governanceNotice, MCP_URL, offerDisabled } from '../scripts/lib/account.mjs';
+import { accountFound, accountOffer, governanceNotice, offerDisabled } from '../scripts/lib/account.mjs';
+import { DEFAULT_SERVER, mcpUrl, SERVERS } from '../scripts/lib/server.mjs';
 import { declareAssets, envFor, fakeCli, makeKit, makeRepo, recordSources, run, sandbox } from './helpers/fixtures.mjs';
+
+const MCP_URL = mcpUrl(DEFAULT_SERVER);
 
 // An environment with its own IA home, Claude config dir and Codex home, so nothing on this machine leaks in.
 function isolated(dir, extra = {}) {
@@ -58,8 +61,10 @@ test('an account is found from a design binding or an inventarch MCP server in t
   assert.equal(accountFound({ env: { ...env, INVENTARCH_DESIGN_BINDING: '/x/binding.json' }, cwd: repo }), 'INVENTARCH_DESIGN_BINDING');
   writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), JSON.stringify({ mcpServers: { other: { url: 'https://example.invalid/mcp' } } }));
   assert.equal(accountFound({ env, cwd: repo, repo }), null, 'another server is not an account');
-  writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), JSON.stringify({ mcpServers: { work: { type: 'http', url: `${MCP_URL}/` } } }));
-  assert.equal(accountFound({ env, cwd: repo, repo }), 'claude user mcpServers', 'matched by URL under any name');
+  for (const origin of Object.values(SERVERS)) {
+    writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), JSON.stringify({ mcpServers: { work: { type: 'http', url: `${mcpUrl(origin)}/` } } }));
+    assert.equal(accountFound({ env, cwd: repo, repo }), 'claude user mcpServers', `${origin} is matched by URL under any name`);
+  }
   writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), JSON.stringify({ projects: { [repo]: { mcpServers: { inventarch: { type: 'http' } } } } }));
   assert.equal(accountFound({ env, cwd: repo, repo }), 'claude project mcpServers');
   writeFileSync(join(env.CLAUDE_CONFIG_DIR, '.claude.json'), '{}');

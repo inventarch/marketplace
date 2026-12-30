@@ -12,7 +12,7 @@
 // configuration (Claude Code's <config dir>/.claude.json, user and per-project
 // servers, or the repository's .mcp.json, or Codex's <CODEX_HOME>/config.toml).
 // The core ships the connector itself (.mcp.json, decision
-// public-account-connector), so it never appears in those files, and a sign-in
+// public-server-choice), so it never appears in those files, and a sign-in
 // to it is not looked for: the host keeps it with its credentials, which this
 // file never opens. After a sign-in the pointer still shows once at startup,
 // never blocks, and says to ignore it when already signed in.
@@ -27,8 +27,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { alteredGates, declaresGovernance, gateRemedy, governanceKits, handlerKits } from './handlers.mjs';
 import { iaHome } from './home.mjs';
-
-export const MCP_URL = 'https://api.inventarch.com/mcp';
+import { isServerMcpUrl } from './server.mjs';
 
 const readJson = path => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return null; } };
 const readText = path => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
@@ -36,8 +35,8 @@ const readText = path => { try { return readFileSync(path, 'utf8'); } catch { re
 const claudeJson = (env, home) => (env.CLAUDE_CONFIG_DIR ? join(env.CLAUDE_CONFIG_DIR, '.claude.json') : join(home, '.claude.json'));
 const codexHome = (env, home) => env.CODEX_HOME || join(home, '.codex');
 
-// An MCP server entry that is InventArch's: named inventarch, or pointing at the InventArch MCP URL.
-const isInventarch = (name, server) => name.toLowerCase() === 'inventarch' || (typeof server?.url === 'string' && server.url.replace(/\/+$/, '').toLowerCase() === MCP_URL);
+// An MCP server entry that is InventArch's: named inventarch, or pointing at one of the InventArch servers (lib/server.mjs).
+const isInventarch = (name, server) => name.toLowerCase() === 'inventarch' || isServerMcpUrl(server?.url);
 const listsInventarch = servers => Boolean(servers && typeof servers === 'object' && Object.entries(servers).some(([name, server]) => isInventarch(name, server)));
 const sameFolder = (a, b) => a.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase() === b.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 

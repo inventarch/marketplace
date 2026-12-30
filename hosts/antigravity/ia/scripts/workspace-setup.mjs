@@ -18,19 +18,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { iaHome } from './lib/home.mjs';
 import { kitInstallation } from './lib/kit.mjs';
+import { chosenServer, SERVERS } from './lib/server.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 
 const scripts = dirname(fileURLToPath(import.meta.url));
-const origins = {
-	production: 'https://api.inventarch.dev',
-	staging: 'https://api.staging.inventarch.dev',
-};
 const kits = [
 	'inventarch/ia-method-kit',
 	'inventarch/ia-kb-kit',
 	'inventarch/ia-authoring-kit',
 ];
-const orgId = /^org-[A-Za-z0-9_-]{1,124}$/;
+const orgId = /^org_[A-Za-z0-9_-]{1,124}$/;
 const hash = (value, encoding) =>
 	createHash('sha256').update(value).digest(encoding);
 
@@ -90,7 +87,6 @@ async function post(origin, path, fields, fetcher) {
 export async function pairWorkspace({
 	origin,
 	organization,
-	title,
 	platform,
 	fetcher = fetch,
 	announce,
@@ -101,7 +97,6 @@ export async function pairWorkspace({
 		platform,
 		challenge: hash(verifier, 'base64url'),
 		...(organization ? { organization } : {}),
-		...(title ? { title } : {}),
 	};
 	const started = await (
 		await post(origin, '/v1/onboarding/requests', input, fetcher)
@@ -123,7 +118,7 @@ export async function pairWorkspace({
 			url.href +
 			'\nMatch code ' +
 			started.userCode +
-			' and approve the organization in your browser.',
+			' and choose your organization in your browser.',
 	);
 	const end = Math.min(started.expiresAt, Date.now() + 600000);
 	while (Date.now() < end) {
@@ -166,6 +161,7 @@ export async function setup(
 		pair = pairWorkspace,
 		run = invoke,
 		announce = console.log,
+		env = process.env,
 	} = {},
 ) {
 	if (
@@ -173,21 +169,27 @@ export async function setup(
 		(!values.status && !['codex', 'claude'].includes(values.host))
 	)
 		throw new Error('Specify --root <project> and --host codex or claude.');
-	const environment = values.environment ?? 'production';
-	if (!Object.hasOwn(origins, environment))
-		throw new Error('Choose --environment staging or production.');
 	if (
-		(values.organization && !orgId.test(values.organization)) ||
-		(values.organization && values.title)
+		values.environment !== undefined &&
+		!Object.hasOwn(SERVERS, values.environment)
 	)
-		throw new Error('Use one existing --organization ID or one new --title.');
+		throw new Error('Choose --environment production, staging or local.');
+	if (values.title !== undefined)
+		throw new Error(
+			'Setup joins an organization you already belong to. InventArch starts new ones: ask for yours, then run setup again without --title.',
+		);
+	if (values.organization && !orgId.test(values.organization))
+		throw new Error('Use the --organization ID that starts with org_.');
 	const root = realpathSync.native(resolve(values.root));
 	if (!statSync(root).isDirectory())
 		throw new Error('Select a project directory.');
 	const containing = findWorkspace(root);
 	if (containing && containing !== root)
 		throw new Error('Run setup at the existing IA workspace root.');
-	const origin = origins[environment],
+	// --environment wins for one run; otherwise setup uses the server picked in the plugin's Server option.
+	const origin = values.environment
+			? SERVERS[values.environment]
+			: chosenServer({ env }),
 		file = receiptFile(directory, root, origin);
 	const cached = existsSync(file)
 		? JSON.parse(readFileSync(file, 'utf8'))
@@ -212,8 +214,7 @@ export async function setup(
 		(cached.origin !== origin ||
 			cached.root !== root ||
 			!orgId.test(cached.organization) ||
-			(values.organization && cached.organization !== values.organization) ||
-			(values.title && cached.requestedTitle !== values.title))
+			(values.organization && cached.organization !== values.organization))
 	)
 		throw new Error(
 			'This project already has a different local organization selection.',
@@ -223,7 +224,6 @@ export async function setup(
 		const selected = await pair({
 			origin,
 			organization: values.organization,
-			title: values.title,
 			platform: ['linux', 'darwin', 'win32'].includes(process.platform)
 				? process.platform
 				: 'other',
@@ -235,7 +235,6 @@ export async function setup(
 			origin,
 			organization: selected.organization,
 			workspace: selected.workspace,
-			requestedTitle: values.title ?? null,
 		});
 		if (
 			receipt.organization !== selected.organization ||

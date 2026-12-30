@@ -24,11 +24,13 @@ Everything on this page is optional. The nine public kits require no account. Ev
 
 ## The InventArch account connector
 
-When upgrading from `api.inventarch.dev`, remove any manually configured copy of the old account server before using the bundled connector. Sign in again after the address changes. Workstation registration and its organization check still use the previous service.
+When upgrading from `api.inventarch.dev`, remove any manually configured copy of the old account server before using the bundled connector. Sign in again after the address changes.
 
-The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp`, with a public OAuth client already filled in (`claude-code` in Claude Code, `gemini-cli` in Gemini CLI). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
+The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp` unless you [choose another server](#choose-the-server). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login inventarch`.
+- If the sign-in page says "This program cannot be connected", your computer still holds the client ID of an earlier plugin version. Run `claude mcp logout plugin:ia:inventarch` and sign in again.
+- Gemini CLI and Google Antigravity cannot sign in yet: the service admits Claude Code and Codex, and neither of these two is on its list.
 - In Codex run `codex mcp login inventarch`. To disable the bundled server, add or update the following table in `~/.codex/config.toml`. Include the URL even when disabled. Restart Codex and confirm that `codex mcp list` shows `inventarch` as disabled. Remove this override to use the bundled settings again.
 
   ```toml
@@ -39,7 +41,26 @@ The plugin ships the account connector as a second MCP server, `inventarch`, poi
 
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
-<sub>📎 Sources: `plugins/ia/.mcp.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`.</sub>
+### Choose the server
+
+In Claude Code, run `/plugin configure ia@inventarch` (or open `/config`) and set **Server**:
+
+| Server | Address | Use it for |
+| --- | --- | --- |
+| Production (default) | `https://api.inventarch.com` | Everyday work |
+| Staging | `https://api.staging.inventarch.com` | Trying a change before its release |
+| Local | `https://api.localhost` | A server running on your own computer |
+
+Restart Claude Code, then sign in again: a sign-in belongs to one server.
+
+Your choice also sets where the IA CLI gets InventArch kits. At the next session start the plugin writes the Staging or Local address to your user `registries.json`, tells you, and leaves your other entries alone. Going back to Production removes it. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
+
+- The option needs Claude Code 2.1.271 or later. An older version cannot load the plugin.
+- For Local, your computer must resolve `api.localhost` and trust its certificate.
+- Codex, Google Antigravity and Gemini CLI always use Production.
+- Connecting a project to your organization uses the same server. `--environment` on the setup command chooses another for one run.
+
+<sub>📎 Sources: `plugins/ia/.mcp.json`, `plugins/ia/.claude-plugin/plugin.json`, `hosts/gemini/ia/gemini-extension.json`, `plugins/ia/scripts/lib/account.mjs`, `plugins/ia/scripts/lib/server.mjs`.</sub>
 
 ### Installing licensed kits after sign-in
 

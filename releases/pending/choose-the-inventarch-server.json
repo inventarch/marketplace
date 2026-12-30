@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Choose the InventArch server",
+  "summary": "The plugin has a Server option in Claude Code: Production (the default), Staging or Local. The account connector uses the server you pick, and the kit registry follows it at the next session start without replacing an address you set yourself. Connecting a project to an organization uses that server too, and joins an organization you already belong to; it no longer starts new ones. Sign-in now uses the identity Claude Code publishes for itself, which the new service requires; if the sign-in page says the program cannot be connected, run claude mcp logout plugin:ia:inventarch once. This version needs Claude Code 2.1.271 or later. Codex, Google Antigravity and Gemini CLI stay on Production, and the last two cannot sign in there yet.",
+  "plugins": [
+    "ia"
+  ]
+}
