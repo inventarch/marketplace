@@ -24,8 +24,9 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
-import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
+import { bundledForSource, canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
+import { isLanguageSource } from './lib/workbench-source.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 import { iaHome } from './lib/home.mjs';
 import { doorProjects, readPin } from './lib/pin.mjs';
@@ -78,7 +79,7 @@ export function unlockedBoundKits(root, bindings) {
       if (id && !ids.includes(id)) ids.push(id);
     }
     const lock = readLock(root);
-    return ids.filter(id => !hostedKitPin(lock, id) && kitInstallation(root, id) === null);
+    return ids.filter(id => !hostedKitPin(lock, id) && kitInstallation(root, id) === null && !bundledForSource(root, id));
   } catch { return []; }
 }
 
@@ -168,7 +169,7 @@ export function context(root, env = process.env, extras = []) {
     const keys = Object.keys(bindings.bindings).length ? boundKeys(bindings) : 'no keys';
     const defaults = Object.keys(bindings.defaults);
     bound = { head: 'Bindings (.ia/bindings.json): ', keys, rest: `${defaults.length ? `; defaults for ${defaults.join(', ')}` : ''}${bindings.precedence.length ? `; precedence ${bindings.precedence.join(' > ')}` : ''}.` };
-  } else if (!refusal) lines.push('Bindings: no .ia/bindings.json, so no method is bound; only an operation that needs a method refuses with IA-CORE-NO-METHOD until kit.mjs bind <kit> --install --apply installs a kit and writes the keys it recommends (kit.mjs list shows the kits); reading, building, testing and editing continue.');
+  } else if (!refusal) lines.push('Bindings: no .ia/bindings.json, so no method is bound; only an operation that needs a method refuses with IA-CORE-NO-METHOD until ' + (isLanguageSource(root) ? 'kit.mjs bind <kit> --apply binds a kit this plugin carries (this repository authors the IA language, so it installs none)' : 'kit.mjs bind <kit> --install --apply installs a kit and writes the keys it recommends (kit.mjs list shows the kits)') + '; reading, building, testing and editing continue.');
   const plugin = (env.CLAUDE_PLUGIN_ROOT || fileURLToPath(new URL('..', import.meta.url))).replace(/\\/g, '/').replace(/\/+$/, '');
   // Three newlines join the head, the sentence, the marker and the resolve instruction.
   // The not-installed notice is reserved too: it follows the head and the optional lines, and nothing cuts it.

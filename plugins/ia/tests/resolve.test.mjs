@@ -351,7 +351,7 @@ test('IA-CORE-NO-METHOD names the carried kits that recommend the key and the co
   assert.equal(out.status, 1);
   assert.equal(out.json.error.code, 'IA-CORE-NO-METHOD');
   assert.deepEqual(out.json.error.candidates, [{ kit: alpha.id, capability: alpha.capability, key: 'delivery.design' }, { kit: beta.id, capability: beta.capability, key: 'delivery.*' }]);
-  assert.match(out.json.error.message, /Carried kits recommend it: inventarch\/alpha-kit \(delivery\.design -> alpha-review\), inventarch\/beta-kit \(delivery\.\* -> beta-task\); bind\.mjs recommend <kit>/);
+  assert.match(out.json.error.message, /Carried kits recommend it: inventarch\/alpha-kit \(delivery\.design -> alpha-review\), inventarch\/beta-kit \(delivery\.\* -> beta-task\); kit\.mjs bind <kit> --install shows/);
   assert.equal(existsSync(join(repo, '.ia', 'bindings.json')), false, 'the refusal binds nothing');
   const plain = resolve(['--entry', 'work', '--activity', 'task', '--root', repo], env()).json.error;
   assert.equal(plain.candidates, undefined, 'a key no kit recommends keeps the plain refusal');

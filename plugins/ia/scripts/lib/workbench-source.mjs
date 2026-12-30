@@ -45,12 +45,24 @@ function metadata(root, name) {
   throw new SelectionError('Cannot verify '+name+'. Check the workspace metadata.');
 }
 
+// Is root the checkout that authors the IA language? It is known by its own records and private package name, read as
+// bounded regular files, and only while it has no distribution lock. Such a repository can install no kit: a kit's lock
+// brings the packaged language, whose systems are the ones this tree authors. Never throws.
+export function isLanguageSource(root) {
+  try {
+    if (stat(join(root, '.ia', 'distributions.lock.json'))) return false;
+    return authorsLanguage(root, JSON.parse(readSmall(root, 'package.json') ?? 'null'));
+  } catch { return false; }
+}
+
+const authorsLanguage = (root, project) => project?.name === '@inventarch/workspace' && project.private === true &&
+  /^@workspace language-workspace[ \t]*$/m.test(readSmall(root, '.ia/src/workspace.ia') ?? '') &&
+  /^@schema kernel-kind[ \t]*$/m.test(readSmall(root, '.ia/src/floor/kernel.schema.ia') ?? '');
+
 // The source tree authors the language instead of installing a language archive.
 // Read only identity and version metadata. Never load or run a checkout's code.
 function sourceVersion(root, project) {
-  if (project.name !== '@inventarch/workspace' || project.private !== true ||
-      !/^@workspace language-workspace[ \t]*$/m.test(readSmall(root,'.ia/src/workspace.ia') ?? '') ||
-      !/^@schema kernel-kind[ \t]*$/m.test(readSmall(root,'.ia/src/floor/kernel.schema.ia') ?? '')) {
+  if (!authorsLanguage(root, project)) {
     throw new SelectionError('Missing IA distribution lock. Restore the installation or check the language source checkout.');
   }
   const release = metadata(root, 'releases/current.json');

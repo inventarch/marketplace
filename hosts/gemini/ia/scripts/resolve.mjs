@@ -21,12 +21,13 @@
 import { realpathSync } from 'node:fs';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings, RENAMED, renamedMessage, selectBinding } from './lib/binding.mjs';
-import { assertPinnedKit, findKit, implementationDigest, installedKit, kitBindings, kitChecks, kitDelivery, listKits, readRoot, requireKitInstalled, sourcesDigest } from './lib/kit.mjs';
+import { assertPinnedKit, bundledForSource, findKit, implementationDigest, installedKit, kitBindings, kitChecks, kitDelivery, listKits, readRoot, requireKitInstalled, sourcesDigest } from './lib/kit.mjs';
 import { ACTIVATION_PACKET_CONTRACT, CONTRACT, assemblePacket } from './lib/packet.mjs';
 import { closureStore } from './lib/home.mjs';
 import { kitUpdate, PinError, pinRootFor, readPin, writePin } from './lib/pin.mjs';
 import { retainKit, retainedKit } from './lib/retained.mjs';
 import { identityOf } from './lib/records.mjs';
+import { isLanguageSource } from './lib/workbench-source.mjs';
 import { resolveQualifiedMethod } from './lib/qualified-resolve.mjs';
 import { findWorkspace, isWholeProcedure, parseArgs, PHASES, printJson, refuse, scopeKey, UsageError } from './lib/workspace.mjs';
 
@@ -56,14 +57,16 @@ function bound(workspaceRoot, entry, activity) {
     // A kit folder that cannot be read never replaces the refusal itself.
     let kits = [];
     try { kits = listKits(); } catch { /* the plain refusal stands */ }
-    const recommending = kits.flatMap(k => {
+    // Only a kit that could run here is named: the IA language source installs none (lib/kit.mjs bundledForSource).
+    const source = isLanguageSource(workspaceRoot);
+    const recommending = kits.filter(k => !source || bundledForSource(workspaceRoot, k.id)).flatMap(k => {
       let recommend;
       try { ({ recommend } = kitBindings(k)); } catch { return []; }
       const hit = recommend[key] ?? recommend[wildcard];
       return hit ? [{ kit: k.id, capability: hit.capability, key: recommend[key] ? key : wildcard }] : [];
     });
     if (recommending.length) {
-      error.message += `. Carried kits recommend it: ${recommending.map(r => `${r.kit} (${r.key} -> ${r.capability})`).join(', ')}; bind.mjs recommend <kit> shows a kit's keys and --apply writes the ones this repository does not bind yet`;
+      error.message += `. Carried kits recommend it: ${recommending.map(r => `${r.kit} (${r.key} -> ${r.capability})`).join(', ')}; ${source ? "kit.mjs bind <kit> shows a kit's keys and --apply writes them; this repository authors the IA language, so nothing is installed and the kit runs from the plugin" : "kit.mjs bind <kit> --install shows a kit's keys and what it would install, and --install --apply installs it and writes the ones this repository does not bind yet"}. Only this operation needs a method: reading, building, testing and editing continue without one`;
       error.candidates = recommending;
     }
     throw error;
