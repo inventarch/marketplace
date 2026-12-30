@@ -44,7 +44,7 @@ node tools/kit.mjs package --check --built    # the same check, requiring the bu
 
 ## Publishing (the operator's step)
 
-`.github/workflows/publish-public-kits.yml` publishes the package. It has no trigger except `workflow_dispatch`, so only an operator starts it: from the Actions tab, or with `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main`. Its job runs in the `npm` environment, which GitHub deploys only from `main` and only once its required reviewer, the operator, approves the run; that approval is the publication checkpoint, and no agent gives it. In order, it:
+`.github/workflows/publish-public-kits.yml` publishes the package. It has no trigger except `workflow_dispatch`, so only an operator starts it: from the Actions tab, or with `gh workflow run publish-public-kits.yml -R inventarch/marketplace --ref main`. Its job runs in the `npm` environment, which GitHub deploys only from `main`. It asks no reviewer: the owner took that approval off on 2026-12-30, so the review of a kit change on its way to `main` is the publication checkpoint. In order, it:
 
 1. refuses any ref but `main`;
 2. installs the root dependencies with `--ignore-scripts` on Node 22.22.2;

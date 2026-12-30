@@ -119,7 +119,7 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
 
     def test_runs_in_the_npm_environment(self):
-        # npm trusts the workflow only in this environment, which GitHub deploys from main after its reviewer approves.
+        # npm trusts the workflow only in this environment, which GitHub deploys only from main.
         self.assertIn('    runs-on: ubuntu-latest\n    environment:\n      name: npm\n', self.text)
         self.assertEqual(self.text.count('environment:'), 1)
 
