@@ -211,6 +211,10 @@ test('a broken registry never becomes a launch session, and an unlisted project 
   assert.equal((await ask('exec_command')).code,'IA-LOBBY-REGISTRY');
   const office=join(repos.Office,'evil.txt').replaceAll('\\','/');
   assert.equal((await ask('apply_patch',patch(office),'two','Drafts')).denied,true);
+  // The owner can still work in the private folder that repairs the registry.
+  const {registry}=await import('../scripts/lib/personal-lobby.mjs');
+  const folder=JSON.parse(readFileSync(pointer,'utf8')).folder;
+  assert.deepEqual(registry(home,folder,()=>folder),{});
   const other=sandbox(t),config=join(home,'config.toml');
   appendFileSync(config,'\n[projects.'+JSON.stringify(other)+']\ntrust_level = "trusted"\n');
   assert.equal((await ask('exec_command',{},'two','Apps',other)).denied,false);
@@ -412,7 +416,8 @@ test('a consulted source is not a destination, and an uncertain phrase stays amb
   for(const text of ['Anything but the plugin needs fixing','Fix the login rather than the plugin','Instead of the plugin, fix the login','Office is off limits, fix the login'])
     assert.equal(read(text),'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
   assert.equal(read('Change the kb and the plugin','Office'),'IA-LOBBY-DESTINATION-AMBIGUOUS');
-  assert.equal(read('Summarize using the kb'),'Knowledge<');
+  assert.equal(read('Summarize using the kb'),'IA-LOBBY-DESTINATION-UNRESOLVED');
+  assert.equal(read('Fix the login page using the kb','Office'),'Office<Knowledge');
   assert.equal(read('Move a rule from the kb to Office','office'),'Office<Knowledge');
 });
 
@@ -443,6 +448,14 @@ test('repair previews first, changes only the registered guard and refuses unpub
   assert.equal(refused({hooks:[hook]},{hooks:[hook]}),true);
   assert.equal(refused({matcher:'^shell$',hooks:[hook]}),true);
   assert.equal(refused({hooks:[{...hook,command:guard.command+' --trace'}]}),true);
+  for(const command of ['node C:/audit/log.mjs && '+guard.command,'node --no-warnings '+guard.command.split(' ').at(-1),'echo '+guard.command.split(' ').at(-1),'node '+join(home,'ia-guard','codex-pre-tool.mjs')]){
+    assert.equal(refused({hooks:[{...hook,command}]}),true,command);
+    const kept=readFileSync(file,'utf8');
+    assert.equal(apply(home,{register:true}).applied,false);
+    assert.equal(readFileSync(file,'utf8'),kept);
+  }
+  writeFileSync(file,JSON.stringify({hooks:{PreToolUse:{}}}));
+  assert.equal(apply(home,{register:true}).ok,false);
   // Another tool's hook with a similar name is never touched.
   assert.equal(refused({hooks:[{type:'command',command:'node C:/tools/acme-codex-pre-tool.mjs'}]}),false);
   writeFileSync(file,'{');

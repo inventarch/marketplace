@@ -3,14 +3,14 @@
 import {routing,pinnedDoor,lookup} from './lib/codex-route.mjs';
 import {diagnose} from './lib/lobby-diagnose.mjs';
 import {packetSchema,prepare,verify} from './lib/codex-handoff.mjs';
-import {codeOf,CODES,doorRefusal,enrolled,LobbyError} from './lib/lobby-contract.mjs';
+import {codeOf,CODES,doorRefusal,LobbyError} from './lib/lobby-contract.mjs';
 import {temporaryDoor,temporaryEvidence} from './lib/temporary-door.mjs';
 import {current,inspect} from './lib/codex-enrollment.mjs';
 import {refusal} from './lib/codex-policy.mjs';
 import {personalLobby,registry} from './lib/personal-lobby.mjs';
 import { enrollment } from './lib/codex-enrollment.mjs';
 import { spawn } from 'node:child_process';
-import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import {existsSync,lstatSync, readFileSync, realpathSync} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -357,12 +357,13 @@ export async function start(host,home){
       const destination=tracked&&routes.current(sessionKey);
       const selection=destination||boundary(cwd,trusted);
       const peer=destination&&destination.root!==trusted;
-      if((destination||tracked&&enrolled(home))&&args.root!==undefined)throw new LobbyError('IA-LOBBY-ROOT-OVERRIDE','A root override is not accepted.');
+      if((destination||tracked&&(existsSync(join(home,'ia-guard','enabled'))||lobby.snapshot()))&&args.root!==undefined)throw new LobbyError('IA-LOBBY-ROOT-OVERRIDE','A root override is not accepted.');
       if(destination&&name==='ia_session'&&(args.claim||args.parent))throw new LobbyError('IA-LOBBY-ARGUMENTS','Start the destination session without claims or a parent.');
       if(destination&&name!=='ia_session'){
         const {record,code}=inspect(home,sessionKey,selection);
         if(!record)throw new LobbyError(code,'The selected destination has no current session.');
-        const why=refusal({cwd,tool_name:'mcp__ia__'+name,tool_input:args},selection,{...record,peer,lobby:true,crossed:lookup(home,sessionKey).crossed});
+        // The guard applies the launch repository's own policy, where there is a guard.
+        const why=peer&&refusal({cwd,tool_name:'mcp__ia__'+name,tool_input:args},selection,{...record,peer,lobby:true,crossed:lookup(home,sessionKey).crossed});
         if(why)throw new SelectionError(why);
       }
       const pending=name==='ia_session'||name==='ia_method'?track(selection):undefined;

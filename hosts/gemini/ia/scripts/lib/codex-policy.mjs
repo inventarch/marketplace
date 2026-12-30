@@ -114,8 +114,8 @@ function covered(root,cwd,path,groups){
   if(!path||path.trim()!==path||/[\x00-\x1f*?"<>|]/.test(path)||path.includes('\\')||path.includes(':')||isAbsolute(path)||path.split('/').some(x=>!x||x==='..'||x==='.'||/[. ]$/.test(x)))return false;
   const abs=resolve(cwd,path);
   const name=relative(root,abs).split(sep).join('/');
-  if(escape(relative(root,abs))||!groups.length||!groups.every(group=>group.some(prefix=>
-    prefix==='**'||(prefix.endsWith('/')?name.startsWith(prefix):name===prefix))))return false;
+  if(escape(relative(root,abs))||groups!==whole&&(!groups.length||!groups.every(group=>group.some(prefix=>
+    prefix.endsWith('/')?name.startsWith(prefix):name===prefix))))return false;
   let next=root;
   for(const part of name.split('/')){
     next=join(next,part);
@@ -140,24 +140,44 @@ export function unbound(root,key){
   try{selectBinding(readBindings(root),...key.split('.'));return false}
   catch(error){return error.code==='IA-CORE-NO-METHOD'}
 }
+// A patch parser may trim more than JavaScript does. Any line that shows ***
+// after blanks, controls or non-ASCII characters must be one exact header.
+export function patchTargets(input){
+  if(typeof input?.command!=='string'||Object.keys(input).some(k=>k!=='command'))return;
+  const lines=input.command.trimEnd().split(/\r?\n/);
+  if(lines.shift()!=='*** Begin Patch'||lines.pop()!=='*** End Patch')return;
+  const targets=[];
+  for(const line of lines){
+    if(/[\r\u0085\u2028\u2029]/.test(line))return;
+    if(!/^[^\x21-\x7e]*\*\*\*/.test(line)||line==='*** End of File')continue;
+    const path=/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line)?.[1];
+    if(!path)return;
+    targets.push(path);
+  }
+  return targets.length?targets:undefined;
+}
+// Not a value that a workspace record can hold.
+const whole=Symbol('own repository');
 // A lobby repository without its own method keeps the host's behavior, inside
 // its own folder. This is not a sandbox: a shell command is bounded only by the
 // host's own sandbox. The exemption ends when the conversation goes elsewhere.
 export function confined(event,root){
   const {tool_name:tool,tool_input:input={}}=event;
   const outside=()=>say('IA-LOBBY-COVERAGE','This conversation may change only its own repository here.');
-  if(tool.startsWith('mcp__codex_app__'))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
+  if(/^mcp__codex_app__.*(?:create|send|fork|start|handoff|automation)/.test(tool))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
   for(const key of ['workdir','cwd'])if(input?.[key]!==undefined){
     try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
     catch{return outside()}
   }
   if(!['apply_patch','Write','Edit'].includes(tool))return;
-  if(typeof input?.command!=='string')return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
+  const targets=patchTargets(input);
+  if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
   const prefix=root.split(sep).join('/')+'/';
-  const headers=input.command.split(/\r?\n/).filter(line=>/^\s*\*\*\* (?:Add File|Update File|Delete File|Move to):/.test(line));
-  if(!headers.length||!headers.every(line=>{
-    const path=line.slice(line.indexOf(':')+1).trim().split(sep).join('/');
-    return path.startsWith(prefix)?covered(root,root,path.slice(prefix.length),[['**']]):covered(root,event.cwd,path,[['**']]);
+  // The host reads .codex and Git runs .git, so neither is ordinary content.
+  if(!targets.every(target=>{
+    const path=target.split(sep).join('/');
+    const [base,name]=path.startsWith(prefix)?[root,path.slice(prefix.length)]:[event.cwd,path];
+    return covered(root,base,name,whole)&&!/^\.(?:codex|git)(?:\/|$)/i.test(relative(root,resolve(base,name)).split(sep).join('/'));
   }))return outside();
 }
 export function refusal(event,selection,record){
@@ -186,16 +206,11 @@ export function refusal(event,selection,record){
   if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','No verified adapter for this tool and its execution scope.');
   if(patch){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
-    const command=input.command;
-    const lines=typeof command==='string'?command.trimEnd().split(/\r?\n/):[];
-    if(lines.shift()!=='*** Begin Patch'||lines.pop()!=='*** End Patch'||Object.keys(input).some(k=>k!=='command'))
-      return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
-    const headers=lines.filter(line=>line.trimStart().startsWith('***')&&line!=='*** End of File');
-    if(!headers.length||!headers.every(line=>{
-      const match=/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
-      if(!match)return false;
-      if(!record.peer)return covered(root,event.cwd,match[1],p.covers);
-      const absolute=match[1].split(sep).join('/');
+    const targets=patchTargets(input);
+    if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
+    if(!targets.every(target=>{
+      if(!record.peer)return covered(root,event.cwd,target,p.covers);
+      const absolute=target.split(sep).join('/');
       const prefix=root.split(sep).join('/')+'/';
       return absolute.startsWith(prefix)&&covered(root,root,absolute.slice(prefix.length),p.covers);
     }))return say('IA-LOBBY-COVERAGE',p.covers.some(group=>!group.length)?'A mandate for '+p.desk+' declares no coverage, so no file is writable.':'Patch outside desk coverage or unverified target.');

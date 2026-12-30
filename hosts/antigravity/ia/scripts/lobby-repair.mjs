@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
 import {isAbsolute,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {cacheOf,describe,diagnoseInstallation,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
+import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
 import {PLUGIN} from './lib/lobby-contract.mjs';
 
 const quote=s=>/\s/.test(s)?'"'+s+'"':s;
@@ -22,22 +22,24 @@ export function plan(home,{register=false}={}){
   if(realpathSync.native(folder)!==folder)return refuse('The installed release is reached through a link.');
   const unconfirmed=report.problems.some(p=>p.code==='IA-LOBBY-INSTALL-UNCONFIRMED');
   let hooks;
-  try{hooks=guardHooks(home)}catch{return refuse('hooks.json cannot be read as JSON. Repair it first.')}
+  try{hooks=guardHooks(home)}catch{return refuse('hooks.json is not a readable Codex hook file. Repair it first.')}
   const script=join(folder,'scripts','codex-pre-tool.mjs');
   if(hooks.length>1)return refuse('More than one IA guard is registered. Remove the extra entry in Codex first.');
   const [hook]=hooks;
   if(hook&&hook.matcher!==undefined&&!['','*','.*'].includes(hook.matcher))return refuse('The registered guard has a matcher that skips tools. Remove the matcher first.');
-  // Anything after the script name is the operator's own change.
-  if(hook&&!/codex-pre-tool\.mjs["']?\s*$/.test(hook.command))return refuse('The registered guard has extra arguments. Remove them first.');
+  // Replacing any other command could drop what the operator added to it.
+  if(hook&&!guardCommand(home,hook.command))return refuse('The registered guard is not one plain command for this plugin cache. Edit or remove it in Codex first.');
   // Version managers hand each shell a temporary path. Persist the real one.
   const command=quote(realpathSync.native(process.execPath))+' '+quote(script);
   const current=!!hook&&guardFolder(home,hook)===folder;
   if((hook||register)&&!existsSync(script))return refuse('Release '+latest+' has no guard. Install a release that has one first.');
   if(hook?!current:register)
     steps.push({by:'this command',apply:'guard',from:hook?.command??null,to:command,release:describe(folder),why:'Run the guard from the installed release. Codex may ask you to trust the changed hook. Until you do, the guard does not run.'});
+  if(unconfirmed&&(hook||register))
+    steps.push({by:'operator',run:['Check that nobody edited '+folder],why:'The installed files differ from the catalogue copy with the same version. Reinstall the plugin if you did not expect that.'});
   if((hook||register)&&!existsSync(join(home,'ia-guard','enabled')))
     steps.push({by:'this command',apply:'records',to:join(home,'ia-guard','enabled'),why:'Switch on the session records that the guard checks.'});
-  if(steps.length)steps.push({by:'operator',run:['Restart Codex and its editor extensions'],why:'A running server keeps the code it loaded.'});
+  if(steps.some(s=>s.apply))steps.push({by:'operator',run:['Restart Codex and its editor extensions'],why:'A running server keeps the code it loaded.'});
   return {ok:true,home,unconfirmed,steps,report};
 }
 export function apply(home,options){

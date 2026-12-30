@@ -86,7 +86,9 @@ export function prepare(home,thread,route,name,{packet,projectId},issued,now=Dat
     throw new LobbyError('IA-LOBBY-ARGUMENTS','Pass the destination\'s projectId from list_projects.');
   checkPacket(packet,issued);
   const previous=readHandoff(home,thread);
-  if(previous?.state==='requested'||previous?.state==='prepared'&&verify(home,thread).threadId)throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','An earlier thread request has no confirmed outcome.');
+  const made=previous?.state==='prepared'?verify(home,thread):undefined;
+  if(made?.verified)return made;
+  if(previous?.state==='requested'||made?.threadId)throw new LobbyError('IA-LOBBY-HANDOFF-UNCERTAIN','An earlier thread request has no confirmed outcome.');
   // Retire the earlier prompt, unless a guard just let it through.
   if(previous?.state==='prepared')claimOnce(home,thread,previous.id);
   const id=randomUUID();

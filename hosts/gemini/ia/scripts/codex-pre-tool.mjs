@@ -64,10 +64,13 @@ export async function guard(event,home){
     return refuse(say('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.'));
   if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>projectTrust(home,dir)).state)
     return refuse(say('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.'));
-  if(!route&&!selected){
-    // A preview member has no session to ask for. Keep it inside its folder.
+  if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>projectTrust(home,dir)).broken)
+    return refuse(say('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.'));
+  if(!route&&!selected||route?.home&&!route.crossed){
+    // A preview member has no session to ask for. Keep it inside its folder, also
+    // while the registry cannot be verified.
     const lobby=trusted&&registry(home,cwd,dir=>projectTrust(home,dir));
-    const why=lobby?.state&&operation?.op!=='handoff.discover'&&confined({...event,cwd},lobby.state.root);
+    const why=(lobby?.state||lobby?.broken)&&operation?.op!=='handoff.discover'&&confined({...event,cwd},trusted);
     return why?refuse(why):undefined;
   }
   if(operation?.op==='handoff.discover')

@@ -27,7 +27,7 @@ export function pinnedDoor(home,selection){
 
 export function unresolved(route){
   const names=(route.candidates??[]).filter(n=>/^[a-z0-9][a-z0-9 -]{0,64}$/i.test(n)).join(', ');
-  return {'IA-LOBBY-DESTINATION-AMBIGUOUS':'The objective names more than one destination ('+names+').',
+  return {'IA-LOBBY-DESTINATION-AMBIGUOUS':(route.candidates??[]).length>1?'The objective names more than one destination ('+names+').':'The objective mentions '+names+' in a way that may exclude it.',
     'IA-LOBBY-DESTINATION-UNKNOWN':'The named destination is not attached to this project.',
     'IA-LOBBY-DESTINATION-UNAVAILABLE':names+' is not trusted in Codex or its folder cannot be verified.',
     'IA-LOBBY-DESTINATION-PREVIEW':names+' is preview only. It has no IA installation.',
@@ -96,9 +96,11 @@ export function routing(home,cwd,lobby,authorize){
     const [name]=intent.targets;
     const member=state.members.find(m=>m.name===name);
     if(!member)return blocked('IA-LOBBY-DESTINATION-UNAVAILABLE',[name]);
+    if(member.root!==state.root)pending.crossed=true;
+    // A preview repository may name itself. It still gets no session.
+    else if(member.selection.kind==='preview')pending.home=true;
     if(member.selection.kind==='preview')return blocked('IA-LOBBY-DESTINATION-PREVIEW',[name]);
     const route={...pending,name,target:member.root,version:state.version};
-    if(member.root!==state.root)route.crossed=pending.crossed=true;
     const selection=verifyRoute(home,route,authorize);
     // A unique verified member can answer repository diagnostics while
     // admission is pending. It is never a native execution target.

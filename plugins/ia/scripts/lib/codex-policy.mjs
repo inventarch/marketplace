@@ -164,7 +164,7 @@ const whole=Symbol('own repository');
 export function confined(event,root){
   const {tool_name:tool,tool_input:input={}}=event;
   const outside=()=>say('IA-LOBBY-COVERAGE','This conversation may change only its own repository here.');
-  if(tool.startsWith('mcp__codex_app__'))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
+  if(/^mcp__codex_app__.*(?:create|send|fork|start|handoff|automation)/.test(tool))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
   for(const key of ['workdir','cwd'])if(input?.[key]!==undefined){
     try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
     catch{return outside()}

@@ -45,6 +45,7 @@ export function registry(home,cwd,authorize){
   try{
     const root=authorize(cwd),pointer=read(join(home,'ia-guard','lobby.json'));
     const index=read(join(resolve(pointer.folder),'.ia','office','projects.json'));
+    if(root===resolve(pointer.folder))return {};
     if(!root||!index.projects.some(p=>p.members.some(m=>m.root===root)))return {};
   }catch{ /* unreadable, so nothing shows that it is not affected */ }
   return {broken:true};
@@ -136,14 +137,15 @@ export function resolveIntent(project,objective,destination){
     if(targets.length===1&&targets[0]!==member.name)
       return {targets:[...new Set([targets[0],member.name])],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     // A label the objective never mentions, next to ones it does, is a contradiction.
-    if(all.length&&!all.includes(member.name))
-      return {targets:[...all,member.name],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
+    if(targets.length&&!targets.includes(member.name))
+      return {targets:[...targets,member.name],sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
     return {targets:[member.name],sources:sources(member.name)};
   }
   // What an exclusion covers is not certain, so the person names the destination.
   if(found.some(m=>m.excluded))return {targets:all,sources:[],code:'IA-LOBBY-DESTINATION-AMBIGUOUS'};
   if(targets.length===1)return {targets,sources:sources(targets[0])};
-  if(all.length===1)return {targets:all,sources:[]};
+  // Only sources were named, so nothing says where the work belongs.
+  if(all.length&&!targets.length)return {targets:[],sources:all,code:'IA-LOBBY-DESTINATION-UNRESOLVED'};
   return {targets:all,sources:[],code:all.length?'IA-LOBBY-DESTINATION-AMBIGUOUS':'IA-LOBBY-DESTINATION-UNRESOLVED'};
 }
 

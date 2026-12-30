@@ -13,7 +13,8 @@ import {readHandoff} from './codex-handoff.mjs';
 import {buildAt,CODES,CONTRACT,enrolled,LOADED,LobbyError,PLUGIN,versionAt} from './lobby-contract.mjs';
 import {PINNED} from './cli.mjs';
 
-const GUARD=/[\\/]inventarch[\\/]ia[\\/](\d+\.\d+\.\d+)[\\/]scripts[\\/]codex-pre-tool\.mjs(?=[\"'\s]|$)/;
+const GUARD=/(?:^|[\\/"'\s])codex-pre-tool\.mjs(?=["'\s]|$)/;
+const RELEASE=/[\\/]inventarch[\\/]ia[\\/](\d+\.\d+\.\d+)[\\/]scripts[\\/]codex-pre-tool\.mjs$/;
 export const cacheOf=home=>join(home,'plugins','cache','inventarch','ia');
 const order=(a,b)=>{const [x,y]=[a,b].map(v=>v.split('.').map(Number));return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]};
 export function installedVersions(home){
@@ -31,20 +32,29 @@ export function guardHooks(home){
   if(!existsSync(file))return [];
   const st=lstatSync(file);
   if(!st.isFile()||st.size>1048576)throw Error('Unverifiable hook file');
-  const groups=JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,'')).hooks?.PreToolUse;
-  return (Array.isArray(groups)?groups:[]).flatMap(g=>Array.isArray(g?.hooks)?g.hooks.map(h=>({...h,matcher:g.matcher})):[])
+  const data=JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+  const plain=v=>v===undefined||!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(data===undefined||data===null||!plain(data)||!plain(data.hooks)||
+    data.hooks?.PreToolUse!==undefined&&!Array.isArray(data.hooks.PreToolUse))throw Error('Unexpected hook file');
+  return (data.hooks?.PreToolUse??[]).flatMap(g=>Array.isArray(g?.hooks)?g.hooks.map(h=>({...h,matcher:g.matcher})):[])
     .filter(h=>h?.type==='command'&&typeof h.command==='string'&&GUARD.test(h.command));
 }
-// Accept only an executable that exists and one exact installed script, with
-// nothing after it and no matcher that would skip tools.
-export function guardFolder(home,{command,matcher}){
-  const parts=/^\s*(?:"([^"]+)"|(\S+))\s+(?:"([^"]+)"|(\S+))\s*$/.exec(command);
-  if(!parts||matcher!==undefined&&!['','*','.*'].includes(matcher))return;
+// Exactly one Node program and one guard script inside this home's plugin cache.
+// Flags, a second command or another location are the operator's own.
+export function guardCommand(home,command){
+  const parts=/^\s*(?:"([^"]+)"|([^\s"]+))\s+(?:"([^"]+)"|([^\s"]+))\s*$/.exec(command);
+  if(!parts)return;
   const program=parts[1]??parts[2],script=parts[3]??parts[4];
-  if(isAbsolute(program)&&!existsSync(program))return;
-  const version=GUARD.exec(script)?.[1],folder=version&&join(cacheOf(home),version);
+  if(!/(?:^|[\\/])node(?:\.exe)?$/i.test(program))return;
+  const version=RELEASE.exec(script)?.[1],folder=version&&join(cacheOf(home),version);
   const same=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
-  return folder&&same(resolve(script),join(folder,'scripts','codex-pre-tool.mjs'))?folder:undefined;
+  return folder&&same(resolve(script),join(folder,'scripts','codex-pre-tool.mjs'))?{program,folder}:undefined;
+}
+// The folder it runs from, when it can run and no matcher skips tools.
+export function guardFolder(home,{command,matcher}){
+  const found=guardCommand(home,command);
+  if(!found||matcher!==undefined&&!['','*','.*'].includes(matcher))return;
+  return isAbsolute(found.program)&&!existsSync(found.program)?undefined:found.folder;
 }
 export function diagnoseInstallation(home,plugin=PLUGIN){
   const problems=[];
