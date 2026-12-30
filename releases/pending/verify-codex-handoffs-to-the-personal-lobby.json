@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Verify Codex handoffs to the Personal Lobby",
+  "summary": "IA checks Codex Desktop delegation records against the sending thread and the exact handoff prompt. An operator can link the personal lobby to its Codex project ID so IA can verify an existing handoff without creating another thread or changing the repository selection.",
+  "plugins": [
+    "ia"
+  ]
+}

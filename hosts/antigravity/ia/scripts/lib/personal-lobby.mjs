@@ -107,7 +107,20 @@ function verified(home,cwd,authorize){
       }catch{ /* unavailable member never becomes a different workspace */ }
     }
     if(!members.some(m=>m.root===root))return;
-    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version:digest(JSON.stringify([pointer,root,members]))};
+    // The private folder may receive a thread. It is never a peer repository,
+    // a selectable execution root or a source of authority for this session.
+    let handoffProject;
+    if(typeof pointer.codexProjectId==='string'&&pointer.codexProjectId.trim()&&
+       pointer.codexProjectId===pointer.codexProjectId.trim()&&pointer.codexProjectId.length<=4096&&
+       (!isAbsolute(pointer.codexProjectId)||pointer.codexProjectId===folder)){
+      try{
+        if(authorize(folder)===folder&&boundary(folder,folder).kind!=='preview'&&
+           !index.projects.some(p=>p.members.some(m=>inside(folder,m.root)||inside(m.root,folder))))
+          handoffProject={projectId:pointer.codexProjectId,root:folder};
+      }catch{ /* A private project that cannot be verified gets no handoff. */ }
+    }
+    const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
+    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
