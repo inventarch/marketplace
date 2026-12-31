@@ -33,11 +33,11 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "f0c02452f2a3e3c9919cddf505dc7b5735a54bcee556572fab0666823838cf7d"
+      "sha256": "c26f3ad0ee22a2a1998b6cc39204c7bac3199bd12c2145a3ca1a59024cd29a53"
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "7e78d335a9a119fe44bcdbc450f2222543ae4c9bb7631a9e24d555801b1759a0"
+      "sha256": "007144a55242a70382f90ec07ccc17df67f7383843e4cbf2e499728844ecd7c1"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1713,7 +1713,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "1beb9ab0cfc0a7ff37cb8668822dec86c7a4d817e2202c0ba600df1394b457c9"
+      "sha256": "9ef0c7b9f7680a26962a6e5ffa8c121022fd7bde0438acd0ac4c66cbbf47b9a7"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",
