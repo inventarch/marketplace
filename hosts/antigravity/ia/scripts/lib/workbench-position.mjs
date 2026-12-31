@@ -15,7 +15,7 @@ function selectDesk(data,matches,focus,stage){
   if(!desk)return {...focus,reason:'No desk declared for the selected stage.'};
   const entry=data.allDesks?.get(desk.id);
   const state=stage?.review&&entry?methodState(data,entry.person,data.primary.get(desk.id),stage):entry;
-  if(state?.issue)return {...focus,reason:desk.title+' · '+state.issue,[refusalCause]:state.cause};
+  if(state?.issue)return {...focus,pendingDesk:desk.id,reason:desk.title+' · '+state.issue,[refusalCause]:state.cause};
   if(stage?.actor&&entry?.person&&entry.person.agent.name!==stage.actor)
     return {...focus,reason:'The accepted participant differs from the declared owner.'};
   if(stage&&state?.kits&&!matchesKit(state.kits,stage.kit,data.installations))
@@ -75,7 +75,7 @@ export function route(data,objective,binding,snapshot){
   });
   if(matches.length)return selectDesk(data,matches,{reason:objective?'Objective matches a declared desk':'Observed method links to this desk'});
   if(!desks.length)return {reason:'No desk declared'};
-  return {reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
+  return {idle:true,reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 
 export function position(data,objective,binding){

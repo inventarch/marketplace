@@ -5,7 +5,7 @@ import {digest,readSmall} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
-import {one,refs,texts,participant,methodFor,matchesStageDesk,refusalCause} from './desk-evidence.mjs';
+import {one,refs,texts,participant,methodFor,workspaceSteward,shellPolicy,matchesStageDesk,refusalCause} from './desk-evidence.mjs';
 import {lockedKitId,lockedKitRows} from './kit.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
@@ -21,18 +21,29 @@ export function constraints(data,position){
   if(position.version===undefined)return denied('lifecycle');
   if(focus.item&&!stage)return denied('stage');
   if(data.invalidDesk)return denied('declaration');
+  const home=one(rows.filter(r=>r.identity===data.owner&&r.discriminator==='workspace'));
+  const steward=workspaceSteward(rows,home);
+  const shellOnly=(person,cause)=>({...denied(cause),shellOnly:true,mandates:person.mandates.map(m=>m.identity),
+    ...shellPolicy(steward,person),covers:[],moves:[],effects:[],revision:data.context.sourceRevision});
+  // An unavailable binding prevents IA focus. A unique, verified participant
+  // can still restrict host commands. Never infer that participant on a tie.
+  if(focus.pendingDesk&&!stage){
+    const candidate=data.desks?.get(focus.pendingDesk);
+    const person=candidate?.person;
+    if(person?.mandates.length&&methodFor(rows,person.agent.name,data.primary.get(focus.pendingDesk)))
+      return shellOnly(person,'desk');
+  }
   if(focus[refusalCause])return denied(focus[refusalCause]);
   const desk=one(desks.filter(d=>d.id===focus.deskId&&(!stage||matchesStageDesk(d,stage.desk))));
   if(!desk){
     if(!desks.length&&data.deskWarnings?.length)return denied('declaration');
+    if(desks.length&&focus.idle&&!position.total&&steward?.mandates.length)return shellOnly(steward,'desk');
     if(desks.length||stage||position.total)return denied('desk');
-    const workspace=one(rows.filter(r=>r.identity===data.owner&&r.discriminator==='workspace'));
-    const owner=one(refs(workspace,'composition','steward','agent'));
-    const contact=owner&&participant(rows,workspace.name,owner);
-    if(!contact)return denied('steward');
-    if(!contact.mandates.length)return denied('mandate');
-    if(!contact.moves.includes('Observation'))return denied('observation');
-    return {status:'scoped',desk:data.owner,workspaceOnly:true,owner,mandates:contact.mandates.map(m=>m.identity),
+    const owner=one(refs(home,'composition','steward','agent'));
+    if(!steward)return denied('steward');
+    if(!steward.mandates.length)return denied('mandate');
+    if(!steward.moves.includes('Observation'))return {...shellOnly(steward,'observation'),workspaceOnly:true};
+    return {status:'scoped',desk:data.owner,workspaceOnly:true,owner,...shellPolicy(undefined,steward),mandates:steward.mandates.map(m=>m.identity),
       moves:['Observation'],effects:['read'],covers:[],revision:data.context.sourceRevision};
   }
   const [,workspace]=desk.id.split('/');
@@ -44,10 +55,18 @@ export function constraints(data,position){
   if(!person.mandates.length)return denied('mandate');
   const capability=methodFor(rows,agent.name,primary);
   if(!capability)return denied('capability');
-  return {status:'scoped',desk:desk.id,owner:agent.name,capability:capability.name,
+  return {status:'scoped',desk:desk.id,owner:agent.name,...shellPolicy(steward,person),capability:capability.name,
     mandates:person.mandates.map(r=>r.identity),moves:person.moves,effects:texts(capability,'execution','effects'),
     covers:person.covers,revision:data.context.sourceRevision,
     ...(stage?{stage:{id:stage.id,kit:stage.kit,actor:stage.actor,status:stage.status,item:item.id,revision:item.revision}}:{})};
+}
+
+// A chat seat can add limits. It cannot replace the objective's desk, resolve
+// an ambiguous stage, or confer a capability, file coverage or a method.
+export function seatLimits(data,{assignment,position,expires}){
+  if(!assignment)return;
+  const {hostShell,shellRestrictions}=constraints(data,{...position,focus:{deskId:assignment.deskId}});
+  return {hostShell:hostShell===true,shellRestrictions,expires:Date.parse(expires)};
 }
 
 // Bind reads to actual source bytes. Never traverse a link or assume an mtime proves freshness.
@@ -187,8 +206,8 @@ function strays(root,cwd,value,key='',depth=0){
   }
 }
 // Another repository inside this one keeps its own rules.
-function nested(root,target){
-  for(let dir=dirname(target);!escape(relative(root,dir))&&relative(root,dir);dir=dirname(dir))
+function nested(root,target,directory=false){
+  for(let dir=directory?target:dirname(target);!escape(relative(root,dir))&&relative(root,dir);dir=dirname(dir))
     if(lstatSync(join(dir,'.git'),{throwIfNoEntry:false}))return true;
   return false;
 }
@@ -197,7 +216,11 @@ export function confined(event,root){
   const outside=()=>say('IA-LOBBY-COVERAGE','This conversation may change only its own repository here.');
   if(/^mcp__codex_app__.*(?:create|send|fork|start|handoff|automation)/.test(tool))return say('IA-LOBBY-HANDOFF-REQUIRED','Another conversation needs a prepared handoff.');
   for(const key of ['workdir','cwd'])if(input?.[key]!==undefined){
-    try{if(typeof input[key]!=='string'||escape(relative(root,realpathSync.native(resolve(event.cwd,input[key])))))return outside()}
+    try{
+      if(typeof input[key]!=='string')return outside();
+      const dir=realpathSync.native(resolve(event.cwd,input[key]));
+      if(escape(relative(root,dir))||nested(root,dir,true))return outside();
+    }
     catch{return outside()}
   }
   const stray=shells.test(tool)?undefined:strays(root,event.cwd,input);
@@ -213,22 +236,60 @@ export function confined(event,root){
     return covered(root,base,name,whole)&&!/(?:^|\/)\.(?:codex|git)(?:\/|$)/i.test(relative(root,resolve(base,name)).split(sep).join('/'))&&!nested(root,resolve(base,name));
   }))return outside();
 }
+const terminal=new Set(['exec_command','shell','shell_command','local_shell','unified_exec','write_stdin','Bash']);
+const assigned=p=>!p?.stage||(['accept','start'].includes(p.stage.status)&&p.stage.actor===p.owner);
+export const shellRestrictions=p=>[...new Set([...(p?.shellRestrictions??[]),...(p?.seat?.shellRestrictions??[])])];
+export function localShell(record){
+  const p=record?.policy;
+  if(record?.peer||record?.crossed||!assigned(p)||shellRestrictions(p).length||p?.seat?.hostShell===false)return false;
+  if(record?.languageOnly===true)return true;
+  return p?.hostShell===true&&(p.status==='scoped'||p.shellOnly===true);
+}
+
+// Command names select advice only. Never treat a match as evidence
+// that a shell is read-only or echo the command into the conversation.
+export function readAdvice(event,root){
+  const tool=event.tool_name;
+  const command=event.tool_input?.cmd??event.tool_input?.command;
+  const first=Array.isArray(command)?command[0]:command;
+  if(!['Read','Grep','Glob','read_file'].includes(tool)&&!(terminal.has(tool)&&typeof first==='string'&&
+    /^\s*(?:rg|grep|git\s+grep|cat|head|tail|get-content|select-string)(?:\s|$)/i.test(first)))return '';
+  let bindings;
+  try{bindings=readBindings(root)}catch{return ''}
+  const tips=[];
+  for(const [activity,usage] of [['find','recorded decisions and documents, use ia_kb_search or ia_kb_read'],
+    ['structure','workspace relationships, use ia_search or ia_traverse']]){
+    try{selectBinding(bindings,'knowledge',activity)}catch{continue}
+    tips.push('Resolve knowledge.'+activity+' with ia_method (packetContract 3) first. For '+usage+' if permitted.');
+  }
+  return tips.join(' ');
+}
+
 export function refusal(event,selection,record){
   const {root}=selection;
   const tool=event.tool_name;
   const input=event.tool_input??{};
   const ia=tool.startsWith('mcp__ia__')?tool.slice(9):'';
   if(ia&&input.root!==undefined)return say('IA-LOBBY-ROOT-OVERRIDE','Use only the current workspace.');
-  if(control.has(ia))return;
+  if(control.has(ia)||ia==='ia_explorer_assign'&&!record.peer&&!record.crossed&&['take','release'].includes(input.action))return;
+  const {policy:p,method:m}=record;
+  if(terminal.has(tool)&&!record.peer&&!record.crossed){
+    const limits=shellRestrictions(p);
+    if(limits.length)return say('IA-LOBBY-MANDATE-REFUSES','Local shell restricted. Execution is excluded by '+limits.join(', ')+'.');
+    if(!assigned(p))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
+    if(p?.seat?.hostShell===false)return say('IA-LOBBY-DESK-UNRESOLVED','Cannot verify the mandate for this seat.');
+    // Only the host can approve a command. Governance checks still run.
+    if(localShell(record))return confined(event,root);
+    if(p?.status==='unresolved')return say(...(unresolved[p.cause]??unresolved.desk));
+  }
   // A language-only checkout has no desk or kit to select. Keep the
   // session and normal governance checks, including for pre-upgrade clients.
   if(record.languageOnly&&!record.peer&&!record.crossed)return record.lobby?confined(event,root):undefined;
-  const {policy:p,method:m}=record;
   const read=graph.has(ia)||knowledge.has(ia);
   const patch=['apply_patch','Write','Edit'].includes(tool);
   const key=patch?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
   // No record can allow these, so do not send the owner to change one.
-  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  if(!read&&!patch)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard never allows this tool in the current execution scope.');
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
@@ -237,7 +298,7 @@ export function refusal(event,selection,record){
   const move=read?'Observation':'Synthesis';
   const effect=read?'read':'local-write';
   if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
-  if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
+  if(!assigned(p))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
   if(patch){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
     const targets=patchTargets(input);
