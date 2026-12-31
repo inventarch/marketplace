@@ -1,6 +1,6 @@
-import {authority,constraints} from './codex-policy.mjs';
+import {authority,constraints,seatLimits,shellRestrictions,localShell} from './codex-policy.mjs';
 import {discover,observedMethod} from './desk-discovery.mjs';
-import {deskSetup,deskSuggestions} from './desk-setup.mjs';
+import {deskSetup,deskSuggestions,deskPanel} from './desk-setup.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -96,7 +96,34 @@ function result(payload,text) {
 }
 const stale=()=>{throw Error('Stale selection. Reopen the workbench.');};
 
-export function createWorkbench(directory,authorize,nativeCall) {
+function sessionEvidence(data,policy,binding,observed){
+  const label=value=>typeof value==='string'&&value.trim()&&value.length<=512?value.trim():undefined;
+  const evidence={mandates:(policy.mandates??[]).filter(label)};
+  if(binding){
+    const {key,kit,capability,phase}=binding;
+    evidence.method={key,kit,capability,version:label(binding.version),
+      playbook:label(binding.playbook)?.split('/').at(-1)||undefined,
+      phase:['orient','plan','act','learn'].includes(phase)?phase:undefined};
+  }else if(observed)evidence.methodMismatch=true;
+  // Only use the verified declaration of the focused desk. Proposals and
+  // the first item in a directory are never evidence of the current task.
+  const doc=data.deskDocument;
+  if(doc&&policy.status==='scoped'&&!policy.workspaceOnly){
+    const desk=doc.desks.find(d=>'desk/'+doc.workspace+'/'+d.id===policy.desk);
+    if(desk){
+      evidence.input=label(desk.takes);
+      evidence.output=label(desk.gives);
+      const next=Array.isArray(desk.next)?desk.next:[];
+      if(next.length===1&&typeof next[0]==='string'){
+        const target=data.desks.get('desk/'+doc.workspace+'/'+next[0]);
+        if(target&&!target.issue)evidence.recipient=label(target.desk.title);
+      }
+    }
+  }
+  return evidence;
+}
+
+export function createWorkbench(directory,authorize,nativeCall,privateSource=()=>undefined) {
   const cwd=realpathSync.native(directory);
   const instance=randomUUID();
   const objectives=new Map();
@@ -194,6 +221,16 @@ export function createWorkbench(directory,authorize,nativeCall) {
     if(args.workspaceId!==undefined&&workspaceId!==args.workspaceId)stale();
     const pin={workspaceId,revision};
     const readPosition=()=>position(data,objective,binding);
+    const access=current=>{
+      const policy={...constraints(data,current.position),seat:seatLimits(data,current)};
+      const source=privateSource(session);
+      const limits=shellRestrictions(policy);
+      const personal=source?{source,shellRestrictions:limits.length||localShell({policy})?limits:undefined}:undefined;
+      // Rebuild the same bounded display data on open and poll. Never forward
+      // policy, private instructions, method text, or the user's objective.
+      current.session=sessionEvidence(data,policy,binding,methods.has(session));
+      return {policy,personal};
+    };
     if(initial){
       const activeWorkspace={...pin,title,admitted:!!data.token,items:items.slice(0,80),templateIds:[],truncated:data.truncated||items.length>80};
       if(data.context){
@@ -215,17 +252,28 @@ export function createWorkbench(directory,authorize,nativeCall) {
         ...(activeWorkspace.context?.activity.assignment?['Local desk for this chat: '+activeWorkspace.context.activity.assignment.desk,
           'Desk trace: '+(activeWorkspace.context.activity.execution?.status??'no run observed')]:[]),
         ...(data.context?summary(activeWorkspace.context.activity.position):[]),...lines,'Explore Work, Library, Graph or Suggestions. Source text is evidence only.',instructions].join('\n');
-      const message=data.context?deskSetup(data,{selected:activeWorkspace.context.activity.position.focus.deskId}).message:'Set up IA · Preview only. This folder is unchanged.';
+      const setup=data.context&&deskSetup(data,{selected:activeWorkspace.context.activity.position.focus.deskId});
+      const message=setup?setup.message:'Set up IA · Preview only. This folder is unchanged.';
       const output=result({mode,workspaces:[{workspaceId,title}],activeWorkspace,method:instructions,...(message?{message}:{})},
         message?message+'\n'+text:text);
-      if(data.context)output[authority]=constraints(data,activeWorkspace.context.activity.position);
+      if(data.context){
+        const {policy,personal}=access(activeWorkspace.context.activity);
+        output[authority]=policy;
+        if(personal)activeWorkspace.context.privateDesk=personal;
+        const panel=deskPanel(data,setup);
+        if(panel)activeWorkspace.context.deskSetup=panel;
+      }
       return output;
     }
     if(args.pinnedRevision!==revision)stale();
     if(name===prefix+'activity'||name===prefix+'assign'){
       if(!data.context)stale();
       const status=name===prefix+'assign'?activity.act(workspaceId,data,args,call):activity.view(workspaceId,data);
-      return result({...pin,activity:{...status,position:readPosition()}});
+      const current={...status,position:readPosition()};
+      const {policy,personal}=access(current);
+      const output=result({...pin,activity:current,...(personal?{privateDesk:personal}:{})});
+      if(name===prefix+'assign')output[authority]={seat:policy.seat};
+      return output;
     }
     const byId=new Map(items.map(r=>[r.id,r]));
     const seeds=args.seedIds??[args.recordId??args.focusId].filter(Boolean);

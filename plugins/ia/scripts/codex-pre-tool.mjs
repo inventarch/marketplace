@@ -8,7 +8,7 @@ import { bypass, conversation } from './lib/codex-bypass.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
-import { confined, refusal } from './lib/codex-policy.mjs';
+import { confined, refusal, readAdvice } from './lib/codex-policy.mjs';
 import { registry } from './lib/personal-lobby.mjs';
 import { inspect } from './lib/codex-enrollment.mjs';
 import { CODES, codeOf, enrolled, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
@@ -142,7 +142,8 @@ async function evaluate(event,home){
   }
   if(record)facts.state=record.method?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
   const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed});
-  if(reason)return refuse(reason);
+  const advice=diagnostic?'':readAdvice(event,selected.root);
+  if(reason)return refuse(advice?reason+' '+advice:reason);
   if(existsSync(join(selected.root,'.ia','governance.json'))){
     const {answer}=await import('./handlers.mjs');
     const result=await answer('pre',JSON.stringify({...event,cwd:peer?selected.root:cwd}));
@@ -151,7 +152,7 @@ async function evaluate(event,home){
   }
   return output({additionalContext:diagnostic?
     'IA read-only recovery. Only this repository-scoped GitHub PR read was verified. No execution or write permission.':
-    'IA workspace and session verified. Preserve the current mandate and task scope.'});
+    advice||'IA workspace and session verified. Preserve the current mandate and task scope.'});
 }
 
 // Node resolves links in its own URL. Resolve them here too, or a linked path

@@ -1,0 +1,7 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Start at the private desk",
+  "summary": "Start with personal guidance from the IA home and keep host shell permissions across local desk changes. The inline session card shows seat acceptance, work, method and mandate limits, with handoff details and the workbench available in place.",
+  "plugins": ["ia"]
+}

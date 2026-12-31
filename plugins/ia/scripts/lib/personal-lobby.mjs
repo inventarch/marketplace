@@ -363,6 +363,10 @@ export function personalLobby(home,cwd,authorize,local,connect){
       targets.length>1?'Multiple destinations \u00b7 '+targets.join(', '):
       !group.list.some(s=>s.member.name===targets[0])?'Unavailable \u00b7 '+targets[0]:'Routed to '+targets[0];
     const intake=initial&&(!!group.code||targets.length!==1||!group.list.some(s=>s.member.name===targets[0]));
+    // A browsed repository is independent of the conversation destination.
+    // Do not make the renderer infer routing from human-readable instructions.
+    body.lobby={viewing:member.name,destination:!group.code&&targets.length===1&&
+      group.list.some(s=>s.member.name===targets[0])?targets[0]:undefined};
     const session=(group.sources?.length?'Consulted sources '+group.sources.join(', ')+' · ':'')+'Started in '+start.member.name+'. Browsing does not change the execution destination.';
     body.message=['Personal Lobby \u00b7 Personal Assistant \u00b7 '+state.project.name,status,
       intake?'Choose a repository to inspect':'Viewing '+member.name+' ('+(here?'launch repository':'read-only handoff')+')',

@@ -21,6 +21,12 @@ const row=(word,n,sections)=>({identity:'workspace-system/definition/'+word+'/'+
   sections:Object.entries(sections).map(([k,f])=>({name:k,fields:Object.entries(f).map(([key,value])=>({key,value}))}))});
 const records=[{...row('workspace',name,{composition:{steward:ref('agent',name)}}),identity:owner},row('agent',name,{}),
   row('mandate',name+'-mandate',{authority:{participant:ref('agent',name),scope:list([ref('workspace',name)]),moves:list(['Observation','Execution'].map(text))}})];
+if(require('node:fs').existsSync(join(root,'.ia','src','desks.json'))){
+  records.push(row('agent','observer',{}),row('mandate','observer-only',{authority:{
+    participant:ref('agent','observer'),scope:list([ref('workspace',name)]),moves:list([text('Observation')])}}));
+  for(const agent of [name,'observer'])records.push(row('capability',agent+'-inspect',{
+    invocation:{agent:ref('agent',agent)},execution:{effects:list([text('read')])}}));
+}
 const wrap=(value,extra)=>({structuredContent:value,content:[{type:'text',text:JSON.stringify(value)}],...extra});
 let n=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
@@ -104,5 +110,5 @@ export function lobbyFixture(t){
     const reason=answer?.permissionDecisionReason??'';
     return {denied:answer?.permissionDecision==='deny',reason,code:reason.split(': ')[0],detail:reason?JSON.parse(reason.split('\n').at(-1)):undefined};
   }
-  return {home,repos,trust,connect,ask};
+  return {home,iaHome,repos,trust,connect,ask};
 }

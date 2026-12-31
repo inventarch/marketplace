@@ -7,6 +7,7 @@ import {codeOf,CODES,doorRefusal,enrolled,LobbyError} from './lib/lobby-contract
 import {temporaryDoor,temporaryEvidence} from './lib/temporary-door.mjs';
 import {current,inspect} from './lib/codex-enrollment.mjs';
 import {refusal} from './lib/codex-policy.mjs';
+import {privateDesk} from './lib/private-desk.mjs';
 import {personalLobby,registry} from './lib/personal-lobby.mjs';
 import { enrollment } from './lib/codex-enrollment.mjs';
 import { spawn } from 'node:child_process';
@@ -243,11 +244,20 @@ export async function start(host,home){
     }finally{active.calls--}
   };
   const observe=host==='codex'?enrollment(home):undefined;
+  let personal;
   const reader=createWorkbench(cwd,authorize,async(selection,name,args)=>{
     const reply=await invoke(selection,name,args);
     const body=reply.structuredContent;
     if(reply.isError||!body?.ok)throw doorRefusal(reply)??Error('No admitted view');
     return body.result;
+  },thread=>{
+    // Browsing back after a redirect does not restore local shell rights.
+    if(!personal)return;
+    if(thread&&host==='codex'){
+      try{if(lookup(home,thread)?.crossed)return}
+      catch{return}
+    }
+    return personal.source;
   });
   const lobby=host==='codex'?personalLobby(home,cwd,authorize,reader,connect):undefined;
   const routes=routing(home,cwd,lobby,authorize);
@@ -325,10 +335,19 @@ export async function start(host,home){
     if(state==='new'&&method==='initialize'&&params.clientInfo&&params.protocolVersion){
       state='negotiated';
       detect();
+      // A user preference is session context, never part of a tool description
+      // or a destination's native session. Load only after host trust.
+      if(enabled){
+        try{
+          const trusted=authorize(cwd);
+          if(trusted)personal=privateDesk(trusted===true?cwd:trusted);
+        }catch{personal=undefined}
+      }
       return ok({protocolVersion:'2025-11-25',serverInfo:{name:'ia-mcp-door',version:PINNED},
         capabilities:{tools:{},...(enabled?{resources:{}}:{})},
         instructions:guidance+(enabled?'For workspace orientation, blockers, a workbench or IA setup advice use ia_open_explorer first, including in a plain project. For IA work pass the user objective to ia_open_explorer on task changes or redirects, then refresh after stage changes. Never require manual desk pickup. ':'')+
-          'Use ia_session, ia_catalogue and ia_method for bound work. Declare phase and primitive for context. Scope tokens expire within this server. Selection grants no execution.'});
+          'Use ia_session, ia_catalogue and ia_method for bound work. Declare phase and primitive for context. Scope tokens expire within this server. Selection grants no execution.'+
+          (personal?'\n'+personal.instructions:'')});
     }
     if(state!=='ready')return rpcError(-32000,'Initialize the server first');
     if(method==='tools/list'){
@@ -376,7 +395,16 @@ export async function start(host,home){
       if(name==='ia_open_explorer')return ok(await open(sessionKey,args));
       const track=tracker(tracked,sessionKey,name);
       if(enabled&&workbenchTools.some(t=>t.name===name)){
-        return ok(lobby?await lobby.call(name,args,sessionKey):await reader.call(name,args,sessionKey));
+        let pending;
+        // A trace also refreshes the seat's expiry in the activity log.
+        if(tracked&&name==='ia_explorer_assign'){
+          const local=automaticSelection(cwd,authorize);
+          const target=routes.current(sessionKey);
+          if(!target||target.root===local?.root)pending=track(local);
+        }
+        const result=lobby?await lobby.call(name,args,sessionKey):await reader.call(name,args,sessionKey);
+        pending?.(result);
+        return ok(result);
       }
       const trusted=authorize(cwd);
       if(!trusted)throw Error('Select a trusted project in the host');
@@ -418,8 +446,10 @@ export async function start(host,home){
         const sameRoot=!args.root || (typeof args.root==='string'&&isAbsolute(args.root)&&relative(selection.root,args.root)==='');
         const binding=name==='ia_method'&&sameRoot&&!answer.isError?answer.structuredContent?.binding:undefined;
         const packet=answer.structuredContent;
+        const books=new Set(Array.isArray(packet?.instructions)?packet.instructions.map(i=>i?.playbook):[]);
         view.observe(sessionKey,binding && {
           key:binding.key,capability:binding.capability,kit:binding.kit,
+          playbook:books.size===1?[...books][0]:undefined,phase:packet.scope?.key?.phase,
           version:packet.closure?.version,profile:packet.role?.profile,
           revision:packet.scope?.workspace?.revision,task:binding.pin&&args.task
         });

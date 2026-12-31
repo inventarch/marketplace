@@ -1,4 +1,4 @@
-import {one,refs,texts,find,participant,hasCoverage,matchesStageDesk} from './desk-evidence.mjs';
+import {one,refs,texts,find,participant,hasCoverage,coverage,shellPolicy,methodFor,matchesStageDesk} from './desk-evidence.mjs';
 import {matchesKit,methodState} from './desk-discovery.mjs';
 import {deskFile,handoffFields} from './workbench-context.mjs';
 
@@ -117,6 +117,45 @@ export function deskSetup(data,{id,selected}={}){
 export function declaration(data,desk){
   const doc=data.deskDocument??{standing:'declaration-only',workspace:data.workspace.name,desks:[]};
   return JSON.stringify({...doc,desks:[...doc.desks,desk]},(_,value)=>value===undefined?null:value,2)+'\n';
+}
+
+// Display the same evidence as Suggestions. Comparing a participant never
+// creates a proposal. The owner command alone can complete missing decisions.
+export function deskPanel(data,setup){
+  if(data.invalidDesk||data.context.limited||data.truncated||!key(data.workspace.name))return;
+  const {workspace,rows}=data;
+  const choices=[],blocked=[];
+  const add=(kind,desk,person,issue,gaps=[])=>{
+    const method=desk.method;
+    const cap=person&&methodFor(rows,person.agent.name,method);
+    const effects=texts(cap,'execution','effects');
+    const moves=person?.moves??[];
+    const paths=!issue&&effects.includes('local-write')&&moves.includes('Synthesis')?
+      coverage(person.covers).filter(p=>p.length<=512):[];
+    const limits=person?.mandates.length&&(kind==='participant'||cap)?
+      shellPolicy(setup.steward,person).shellRestrictions:undefined;
+    const review=kind==='proposal'&&!issue&&!data.deskDocument;
+    choices.push({kind,key:desk.id,label:desk.label,agent:person?.agent.name,method:cap?.name,
+      moves,mandates:person?.mandates.map(m=>m.identity)??[],shellRestrictions:limits,effects,paths,
+      takes:desk.takes,gives:desk.gives,gaps,review,issue:issue??(kind==='proposal'&&data.deskDocument?
+        'An existing declaration needs a separate owner edit.':undefined)});
+  };
+  for(const {desk,issue,gaps} of setup.drafts){
+    add('proposal',desk,participant(rows,workspace.name,desk.owner),issue,gaps);
+  }
+  for(const {desk,person,issue} of data.desks.values()){
+    add('declared',{id:desk.id,label:desk.title,method:data.primary.get(desk.id)},person,issue);
+  }
+  if(!choices.length){
+    for(const agent of rows.filter(r=>r.discriminator==='agent'&&key(r.name)).map(r=>r.name).sort()){
+      if(choices.length+blocked.length>=64)return;
+      const person=participant(rows,workspace.name,agent);
+      if(person?.mandates.length)add('participant',{id:agent,label:agent},person);
+      else blocked.push(agent);
+    }
+  }
+  const panel={workspace:workspace.name,message:setup.message,choices,blocked};
+  if(choices.length<=64&&Buffer.byteLength(JSON.stringify(panel))<=32768)return panel;
 }
 
 export function deskSuggestions(data,setup){

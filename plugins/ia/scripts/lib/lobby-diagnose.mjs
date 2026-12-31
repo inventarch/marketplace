@@ -7,7 +7,7 @@ import {lookup,pinnedDoor,unresolved,verifyRoute} from './codex-route.mjs';
 import {temporaryDoor} from './temporary-door.mjs';
 import {inspect} from './codex-enrollment.mjs';
 import {readBindings} from './binding.mjs';
-import {unbound,fingerprint} from './codex-policy.mjs';
+import {unbound,fingerprint,localShell,shellRestrictions} from './codex-policy.mjs';
 import {hasCoverage} from './desk-evidence.mjs';
 import {registry} from './personal-lobby.mjs';
 import {readHandoff} from './codex-handoff.mjs';
@@ -164,12 +164,16 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
       session.record=record.session.slice(0,12);
       session.expires=new Date(record.expires).toISOString();
       status=m?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
-      if(p?.status==='scoped'){
+      if(p?.status==='scoped'||p?.shellOnly){
         authorization={conversation:record.thread.slice(0,12),workspace:record.owner,root:active.root,session:session.record,
-          desk:p.workspaceOnly?null:p.desk,mandates:p.mandates,capability:p.capability??null,moves:p.moves,effects:p.effects,covers:p.covers,
+          desk:p.workspaceOnly||p.shellOnly?null:p.desk,mandates:p.mandates,capability:p.capability??null,moves:p.moves,effects:p.effects,covers:p.covers,
+          localShell:localShell({...record,peer:!!route&&route.origin!==active.root,crossed:route?.crossed})?'host':'restricted',
+          shellRestrictions:shellRestrictions(p),
           method:m?{key:m.key,kit:m.kit,version:m.version,capability:m.capability,digest:m.digest}:null,
           revision:p.revision,generation:record.generation,expires:session.expires,
           invalidatedBy:['redirect','workspace revision','release or binding change','trust change','expiry']};
+      }
+      if(p?.status==='scoped'){
         // This summarizes one resolved method. Every operation is still checked on its own.
         if(m&&!m.required.length&&p.moves.includes(m.key==='delivery.change'?'Synthesis':'Observation')&&
           (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length)&&!m.conditional)&&

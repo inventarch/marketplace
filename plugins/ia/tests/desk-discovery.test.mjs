@@ -135,6 +135,30 @@ test('ties are order independent and unrelated systems do not leak into results'
   assert.match(focus(await f.open('Seed inspection')).reason,/Duplicate desk key/);
 });
 
+test('the session summary refreshes resolution and declared handoff independently of acceptance',async t=>{
+  const f=fixture(t);
+  f.declare({...inspection,takes:'Seed inventory',gives:'Inspection report',next:['store']},
+    {...inspection,id:'store',label:'Storage'});
+  const opened=await f.open('Seed inspection');
+  const context=active(opened).context;
+  const initial=context.activity.session;
+  assert.equal(initial.input,'Seed inventory');
+  assert.equal(initial.output,'Inspection report');
+  assert.equal(initial.recipient,'Storage');
+  assert.deepEqual(initial.mandates,['mandate/garden-reader']);
+  assert.equal(initial.method,undefined);
+  const poll=async()=>(await f.call('ia_explorer_activity',pin(opened))).structuredContent.activity.session;
+  f.reader.observe('thread',{...binding,phase:'act',playbook:'procedure/seed-check',instructions:'private'});
+  assert.deepEqual((await poll()).method,{...binding,phase:'act',playbook:'seed-check'});
+  f.reader.observe('thread',{...binding,version:'9.0.0'});
+  const changed=await poll();
+  assert.equal(changed.methodMismatch,true);
+  assert.equal(changed.method,undefined);
+  f.reader.observe('thread');
+  assert.deepEqual(await poll(),initial);
+  assert.equal(context.activity.assignment,undefined);
+});
+
 test('method drift and broken references withhold focus and never create a replacement',async t=>{
   const f=fixture(t);
   f.declare(inspection);
@@ -235,6 +259,28 @@ function review(t){
   return {...f,run};
 }
 
+test('an unavailable IA read does not decide shell access and a missing method stays unverified',async t=>{
+  const f=fixture(t);
+  const fields=f.records.find(r=>r.discriminator==='mandate').sections[0].fields;
+  fields.splice(fields.findIndex(field=>field.key==='moves'),1);
+  f.declare(inspection);
+  const shell=answer=>refusal({tool_name:'exec_command',cwd:f.root},{root:f.root},{policy:answer[authority]});
+  const omitted=await f.open('Seed inspection');
+  assert.equal(focus(omitted).deskId,undefined);
+  assert.equal(omitted[authority].status,'unresolved');
+  assert.equal(shell(omitted),undefined);
+  assert.deepEqual(active(omitted).context.deskSetup.choices[0].shellRestrictions,[]);
+  fields.push({key:'moves',value:{kind:'list',items:[]}});
+  const closed=await f.open('Seed inspection');
+  assert.match(shell(closed),/MANDATE-REFUSES.*garden-reader/);
+  assert.deepEqual(active(closed).context.deskSetup.choices[0].shellRestrictions,['mandate/garden-reader']);
+  f.declare({...inspection,method:'missing'});
+  const wrong=await f.open('Seed inspection');
+  assert.equal(focus(wrong).deskId,undefined);
+  assert.match(shell(wrong),/^IA-LOBBY-CAPABILITY-MISSING:/);
+  assert.equal(active(wrong).context.deskSetup.choices[0].shellRestrictions,undefined);
+});
+
 const panel={id:'example/seed-panel-kit',version:'1.0.0'};
 const reviewRead={kit:panel.id,capability:'review-read',profile:'review-reader-profile'};
 
@@ -322,6 +368,13 @@ test('a published handoff yields a cited preview, then one exact owner-approved 
   const first=await f.open('Set up desks');
   const [draft]=await f.suggestions(first);
   assert.equal(draft.title,'Proposed desk/garden/inspect');
+  const choice=active(first).context.deskSetup.choices.find(c=>c.key==='inspect');
+  assert.equal(choice.kind,'proposal');
+  assert.equal(choice.review,true);
+  assert.equal(choice.agent,'fern');
+  assert.equal(choice.takes,'spec');
+  assert.deepEqual(choice.gaps,['gate','decider','refusal']);
+  assert.deepEqual(choice.shellRestrictions,['mandate/garden-reader']);
   assert.ok(draft.sources.includes('floor/seed-cycle@1#inspect'));
   assert.ok(draft.sources.includes('mandate/garden-reader'));
   assert.ok(draft.sources.includes('playbook/seed-check'));
