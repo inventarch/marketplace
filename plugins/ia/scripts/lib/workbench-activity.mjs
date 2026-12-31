@@ -16,12 +16,12 @@ export function activityLog(now=Date.now) {
     return entry;
   }
   function view(id,data) {
-    const state=current(id,data.revision);
+    const state=current(id,data.activityRevision??data.revision);
     return {version:state.version,asOf:stamp(),expires:new Date(state.updated+1800000).toISOString(),
       assignment:state.assignment,execution:state.execution};
   }
   function act(id,data,args,call) {
-    const state=current(id,data.revision);
+    const state=current(id,data.activityRevision??data.revision);
     if(args.expected!==state.version || state.execution?.status==='running')throw Error('Stale activity');
     const desk=data.extra.get(args.deskId);
     if(args.action==='take'){

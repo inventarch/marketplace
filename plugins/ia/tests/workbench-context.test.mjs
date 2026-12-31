@@ -12,7 +12,7 @@ test('declared context links scoped desks, keeps selection separate and rejects 
   const bases=JSON.parse(readFileSync(new URL('../config/workbench/build.json',import.meta.url))).bases;
   mkdirSync(join(root,'.ia/src/systems/garden'),{recursive:true});
   write('distributions.lock.json',{packages:[bases[0],{id:'sample/grow-kit',version:'1.0.0'}]});
-  write('bindings.json',{bindings:{'work.grow':{kit:'sample/grow-kit',capability:'plant'}}});
+  write('bindings.json',{format:1,bindings:{'work.grow':{kit:'sample/grow-kit',capability:'plant'}}});
   const path='src/systems/garden/desks.json';
   const declaration={standing:'declaration-only',workspace:'garden',desks:[{id:'seed',owner:'owner',label:'Choose seeds'}]};
   write(path,declaration);
