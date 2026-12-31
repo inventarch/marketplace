@@ -4,7 +4,7 @@ import {homedir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {digest,SelectionError} from './workbench-source.mjs';
 import {fingerprint} from './codex-policy.mjs';
-import {checkoutOf,membership,ordinaryFolder,resolveIntent,remember,sends,sendsTo,stampOf} from './personal-lobby.mjs';
+import {checkoutOf,membership,ordinaryFolder,remember,sends,sendsTo,settle,stampOf} from './personal-lobby.mjs';
 import {said} from './codex-bypass.mjs';
 import {CONTRACT,enrolled,LOADED,LobbyError} from './lobby-contract.mjs';
 
@@ -148,7 +148,7 @@ export function routing(home,cwd,lobby,authorize){
         refuse('IA-LOBBY-DESTINATION-UNASKED',undefined,'The person has not written the full path of that folder in this conversation.');
       return ordinary(found.root,found.name,found.records);
     }
-    const intent=resolveIntent(state.project,objective,destination);
+    const intent=settle(state,objective,destination);
     if(intent.code)return blocked(intent.code,intent.targets);
     const [name]=intent.targets;
     let member=state.members.find(m=>m.name===name);

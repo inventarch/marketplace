@@ -27,6 +27,8 @@ function assistant(folder,pointer){
      'moves [Observation, Verification, Delegation]'].every(line=>profile.includes(line));
 }
 const label=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9 -]{0,64}$/i.test(s);
+// The label of the private folder, for a conversation that starts in it.
+const LOBBY='Personal Lobby';
 const normalize=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')??'';
 
 // The private pointer pins the selected Office folder. Neither a checkout nor
@@ -110,6 +112,19 @@ function verifiedMember(path,entry,name){
   if(entry?.managed&&selection.kind==='preview')throw new LobbyError('IA-LOBBY-RECORDS-BROKEN','The IA records of '+name+' are gone. It stays a managed repository.');
   return selection;
 }
+// Several projects can list one repository, or use one name for two. A name
+// that does not tell which repository is meant selects none, and says why.
+function reachable(projects,unavailable){
+  const all=new Map();
+  for(const m of projects.flatMap(p=>p.members)){
+    const known=all.get(m.root);
+    all.set(m.root,known?{...known,terms:[...new Set([...known.terms,m.name,...m.terms])].filter(t=>t!==known.name)}:m);
+  }
+  const members=[...all.values()].filter(m=>normalize(m.name)!==normalize(LOBBY));
+  for(const {name} of members)if(members.filter(m=>normalize(m.name)===normalize(name)).length>1)
+    unavailable[name]={code:'IA-LOBBY-DESTINATION-AMBIGUOUS',why:'Two projects use the name '+name+' for different repositories. The owner renames one.'};
+  return members;
+}
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
     if(pointer.version!==1||!exact(pointer.folder))return;
@@ -128,17 +143,27 @@ function verified(home,cwd,authorize){
     if(index.version!==1||digest(JSON.stringify(index))!==pointer.digest)return;
     const {repositories}=pointer;
     if(repositories!==undefined&&!validTable(repositories))return;
+    // The owner's private agent starts in the lobby folder itself and reaches
+    // the repositories of every project from there. Only confirmed IDs show
+    // which repository the person means, so without them nothing changes.
+    const start=root===folder;
+    if(start&&!repositories)return false;
     const direct=index.projects.some(p=>p.members.some(m=>m.root===root));
     const base=direct?root:listedAs(home,root);
-    const matches=index.projects.filter(p=>p.members.some(m=>m.root===base));
+    const matches=start?index.projects:index.projects.filter(p=>p.members.some(m=>m.root===base));
     if(!matches.length)return false;
-    if(matches.length!==1)return;
-    const [project]=matches;
-    if(!label(project.name)||project.members.length>32)return;
+    if(!start&&matches.length!==1)return;
+    if(matches.some(p=>!label(p.name)||p.members.length>32))return;
     const roots=new Set(),names=new Set();
     const members=[],unavailable={};
+    let [project]=matches;
+    if(start){
+      members.push({name:LOBBY,root,terms:[],selection:boundary(root,root)});
+      project={name:matches.length>1?'All projects':project.name,members:reachable(matches,unavailable)};
+    }
     for(const member of project.members){
       const {root:path,name,terms}=member;
+      if(Object.hasOwn(unavailable,name))continue;
       if(!label(name)||!isAbsolute(path)||roots.has(path)||names.has(normalize(name))||
         !Array.isArray(terms)||terms.length>64||!terms.every(label))return;
       roots.add(path);names.add(normalize(name));
@@ -183,7 +208,7 @@ function verified(home,cwd,authorize){
       handoffIssue='Set codexProjectId to the exact personal lobby project ID from list_projects, without surrounding spaces.';
     }
     const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
-    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue,repositories,unavailable};
+    return {project,root,members,...(start?{start:LOBBY}:{}),listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue,repositories,unavailable};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
@@ -388,6 +413,14 @@ export function resolveIntent(project,objective,destination){
   return {targets:all,sources:[],code:all.length?'IA-LOBBY-DESTINATION-AMBIGUOUS':'IA-LOBBY-DESTINATION-UNRESOLVED'};
 }
 
+// In the lobby folder, work that names no repository stays there.
+export function settle(state,objective,destination){
+  const stay=sources=>({targets:[state.start],sources});
+  if(state.start&&label(destination)&&normalize(destination)===normalize(state.start))return stay([]);
+  const intent=resolveIntent(state.project,objective,destination);
+  return state.start&&destination===undefined&&intent.code==='IA-LOBBY-DESTINATION-UNRESOLVED'?stay(intent.sources):intent;
+}
+
 export function personalLobby(home,cwd,authorize,local,connect){
   const cards=new Map(),threads=new Map();
   let peer;
@@ -438,7 +471,7 @@ export function personalLobby(home,cwd,authorize,local,connect){
         if(threads.size>=64)threads.delete(threads.keys().next().value);
         threads.set(thread,{objective,destination:destination??(args.objective?.trim()?undefined:previous?.destination),version:state.version});
       }
-      const {targets,sources,code}=resolveIntent(state.project,objective,
+      const {targets,sources,code}=settle(state,objective,
         destination??(args.objective?.trim()||previous?.version!==state.version?undefined:previous.destination));
       const localId=base.structuredContent.activeWorkspace?.workspaceId;
       if(!localId&&!(!code&&targets.length===1&&state.members.some(m=>m.root!==state.root&&m.name===targets[0])))return base;

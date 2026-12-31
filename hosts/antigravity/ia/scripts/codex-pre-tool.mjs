@@ -119,7 +119,9 @@ async function evaluate(event,home){
   const recovery=!!selected&&!route&&recoveryRead(event,selected);
   if(selected&&!route&&!recovery&&!enrolled(home))
     return refuse(say('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.'));
-  if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).state)
+  // The lobby folder is its own workspace, also before a selection.
+  const lobbied=selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).state;
+  if(lobbied&&!lobbied.start)
     return refuse(say('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.'));
   if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).broken){
     const {code,why}=registry(home,cwd,dir=>checkoutTrust(home,dir));

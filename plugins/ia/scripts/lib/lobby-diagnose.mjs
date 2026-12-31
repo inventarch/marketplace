@@ -146,7 +146,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
           status='VERIFYING';
         }
       }
-    }else if(state)add('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
+    }else if(state&&!state.start)add('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
   }catch(error){
     // Never describe the launch workspace in place of an unverified selection.
     unread=true;
@@ -154,7 +154,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
     const code=error instanceof LobbyError?error.code:'IA-LOBBY-ROUTE-STALE';
     add(code,error instanceof LobbyError?error.message:'The selection cannot be verified.');
   }
-  const active=target??(route||state||unread?undefined:selection?.kind==='preview'?undefined:selection);
+  const active=target??(route||state&&!state.start||unread?undefined:selection?.kind==='preview'?undefined:selection);
   const session={established:false,record:null};
   let execution=null,authorization=null;
   if(active&&thread){
