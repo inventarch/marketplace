@@ -25,6 +25,7 @@ test('ordinary reads and the exact declared commands are recognized',t=>{
     'git rev-parse HEAD','git blame -L "1,20" apps/api/a.ts','git remote -v','git worktree list','git grep -n "rate limit" -- apps',
     'git -C '+root.replaceAll('\\','/')+' status',
     'rg -n "foo|bar" apps','rg --files apps/api','rg -n -g "*.ts" -A 3 limit apps','rg -e limit apps','rg limit',
+    'rg -i -n -A 3 limit apps','git diff HEAD~1 -- apps',
     'Get-Content apps/api/a.ts -TotalCount 40','get-content -LiteralPath apps\\api\\a.ts -Raw','Get-ChildItem apps -Recurse -File -Name','Get-Location','Test-Path apps/api',
     'Select-String -Path apps/api/a.ts -Pattern "x|y"','cat apps/api/a.ts','ls -la apps','pwd','head -n 5 apps/api/a.ts',"sed -n '1,40p' apps/api/a.ts",
     'Get-Content apps/api/a.ts -First 20','Get-ChildItem apps -Recurse -Filter "*.ts"','grep -rn limit apps',

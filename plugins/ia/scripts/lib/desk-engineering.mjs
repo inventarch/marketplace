@@ -10,13 +10,14 @@ import {readBindings,selectBinding} from './binding.mjs';
 export const recordFile='.ia/src/desks/engineering.ia';
 const skipped=new Set(['node_modules','vendor','dist','build','coverage','out','target','tmp','temp','hooks']);
 const checks=/^(?:test|build|lint|typecheck|check(?::[\w.-]+)*)$/;
-const manager=root=>existsSync(join(root,'pnpm-lock.yaml'))?'pnpm ':existsSync(join(root,'yarn.lock'))?'yarn ':'npm run ';
+const manager=root=>existsSync(join(root,'pnpm-lock.yaml'))?'pnpm ':existsSync(join(root,'yarn.lock'))?'yarn run ':'npm run ';
 
 export function engineeringDraft(root,workspace){
   if(!/^[a-z][a-z0-9-]{0,95}$/.test(workspace))throw Error('The workspace name cannot be used in a record.');
   for(const file of [deskFile,recordFile])if(existsSync(join(root,file)))throw Error(file+' already exists. Its owner edits it.');
   let route;
   try{route=selectBinding(readBindings(root),'delivery','change')}catch{throw Error('Bind delivery.change first, with scripts/kit.mjs bind.')}
+  if(route.via!=='exact'&&route.via!=='exact+precedence')throw Error('Bind an exact delivery.change method for engineering first. A wildcard or default may only cover authoring.');
   // Dot folders hold records and workflows. The guard keeps AGENTS.md, CLAUDE.md
   // and CODEOWNERS out of any folder listed here.
   const covers=readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^[\w-][\w.-]*$/.test(d.name)&&!skipped.has(d.name)).map(d=>d.name+'/').sort();

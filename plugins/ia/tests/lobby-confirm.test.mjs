@@ -7,6 +7,14 @@ import {confirmRegistry} from '../scripts/lobby-repair.mjs';
 import {lobbyFixture} from './helpers/lobby.mjs';
 import {SCRIPTS} from './helpers/fixtures.mjs';
 
+test('an unchanged pin is not confirmation when the guard rejects the selected folder',async t=>{
+  const {home}=lobbyFixture(t),file=join(home,'ia-guard','lobby.json');
+  const before=readFileSync(file,'utf8'),{preferences}=JSON.parse(before);
+  writeFileSync(preferences,JSON.stringify({personal_lobby_folder:home}));
+  await assert.rejects(confirmRegistry(home,()=>assert.fail('nothing to ask')),/guard.*registry/i);
+  assert.equal(readFileSync(file,'utf8'),before);
+});
+
 test('only a typed answer pins an edited private registry again',async t=>{
   const {home,ask}=lobbyFixture(t),file=join(home,'ia-guard','lobby.json');
   const pin=()=>readFileSync(file,'utf8'),before=pin(),{folder}=JSON.parse(before);

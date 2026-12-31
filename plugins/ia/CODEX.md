@@ -40,7 +40,7 @@ In a repository with IA records the guard never allows a subagent or another ser
 
 With a desk, reads, covered patches and two kinds of shell command are possible. Resolve `delivery.change` first, then send one plain command at a time:
 
-- A read inside the repository, such as `git status`, `git diff`, `git log`, `rg`, `Get-Content`, `Get-ChildItem`, `cat` or `ls`, with common options. Quote a search pattern that has special characters.
+- A read from the repository root using the supported options. For example, `rg -i -n -A 3 limit apps`, `git log -n 5 -- apps`, `git diff HEAD~1 -- apps` and `ls -la apps`. Give each `rg` flag and each option value as a separate word. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
 Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
@@ -49,11 +49,11 @@ Pipes, chaining, redirection, variables, unknown options and paths outside the r
 
 `default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks, and so does an objective that holds the name of another desk, such as "review", or that starts with a word such as review, approve, merge, release or deploy.
 
-The door serves the newest kit in the IA home. When a workspace locks an older one that is also installed there, the server lends the door the locked one.
+The door normally prefers the bundled kit, then the newest version in the IA home. If the workspace locks a different version that is already installed in the IA home, the server lends the door a temporary copy with that version and the plugin’s scripts. This also applies to bundled kits. The guard still checks the archive against the lock.
 
 A rule of the method that applies only sometimes counts as in force, and the guard names it at each step. A step is still refused when its method requires check evidence, because the guard cannot record any. A patch under `.ia/src` ends the session: call `ia_open_explorer`, `ia_session` and `ia_method` again.
 
-`ia init` grants nothing, so a new workspace is read-only under the guard. Its owner binds `delivery.change`, then runs `node scripts/desk.mjs --engineering` in their own terminal. It shows the desk, its mandate, paths and commands, and saves them only after a typed approval.
+`ia init` grants nothing, so a new workspace is read-only under the guard. Its owner binds `delivery.change` explicitly to an engineering method, then runs `node scripts/desk.mjs --engineering` in their own terminal. It shows the desk, its mandate, paths and commands, and saves them only after a typed approval.
 
 A destination without IA is preview only and gets no session. Nothing here initializes a workspace, installs a kit, binds a method or changes an assignment.
 

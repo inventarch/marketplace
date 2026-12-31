@@ -2,7 +2,7 @@
   "format": "inventarch-marketplace.release-note.v1",
   "bump": "minor",
   "title": "Let a declared desk do ordinary engineering work under the Codex guard",
-  "summary": "A desk can run plain read commands and the exact commands its owner declared. The owner can name a default desk, draft an engineering desk and confirm an edited lobby registry in a terminal. Rules that may apply count as in force instead of blocking every patch.",
+  "summary": "A desk can run plain read commands and the exact commands its owner declared. The owner can name a default desk, draft an engineering desk and confirm an edited lobby registry in a terminal. The guard treats rules that may apply as in force. The door can use a locked version installed in the IA home even when the plugin bundles a different version.",
   "plugins": [
     "ia"
   ]

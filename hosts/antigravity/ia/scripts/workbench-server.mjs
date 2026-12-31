@@ -160,7 +160,9 @@ function launch(root,version,entry) {
     if(child.exitCode===null)child.kill();
   }
   child.on('error',()=>stop());
-  child.on('exit',reason=>{stop(reason);lent?.remove()});
+  child.on('exit',reason=>stop(reason));
+  // A failed spawn can emit error and close without an exit event.
+  if(lent)child.once('close',lent.remove);
   // The write can fail before the exit event arrives. Both mean unavailable.
   child.stdin.on('error',()=>stop());
   createInterface({input:child.stdout}).on('line',line=>{

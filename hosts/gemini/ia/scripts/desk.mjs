@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A local owner operation, separate from the workbench and the agent tool set.
 // There is deliberately no non-interactive approval or arbitrary target path.
-import {lstatSync,mkdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {closeSync,lstatSync,mkdirSync,openSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {createInterface} from 'node:readline/promises';
@@ -33,12 +33,13 @@ export async function addEngineering(root,workspace,ask,verify){
       const path=join(root,file);
       mkdirSync(dirname(path),{recursive:true});
       if(realpathSync.native(dirname(path))!==dirname(path))throw Error('Unverified source directory.');
-      writeFileSync(path,text,{flag:'wx',mode:0o600});
+      const fd=openSync(path,'wx',0o600);
       made.push(path);
+      try{writeFileSync(fd,text)}finally{closeSync(fd)}
     }
     await verify();
   }catch(error){
-    for(const path of made)rmSync(path);
+    for(const path of made)rmSync(path,{force:true});
     throw Error('Nothing was saved. '+error.message);
   }
   return true;

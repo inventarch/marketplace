@@ -170,7 +170,7 @@ export function readCarrierManifest(carrier = PLUGIN, { lstatFn = lstatSync } = 
   return { ...manifest, parsed };
 }
 
-function supportFiles(carrier = PLUGIN) {
+export function supportFiles(carrier = PLUGIN) {
   const { parsed: _parsed, ...manifest } = readCarrierManifest(carrier);
   return [manifest, ...SUPPORT_CONFIG.map(config => readSupportPath(carrier, config))];
 }

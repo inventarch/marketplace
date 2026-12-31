@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import fs,{existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
 import {join} from 'node:path';
 import {addEngineering} from '../scripts/desk.mjs';
 import {engineeringDraft,recordFile} from '../scripts/lib/desk-engineering.mjs';
@@ -23,6 +24,53 @@ test('the draft leaves out authority files and any command that is not a check',
   assert.match(record,/covers \["src\/", "tests\/"\]/);
   assert.deepEqual(JSON.parse(desks).desks[0].commands,['pnpm test','pnpm lint','pnpm check:ia']);
   assert.throws(()=>engineeringDraft(root,'x"\n@mandate y'),/cannot be used/);
+});
+test('drafts explicit Yarn script calls, including a script named check',t=>{
+  const {root,bind}=workspace(t);
+  bind();
+  rmSync(join(root,'pnpm-lock.yaml'));
+  writeFileSync(join(root,'yarn.lock'),'');
+  writeFileSync(join(root,'package.json'),JSON.stringify({scripts:{check:'exit 1',test:'x'}}));
+  const [,[,desks]]=engineeringDraft(root,'sample').files;
+  assert.deepEqual(JSON.parse(desks).desks[0].commands,['yarn run check','yarn run test']);
+});
+test('authoring wildcard and default routes are insufficient for engineering',t=>{
+  const {root}=workspace(t),file=join(root,'.ia','bindings.json');
+  const route={kit:'inventarch/ia-authoring-kit',capability:'authoring-deliver'};
+  for(const data of [{bindings:{'delivery.*':route}},{bindings:{},defaults:{delivery:route}}]){
+    writeFileSync(file,JSON.stringify({format:1,...data}));
+    assert.throws(()=>engineeringDraft(root,'sample'),/exact delivery\.change/i);
+  }
+});
+test('a failed first write removes the partial file',async t=>{
+  const {root,bind}=workspace(t),target=join(root,recordFile);
+  bind();
+  const original=fs.writeFileSync;
+  try{
+    fs.writeFileSync=(path,bytes,options)=>{
+      if(path!==target&&typeof path!=='number')return original(path,bytes,options);
+      original(path,'partial',options);
+      throw Error('disk full');
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(addEngineering(root,'sample',async()=>'approve sample/engineering',()=>assert.fail()),/disk full/);
+    assert.equal(existsSync(target),false);
+  }finally{fs.writeFileSync=original;syncBuiltinESMExports()}
+});
+test('an exclusive create that loses a race leaves the other owner’s file alone',async t=>{
+  const {root,bind}=workspace(t),target=join(root,deskFile);
+  bind();
+  const original=fs.openSync;
+  try{
+    fs.openSync=(path,flags,mode)=>{
+      if(path===target&&flags==='wx')writeFileSync(target,'other owner');
+      return original(path,flags,mode);
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(addEngineering(root,'sample',async()=>'approve sample/engineering',()=>assert.fail()),/EEXIST/);
+    assert.equal(readFileSync(target,'utf8'),'other owner');
+    assert.equal(existsSync(join(root,recordFile)),false);
+  }finally{fs.openSync=original;syncBuiltinESMExports()}
 });
 test('only the exact approval saves, and a desk that fails its check leaves nothing',async t=>{
   const {root,bind}=workspace(t);

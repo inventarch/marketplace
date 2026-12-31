@@ -77,10 +77,18 @@ export function apply(home,options){
   renameSync(temp,file);
   return {...planned,applied:true,backup};
 }
+// A matching pin alone does not tell us whether the guard accepts it.
+function acceptedRegistry(home,members){
+  const seen=members.filter(m=>existsSync(m.root)).map(m=>{try{return registry(home,realpathSync.native(m.root),dir=>projectTrust(home,dir))}catch{return {broken:true}}});
+  return seen.some(r=>r.state)&&!seen.some(r=>r.broken);
+}
 export async function confirmRegistry(home,ask){
   const now=renewal(home);
   const shown={folder:now.folder,changed:now.changed,projects:now.projects};
-  if(!now.changed.length)return {ok:true,applied:false,...shown,message:'The registry is already confirmed.'};
+  if(!now.changed.length){
+    if(!acceptedRegistry(home,now.members))throw Error('The guard does not accept this registry. Check the selected lobby folder and its entries.');
+    return {ok:true,applied:false,...shown,message:'The registry is already confirmed.'};
+  }
   const accept='confirm '+now.members.length+' members';
   const answer=await ask(JSON.stringify(shown,null,2)+'\nReview the changed files first. They decide which repositories a conversation can reach. Type "'+accept+'" to pin them, or press Enter to decline. ');
   if(answer!==accept)return {ok:true,applied:false,...shown,message:'Declined. No changes.'};
@@ -92,8 +100,7 @@ export async function confirmRegistry(home,ask){
   put(JSON.stringify(now.next));
   // Use the guard's own check. A pin that it does not accept helps nobody.
   // A missing or untrusted folder is no fault of the registry. A broken entry is.
-  const seen=now.members.filter(m=>existsSync(m.root)).map(m=>{try{return registry(home,realpathSync.native(m.root),dir=>projectTrust(home,dir))}catch{return {broken:true}}});
-  if(!seen.some(r=>r.state)||seen.some(r=>r.broken)){put(now.before);throw Error('The guard still does not accept this registry. The earlier pin is restored.')}
+  if(!acceptedRegistry(home,now.members)){put(now.before);throw Error('The guard still does not accept this registry. The earlier pin is restored.')}
   return {ok:true,applied:true,...shown,backup};
 }
 if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url){
