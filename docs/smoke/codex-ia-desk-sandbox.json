@@ -1,11 +1,11 @@
 {
   "status": "passed",
-  "checkedAt": "2026-12-31T06:48:11.529Z",
+  "checkedAt": "2026-12-31T08:20:27.833Z",
   "cliVersion": "codex-cli 0.180.0",
   "cliSha256": "1ced3037c27ab68bd7e53e7ef5801293fea743ec7474b6318d2788c8d0bbf9a2",
-  "nodeVersion": "v22.23.4",
+  "nodeVersion": "v22.22.2",
   "repository": {
-    "head": "bfd843fc89dd4adc6077dfec3f51b4190a932390",
+    "head": "a6d4490844dafc0344874ca06297d99d4bb80e22",
     "dirty": false,
     "changedEntries": 0
   },
@@ -23,7 +23,7 @@
       "version": "1.10.2",
       "installedPath": "<codex-home>/plugins/cache/inventarch/ia/1.10.2",
       "manifestSha256": "7fd2d933cc4977fd1c3137a001365e982e2d7da8ae795846380592162d8db138",
-      "hostGuideSha256": "cc512241e0ed70dea87a1bbbb45172935686e3a5756ac3454ee4d28011ee3cd0",
+      "hostGuideSha256": "2967ba7e36b1796aaff811280c61d344ec1f691bbb7e0a9a8bc720167582cd6c",
       "loadedSkillCount": 6,
       "skillNames": [
         "ia:delegate",
@@ -102,6 +102,7 @@
         "ia_kb_traverse",
         "ia_lobby_diagnose",
         "ia_lobby_handoff",
+        "ia_lobby_publish",
         "ia_method",
         "ia_next",
         "ia_open_explorer",
