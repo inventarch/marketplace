@@ -961,7 +961,7 @@
 
 @decision public-desk-commands
   meaning
-    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. Everything else in a shell stays refused."
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. public-desk-sandbox replaces the rest of the command limit: while Codex's own sandbox holds, the desk may run any command."
   work
     title "Let a declared desk run verified commands"
     status open
@@ -974,3 +974,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
     rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."
+
+@decision public-desk-sandbox
+  meaning
+    says "Under the Codex guard a declared desk may run any command while Codex's own sandbox keeps keys, other folders and the rules out of reach. Without that sandbox the limits of public-desk-commands apply."
+  work
+    title "Let the host's sandbox limit a desk's commands"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "What limits a desk's shell commands?"
+    options ["A the sandbox where it holds, and verified commands otherwise", "B verified reads and declared commands only, as before", "C any command, with or without a sandbox"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The guard reads the newest permission profile that Codex recorded for the conversation. The sandbox holds when it restricts files, writes only to this repository, its Git folder and the temporary folder, cannot write the folders .ia, .codex, .claude and .agents or Git's hooks and config, cannot read .env files or the usual sign-in places that exist, lets no command leave it without a person, and passes on no environment variable that Codex would drop as a secret. The desk still needs its method, Execution and a started stage. Anything missing or unreadable counts as no sandbox, and the refusal names it."
+    rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. The owner asked on 2026-12-31 to replace the list with the host's sandbox. A shell in the sandbox can change files that the desk does not cover, so coverage holds for patches, and review of the pull request holds for the rest. Option C would leave keys and other repositories open, because Codex often runs with full access."

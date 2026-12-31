@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "03ec55aa231b52bbc7c7b83cd04c21971f0f0a3bb1343da17aa25b764fc4898f"
+      "sha256": "cc512241e0ed70dea87a1bbbb45172935686e3a5756ac3454ee4d28011ee3cd0"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1377,7 +1377,7 @@
     },
     {
       "path": "plugins/ia/scripts/codex-pre-tool.mjs",
-      "sha256": "97267d74e775f3098d377ab3592a099e6c15bed804aa26e8b35566f8400d64b9"
+      "sha256": "d6a472259567461da1a5b77005d9670356a4b06b835604e573ef7f0691090f68"
     },
     {
       "path": "plugins/ia/scripts/delegate.mjs",
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-bypass.mjs",
-      "sha256": "c48d25588621bb0c2691782ce18ec9f5e56aa00b9d62c0466eeab1d2a18c280b"
+      "sha256": "a3fec5a2e20edb52ae1ca17e56e44c89bc3997d27308cdb235f438e37189bc5c"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-enrollment.mjs",
@@ -1477,7 +1477,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-policy.mjs",
-      "sha256": "2944951269f7d3115561f060be0ee988a179081a6d866e288a8038c455c01ee5"
+      "sha256": "1ba433cb9505276e66e1636ef968c5b0138cc97c2a6e96aeb61ae823750009a4"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1488,8 +1488,12 @@
       "sha256": "f72fa12407f4d3868bd7329e3e3e95f9473ee95dba3c839909e01b2bb77ab036"
     },
     {
+      "path": "plugins/ia/scripts/lib/codex-sandbox.mjs",
+      "sha256": "c61ac1349924f6bd535f52bd5098cf6ffec162bdd2b489b240f7e49edb242e02"
+    },
+    {
       "path": "plugins/ia/scripts/lib/codex-shell.mjs",
-      "sha256": "11e380baf398126e5b95462bc521a27778da392a724fb2338a6dceb45ceecf84"
+      "sha256": "73de598ad3c0d9db15c17e879bc9bc5a17db3f80221933eb162e04176afac14c"
     },
     {
       "path": "plugins/ia/scripts/lib/design-client.mjs",

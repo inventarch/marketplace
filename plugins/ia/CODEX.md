@@ -38,14 +38,68 @@ When an operator has set up a Personal Lobby, a conversation can start in one at
 
 In a repository with IA records the guard never allows a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only and has no shell.
 
-With a desk, reads, covered patches and two kinds of shell command are possible. Resolve `delivery.change` first, then send one plain command at a time:
+With a desk, reads, covered patches and shell commands are possible. Resolve `delivery.change` first. While Codex's sandbox holds, as described below, the desk may run any command that starts inside the repository. The mandate must include Execution. Without that sandbox, send one plain command at a time, of one of two kinds:
 
 - A read from the repository root using the supported options. For example, `rg -i -n -A 3 limit apps`, `git log -n 5 -- apps`, `git diff HEAD~1 -- apps` and `ls -la apps`. Give each `rg` flag and each option value as a separate word. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
 Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
 
-Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+Pipes, chaining, redirection, variables, unknown options and paths outside the repository are then refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+
+### When a desk may run any command
+
+The text of a command cannot show what it does. So the guard looks at the sandbox instead. Codex records it for each turn in the conversation file. It holds when all of these are true:
+
+- The conversation has a permission profile that restricts files. Full access has none.
+- It can write only to this repository, its Git folder and the temporary folder, and not to `.ia`, `.codex`, `.claude`, `.agents`, Git's `hooks` or Git's `config`.
+- It cannot read `.env` and `.env.local` files in the repository, Codex's own sign-in, or the usual sign-in places in the home folder that exist, such as `.ssh`, `.aws` and `.npmrc`.
+- No command can leave the sandbox without a person approving it.
+- Codex drops environment variables whose names hold KEY, SECRET or TOKEN, or there are none.
+
+If one is missing, the refusal names it. These settings in the person's own `config.toml` were tried with Codex 0.180.0 on Windows. Remove `sandbox_mode` first: Codex ignores a permission profile while it is set.
+
+```toml
+default_permissions = "ia-desk"
+approval_policy = "never"
+
+[shell_environment_policy]
+ignore_default_excludes = false
+
+[permissions.ia-desk]
+extends = ":workspace"
+
+[permissions.ia-desk.filesystem]
+glob_scan_max_depth = 4
+"~/.codex/auth.json" = "deny"
+"~/.ssh" = "deny"
+"~/.npmrc" = "deny"
+
+[permissions.ia-desk.filesystem.":workspace_roots"]
+"." = "write"
+".git" = "write"
+".git/hooks" = "read"
+".git/config" = "read"
+".ia" = "read"
+".codex" = "read"
+".claude" = "read"
+".agents" = "read"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+```
+
+Add a `deny` line for each further place that a refusal names. In a linked worktree, a commit also needs the shared Git folder, by its full path: `write` for `<main>/.git` and `<main>/.git/worktrees/<name>`, and `read` for `hooks` and `config` in the first and `commondir` in the second.
+
+Limits to know:
+
+- A shell command can change any file in the repository outside the folders above, also one that the desk does not cover. Patches still keep to the coverage. Review a desk's changes before they merge.
+- A desk that writes records needs `.ia`, so for that desk the sandbox does not hold and the two kinds of command apply.
+- Codex finds `.env` files only down to `glob_scan_max_depth` folders. Set it as deep as yours lie.
+- The guard knows usual places and names only. A key in another file, or in a variable such as `DATABASE_URL`, needs its own `deny` or filter.
+- The network stays closed unless the profile opens it. With it open, a desk can push wherever a sign-in is within reach, so protect `main` on the server.
+- A Codex rule that allows a command outside the sandbox is the person's own choice. The guard does not see it.
+
+### Desks, methods and handoffs
 
 `default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks, and so does an objective that holds the name of another desk, such as "review", or that starts with a word such as review, approve, merge, release or deploy.
 

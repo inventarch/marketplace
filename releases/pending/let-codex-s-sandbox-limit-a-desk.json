@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Let Codex's sandbox limit a desk's commands",
+  "summary": "While Codex's own sandbox keeps keys, other folders and the rules out of reach, a declared desk can run any command in its repository. The guard reads the permission profile that Codex records and names the first gap. Without that sandbox, plain reads and declared commands remain.",
+  "plugins": [
+    "ia"
+  ]
+}
