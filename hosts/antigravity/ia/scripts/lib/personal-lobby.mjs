@@ -110,6 +110,16 @@ function verifiedMember(path,entry,name){
   if(entry?.managed&&selection.kind==='preview')throw new LobbyError('IA-LOBBY-RECORDS-BROKEN','The IA records of '+name+' are gone. It stays a managed repository.');
   return selection;
 }
+// The private folder can start a conversation too. It is then one member among
+// all attached repositories, with its own rules, and gives access to none.
+export const LOBBY='Personal Lobby';
+function roster(index){
+  const all=index.projects.flatMap(p=>p.members.map(m=>({...m,project:p.name})));
+  const count=(key,value)=>all.filter(m=>key(m)===value).length,named=m=>normalize(m.name),rooted=m=>m.root;
+  // A folder listed twice has no single place. A shared label gets its project's name.
+  return {name:LOBBY,members:all.filter(m=>count(rooted,m.root)===1).map(({project,...m})=>
+    count(named,named(m))>1||named(m)===normalize(LOBBY)?{...m,name:project+' '+m.name}:m)};
+}
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
     if(pointer.version!==1||!exact(pointer.folder))return;
@@ -121,21 +131,24 @@ function verified(home,cwd,authorize){
     }
     const root=authorize(cwd);
     if(!root||!inside(root,cwd))return false;
-    try{if(boundary(cwd,root).root!==root)return false}catch{return false}
+    const lobby=root===folder;
+    if(!lobby)try{if(boundary(cwd,root).root!==root)return false}catch{return false}
     if(!assistant(folder,pointer))return;
     const file=join(folder,'.ia','office','projects.json');
     const index=read(file);
     if(index.version!==1||digest(JSON.stringify(index))!==pointer.digest)return;
     const {repositories}=pointer;
     if(repositories!==undefined&&!validTable(repositories))return;
+    // Without confirmed identities the private folder stays on its own, as before.
+    if(lobby&&!repositories)return false;
     const direct=index.projects.some(p=>p.members.some(m=>m.root===root));
     const base=direct?root:listedAs(home,root);
-    const matches=index.projects.filter(p=>p.members.some(m=>m.root===base));
+    const matches=lobby?[roster(index)]:index.projects.filter(p=>p.members.some(m=>m.root===base));
     if(!matches.length)return false;
     if(matches.length!==1)return;
-    const [project]=matches;
-    if(!label(project.name)||project.members.length>32)return;
-    const roots=new Set(),names=new Set();
+    let [project]=matches;
+    if(!label(project.name)||project.members.length>(lobby?256:32))return;
+    const roots=new Set(),names=new Set(lobby?[normalize(LOBBY)]:[]);
     const members=[],unavailable={};
     for(const member of project.members){
       const {root:path,name,terms}=member;
@@ -160,9 +173,16 @@ function verified(home,cwd,authorize){
         unavailable[name]={code:error.code,why:error.message};
       }
     }
+    if(lobby){
+      let selection={root:folder,kind:'preview'};
+      try{selection=boundary(folder,folder)}catch{ /* no session there, but it can still select */ }
+      const self={name:LOBBY,root:folder,terms:[]};
+      members.unshift({...self,lobby:true,selection});
+      project={...project,members:[self,...project.members]};
+    }
     if(!members.some(m=>m.root===root))return;
-    // The private folder may receive a thread. It is never a peer repository,
-    // a selectable execution root or a source of authority for this session.
+    // The private folder may receive a thread. For an attached repository it is
+    // never a peer, a selectable execution root or a source of authority.
     let handoffProject,handoffIssue;
     if(typeof pointer.codexProjectId==='string'&&pointer.codexProjectId.trim()&&
        pointer.codexProjectId===pointer.codexProjectId.trim()&&pointer.codexProjectId.length<=4096&&
@@ -183,7 +203,7 @@ function verified(home,cwd,authorize){
       handoffIssue='Set codexProjectId to the exact personal lobby project ID from list_projects, without surrounding spaces.';
     }
     const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
-    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue,repositories,unavailable};
+    return {lobby,project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue,repositories,unavailable};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
@@ -388,6 +408,13 @@ export function resolveIntent(project,objective,destination){
   return {targets:all,sources:[],code:all.length?'IA-LOBBY-DESTINATION-AMBIGUOUS':'IA-LOBBY-DESTINATION-UNRESOLVED'};
 }
 
+// A conversation that starts in the private folder stays there until its
+// objective names a repository.
+export function settle(state,objective,destination){
+  const intent=resolveIntent(state.project,objective,destination);
+  return state.lobby&&destination===undefined&&intent.code==='IA-LOBBY-DESTINATION-UNRESOLVED'?{targets:[LOBBY],sources:intent.sources}:intent;
+}
+
 export function personalLobby(home,cwd,authorize,local,connect){
   const cards=new Map(),threads=new Map();
   let peer;
@@ -438,7 +465,7 @@ export function personalLobby(home,cwd,authorize,local,connect){
         if(threads.size>=64)threads.delete(threads.keys().next().value);
         threads.set(thread,{objective,destination:destination??(args.objective?.trim()?undefined:previous?.destination),version:state.version});
       }
-      const {targets,sources,code}=resolveIntent(state.project,objective,
+      const {targets,sources,code}=settle(state,objective,
         destination??(args.objective?.trim()||previous?.version!==state.version?undefined:previous.destination));
       const localId=base.structuredContent.activeWorkspace?.workspaceId;
       if(!localId&&!(!code&&targets.length===1&&state.members.some(m=>m.root!==state.root&&m.name===targets[0])))return base;

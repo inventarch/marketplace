@@ -30,7 +30,7 @@ Codex starts the local `ia` server with the thread directory. The same `.codex-m
 
 ## The Personal Lobby and its guard
 
-When an operator has set up a Personal Lobby, a conversation can start in one attached repository and work in another:
+When an operator has set up a Personal Lobby, a conversation can start in one attached repository and work in another. With confirmed IDs it can also start in the private lobby folder and select any attached repository, across all projects:
 
 1. Call `ia_open_explorer` with the objective. If it names several repositories or none, add `destination` with one repository's label, never a path. For a worktree or an ordinary repository see the next section. The lobby can choose a name that follows a work verb or a word such as "in" or "to", stands alone as the topic, or names the subject that needs work, as in "The plugin needs a new field". When the wording is uncertain it asks. An explicit `destination` settles that, unless the objective rules the repository out or aims at another one. Then reword the objective.
 2. Call `ia_session` without arguments. It returns the destination's own workspace and root. Check both before work. Browsing another card changes neither. The session ends when the IA server stops, so call `ia_session` again after a restart.
@@ -46,7 +46,9 @@ Each step takes its permissions from the repository it works in. The agent can d
 - **Ordinary repository.** Pass its absolute folder as `folder`. The person must have written that full path. For an attached repository without IA use its label. Nothing is set up or registered. The host's own permissions apply there. The guard still keeps patches and known path arguments inside the folder and refuses calls that name a usual sign-in file such as `.env` or `.ssh`. Any `.ia` records there are context and grant nothing. A trusted repository with IA records is not ordinary.
 - **Only the person chooses.** Another repository opens only when a message that Codex marks as typed by the person names it. The newest message that mentions it decides. A file, a tool result, another agent's message and a scripted run cannot choose one. Text that the person pastes counts as theirs.
 
-Until the owner has run `--confirm-registry` once with this release, folders are matched by path as before: worktrees and ordinary folders cannot be selected, and the person's own words are not checked. `ia_lobby_diagnose` then reports `IA-LOBBY-IDENTITY`. A repository without Git has no mark, so its folder is matched by path.
+A conversation that starts in the private lobby folder stays there, labelled `Personal Lobby`, until its objective names a repository. The folder keeps its own rules and gives no access to any other. Codex must trust it. A label that two projects share gets its project's name in front. After the owner confirms an edited registry, start a new conversation.
+
+Until the owner has run `--confirm-registry` once with this release, folders are matched by path as before: worktrees and ordinary folders cannot be selected, the lobby folder cannot select a repository, and the person's own words are not checked. `ia_lobby_diagnose` then reports `IA-LOBBY-IDENTITY`. A repository without Git has no mark, so its folder is matched by path.
 
 **A full-access terminal is not confined by this plugin.** The guard sees where a command starts and what its text says, not what it does. Only the host's sandbox limits which files a command reaches.
 

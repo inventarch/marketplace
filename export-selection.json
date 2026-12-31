@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "f0c02452f2a3e3c9919cddf505dc7b5735a54bcee556572fab0666823838cf7d"
+      "sha256": "0604d3d0b8415e2638033d57ccafb1b4abfc58cee9a378dddc62a1995f011bd0"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-route.mjs",
-      "sha256": "7afc3ba0fdd0718cd5ec128b4416605361a4f168d656987d0962f0833d3cb3b8"
+      "sha256": "3642ce3694ef5fb417778c4b1ccc15a24bb1072bfa0c8ef14114945cff30dc3a"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-shell.mjs",
@@ -1593,7 +1593,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "c94223cfda6f3b6f1e017e7b8eb7e6db862404c92744a2f200a81fe73228f012"
+      "sha256": "054cce0c4e87b651d54612208a1b3fe8aebadf659a75246b1068fb5aa04c63c2"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",

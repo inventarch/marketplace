@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Start a conversation in the private lobby folder",
+  "summary": "A Codex conversation can now start in the private Personal Lobby folder and select any attached repository, a worktree or an ordinary repository from there. It needs the repository identities that `scripts/lobby-repair.mjs --confirm-registry` records, and the folder must be trusted in Codex. Starting there gives no access to any other repository: only a repository that the person named in their own message can be selected.",
+  "plugins": [
+    "ia"
+  ]
+}

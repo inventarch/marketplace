@@ -990,3 +990,18 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The owner's typed confirmation writes a random ID to the private lobby pointer, under the hash of the checkout path, and to the repository's shared Git folder. Both must agree. A worktree inherits membership when it points to the registered repository and that repository lists it. Write access covers only the selected checkout. A repository confirmed with IA records stays managed when they break or disappear. A repository without IA that the person names gets the host's own permissions, with patches kept inside it and sign-in files refused by name. Its .ia records are context. Only text that Codex marks as typed by the person can choose another repository. A lobby without confirmed IDs keeps exact folders until its owner confirms once."
     rationale "The owner asked for this on 2026-12-31. A path cannot tell a repository from another one put in its place, and exact folders hide valid worktrees. A file that an agent reads could name a destination, because the agent writes the objective and the label. The part of public-lobby-bootstrap that ended the exemption of a repository without IA after a redirect no longer applies once IDs are confirmed. A plugin cannot confine a full-access terminal, so the guide says so."
+
+@decision public-start-in-lobby
+  meaning
+    says "A conversation can start in the private lobby folder and select any attached repository. The folder itself gives no access to any of them."
+  work
+    title "Start from the private lobby folder"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "Where can a conversation that spans several repositories start?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Also in the private lobby folder, once the owner has confirmed repository identities and Codex trusts the folder. It is then one member among the attached repositories of all projects, with its own rules, and the conversation stays there until its objective names a repository. The rules of public-repository-identity decide every selection, so only the person's typed words lead out. An attached repository still cannot select the private folder."
+    rationale "The owner asked on 2026-12-31 that the private agent stays in the lobby. Until now a conversation had to start in an attached repository, and a start in the lobby folder found no repository at all."
