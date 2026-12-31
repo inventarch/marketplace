@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Keep stage checks active for unrecognized task names",
+  "summary": "A method task name only pins a stage when it matches a work item. Ledger updates preserve chat assignments while invalidating stale actions. Desk setup checks qualified keys and optional mandate references and reports missing proposals and omitted warnings.",
+  "plugins": [
+    "ia"
+  ]
+}

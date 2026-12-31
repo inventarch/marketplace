@@ -19,7 +19,7 @@ function handoffs(data){
       if(!Array.isArray(layer))continue;
       for(const stage of layer){
         if(!key(stage?.id)||!label(stage.desk)||!label(stage.output))continue;
-        if(stage.desk.startsWith('desk/')&&!stage.desk.startsWith('desk/'+data.workspace.name+'/'))continue;
+        if(stage.desk.startsWith('desk/')&&stage.desk!=='desk/'+data.workspace.name+'/'+stage.id)continue;
         const prior=floor.layers[i-1];
         const inputs=Array.isArray(prior)?prior.map(s=>s?.output).filter(label):[];
         const takes=inputs.join(' + ');
@@ -66,7 +66,11 @@ export function deskSetup(data,{id,selected}={}){
     const detail=[issue??setupIssue,gaps.length&&'Owner input needed for '+gaps.join(', ')].filter(Boolean);
     if(detail.length)problems.push({id:desk.id,message:desk.title+' · '+detail.join(' · ')});
   }
-  const notices=[...new Set(data.deskWarnings),...problems.map(p=>p.message)].slice(0,3);
+  const details=[...new Set(data.deskWarnings),...problems.map(p=>p.message)];
+  const notices=details.slice(0,3);
+  const hidden=details.length-notices.length;
+  const more=hidden?hidden+' more issue'+(hidden===1?'':'s')+' not shown':'';
+  if(more)notices.unshift(more);
   if(other)return {message:notices.join(' · '),problems,drafts:[],workspace:selected.split('/')[1]};
   const contact=one(refs(workspace,'composition','steward','agent'));
   const steward=participant(rows,workspace.name,contact);
@@ -75,6 +79,10 @@ export function deskSetup(data,{id,selected}={}){
     desk.id.endsWith('/'+h.id)||matchesStageDesk(desk,h.label)||
     (!h.floor&&(data.primary.get(desk.id)===h.id||cap?.name===h.id))));
   const shown=id===undefined?missing.slice(0,previewLimit):missing.filter(h=>h.id===id);
+  if(id!==undefined&&!shown.length&&!data.deskDocument){
+    const message='Desk proposal key not found. Check the current Suggestions.';
+    return {message,drafts,steward,problems,missingKey:true};
+  }
   const count=missing.length-shown.length;
   const omitted=id===undefined&&count?count+' more handoff'+(count===1?'':'s')+' not shown':'';
   for(const h of shown){
@@ -91,8 +99,9 @@ export function deskSetup(data,{id,selected}={}){
     const contract=field(h.profile,'execution','mandate-contract');
     const desk={id:h.id,label:h.label,owner:person?.agent?.name,method:cap?.name,takes,gives:h.gives,
       gate:undefined,decider:undefined,refusal:undefined};
+    const namesMandate=h.profile?.sections.some(s=>s.name==='composition'&&s.fields.some(f=>f.key==='mandate'));
     const conflict=missing.some(other=>other!==h&&(other.id===h.id||other.label===h.label))||
-      (h.owner&&owner!==h.owner)||h.profile&&!person?.mandates?.some(m=>m.name===one(refs(h.profile,'composition','mandate','mandate')));
+      (h.owner&&owner!==h.owner)||namesMandate&&!person?.mandates?.some(m=>m.name===one(refs(h.profile,'composition','mandate','mandate')));
     const issue=conflict?'Conflicting handoff evidence':state.issue??state.setupIssue??
       (matchesKit(state.kits,h.kit,data.installations)?undefined:'No eligible binding for the stage kit.');
     const route=state.review;
@@ -111,7 +120,7 @@ export function deskSetup(data,{id,selected}={}){
     !desks.size&&!drafts.length&&'Recurring handoff not established',
     !desks.size&&(!steward?.moves.includes('Synthesis')||!hasCoverage(steward.covers))&&'No writable paths',
     ...new Set(!desks.size?[...data.reads,data.write].map(r=>r.issue??r.warning):[])].filter(Boolean).join(' · ');
-  return {message,drafts,steward,problems,omitted};
+  return {message,drafts,steward,problems,omitted:[more,omitted].filter(Boolean).join(' · ')};
 }
 
 export function declaration(data,desk){
@@ -126,6 +135,7 @@ export function deskSuggestions(data,setup){
     validation:'Read only here. An authorized owner must review the exact declaration at the current revision.',
     reversal:'Decline to keep this workspace unchanged.',reconsider:'Reuse an existing desk when the handoff is the same.'};
   const advice=(setup.problems??[]).slice(0,previewLimit).map(p=>({...base,title:p.id,sources:[p.id],changes:[p.message]}));
+  if(setup.missingKey)return [{...base,changes:[setup.message]}];
   if(!setup.drafts.length&&!advice.length)return [{...base,changes:[data.invalidDesk||data.deskWarnings[0]||
     'No edit proposed. Identify the recurring input, responsible agent, method, output, acceptance test, decider and refusal route. A steward is only a contact.']}];
   return [...setup.drafts.map(({desk,issue,gaps,sources,evidence})=>({

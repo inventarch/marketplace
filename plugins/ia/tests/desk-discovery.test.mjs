@@ -593,3 +593,89 @@ test('setup reports real handoff gaps without requiring edit bindings on complet
   assert.doesNotMatch(JSON.stringify(await f.suggestions(complete)),/Resolve the reported fields|delivery.change|Owner input needed/);
   assert.equal(focus(complete).deskId,'desk/garden/inspect');
 });
+
+test('a task slug outside the ledger cannot hide an unstarted stage from the guard',async t=>{
+  const f=fixture(t);
+  publish(t,f);
+  f.declare(inspection);
+  const fields=f.records[2].sections[0].fields;
+  fields.find(x=>x.key==='moves').value=scalar('Synthesis');
+  fields.push({key:'covers',value:scalar('src/')});
+  f.records[3].sections.find(s=>s.name==='execution').fields[0].value=scalar('local-write');
+  f.write(join(f.root,'.ia','bindings.json'),{format:1,bindings:{'delivery.change':binding}});
+  ledger(f.root,{op:'create',expected:1,item:'item-a',title:'Spring seeds',floor:'seed-cycle'});
+  const patch={tool_name:'apply_patch',cwd:f.root,tool_input:{command:'*** Begin Patch\n*** Add File: src/new\n+x\n*** End Patch'}};
+  for(const task of [undefined,'not-a-ledger-item']){
+    f.reader.observe('thread',{...binding,key:'delivery.change',task});
+    for(const objective of ['Seed inspection','Spring seeds','desk/garden/inspect']){
+      const answer=await f.open(objective);
+      const policy=answer[authority];
+      assert.match(refusal(patch,{root:f.root},{policy}),/IA-LOBBY-ASSIGNMENT/,objective);
+      assert.equal(policy.stage.item,'item-a');
+      assert.equal(policy.stage.status,'ready');
+    }
+  }
+});
+
+test('a ledger update invalidates the card while preserving the chat assignment',async t=>{
+  const f=fixture(t);
+  f.declare(inspection);
+  const before=await f.open('Seed inspection');
+  const take=await f.call('ia_explorer_assign',{...pin(before),action:'take',deskId:focus(before).deskId,
+    expected:active(before).context.activity.version});
+  publish(t,f);
+  const after=await f.open('Seed inspection');
+  assert.deepEqual(active(after).context.activity.assignment,take.structuredContent.activity.assignment);
+  await assert.rejects(f.suggestions(before),/Stale/);
+  f.declare({...inspection,label:'Another desk'});
+  assert.equal(active(await f.open()).context.activity.assignment,undefined);
+});
+
+test('a qualified stage cannot propose a declaration with a different key',async t=>{
+  const f=fixture(t);
+  publish(t,f);
+  const [floor]=ledger(f.root).floors;
+  floor.layers[0][0].desk='desk/garden/quality';
+  floor.layers[0][0].id='inspect';
+  ledger(f.root,{op:'publish',expected:1,floor:{...floor,id:'another'}});
+  const list=await f.suggestions(await f.open());
+  assert.ok(!list.some(s=>s.sources.includes('floor/another@1#inspect')));
+  assert.match(list.find(s=>s.title==='Proposed desk/garden/inspect').validation,/--review/);
+});
+
+test('a profile may omit the mandate reference but must respect the workspace mandate',async t=>{
+  const f=fixture(t);
+  const profile=row('agent-profile','seed-review',{composition:{agent:ref('agent','fern'),
+    capabilities:ref('capability','inspect')},execution:{outcomes:scalar('Seed report')}});
+  f.records.push(profile);
+  const draft=async()=>(await f.suggestions(await f.open()))[0];
+  assert.match((await draft()).validation,/--review inspect/);
+  profile.sections[0].fields.push({key:'mandate',value:ref('mandate','other')});
+  assert.match((await draft()).changes.join(' '),/Conflicting/);
+  profile.sections[0].fields.pop();
+  f.records.splice(2,1);
+  assert.doesNotMatch((await draft()).validation,/--review/);
+});
+
+test('a desk path is not a qualified key and literal keys take precedence over punctuation',async t=>{
+  const f=fixture(t);
+  f.declare(inspection,{...inspection,id:'inspect.',label:'Dotted key'});
+  assert.equal(focus(await f.open('Fix desk/README.md for Seed inspection')).deskId,'desk/garden/inspect');
+  assert.equal(focus(await f.open('Open desk/garden/inspect.')).deskId,'desk/garden/inspect.');
+  f.declare(inspection);
+  assert.equal(focus(await f.open('Open desk/garden/inspect.')).deskId,'desk/garden/inspect');
+});
+
+test('the setup summary counts additional malformed system declarations',async t=>{
+  const f=fixture(t);
+  for(const id of ['one','two','three','four'])system(f,id,'invalid');
+  const answer=await f.open();
+  assert.match(answer.structuredContent.message,/1 more .*not shown/);
+  assert.match(JSON.stringify(await f.suggestions(answer)),/1 more .*not shown/);
+});
+
+test('owner review identifies an unknown proposal key before asking for input',async t=>{
+  const f=review(t);
+  await assert.rejects(f.run(()=>assert.fail(),'unknown-key'),/not found/i);
+  assert.ok(!existsSync(f.path));
+});
