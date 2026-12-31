@@ -172,7 +172,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
           invalidatedBy:['redirect','workspace revision','release or binding change','trust change','expiry']};
         // This summarizes one resolved method. Every operation is still checked on its own.
         if(m&&!m.required.length&&p.moves.includes(m.key==='delivery.change'?'Synthesis':'Observation')&&
-          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length)&&!m.conditional)&&
+          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length))&&
           (!p.stage||p.stage.actor===p.owner&&(p.stage.status==='start'||m.key!=='delivery.change'&&p.stage.status==='accept'))&&
           attempt(()=>fingerprint(m.kitRoot))===m.material)status='AUTHORIZED';
         if(!hasCoverage(p.covers))add('IA-LOBBY-COVERAGE',

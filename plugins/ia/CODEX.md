@@ -36,7 +36,24 @@ When an operator has set up a Personal Lobby, a conversation can start in one at
 2. Call `ia_session` without arguments. It returns the destination's own workspace and root. Check both before work. Browsing another card changes neither. The session ends when the IA server stops, so call `ia_session` again after a restart.
 3. Resolve the method there. After a new objective, repeat both calls. Earlier scope tokens no longer work.
 
-In a repository with IA records the guard never allows a shell, a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only. With a desk, reads and covered patches are possible. A patch is still refused when its method requires check evidence, because the guard cannot record any.
+In a repository with IA records the guard never allows a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only and has no shell.
+
+With a desk, reads, covered patches and two kinds of shell command are possible. Resolve `delivery.change` first, then send one plain command at a time:
+
+- A read from the repository root using the supported options. For example, `rg -i -n -A 3 limit apps`, `git log -n 5 -- apps`, `git diff HEAD~1 -- apps` and `ls -la apps`. Give each `rg` flag and each option value as a separate word. Quote a search pattern that has special characters.
+- A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
+
+Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
+
+Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+
+`default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks, and so does an objective that holds the name of another desk, such as "review", or that starts with a word such as review, approve, merge, release or deploy.
+
+The door normally prefers the bundled kit, then the newest version in the IA home. If the workspace locks a different version that is already installed in the IA home, the server lends the door a temporary copy with that version and the plugin’s scripts. This also applies to bundled kits. The guard still checks the archive against the lock.
+
+A rule of the method that applies only sometimes counts as in force, and the guard names it at each step. A step is still refused when its method requires check evidence, because the guard cannot record any. A patch under `.ia/src` ends the session: call `ia_open_explorer`, `ia_session` and `ia_method` again.
+
+`ia init` grants nothing, so a new workspace is read-only under the guard. Its owner binds `delivery.change` explicitly to an engineering method, then runs `node scripts/desk.mjs --engineering` in their own terminal. It shows the desk, its mandate, paths and commands, and saves them only after a typed approval.
 
 A destination without IA is preview only and gets no session. Nothing here initializes a workspace, installs a kit, binds a method or changes an assignment.
 
@@ -55,6 +72,8 @@ Before preparing a personal handoff, use `ia_open_explorer` to select the other 
 To check an existing handoff, call `verify` with the existing `threadId`. No new selection is needed. Codex Desktop records the opening prompt as a `create_thread` result from the originating conversation. IA checks the full prompt after normalizing line endings and outer whitespace, then compares the resolved folder. It can reconcile an older handoff to the registered personal project from that delegation. A pasted prompt cannot establish a personal handoff. IA retains the original repository target and records the verified personal root separately. If the original packet named a different destination, check its instructions before proceeding.
 
 The guard is a Codex `PreToolUse` hook that an operator registers. From a terminal outside the conversation, `node scripts/lobby-repair.mjs` previews the change and `--apply` makes it, after saving a copy of `hooks.json`. Add `--register` where no guard exists. Codex may ask you to trust the changed hook, and skips it until you do. After switching the hook on or off, restart Codex too: conversations that were already open can keep the earlier setting. Run the command again after every plugin update, then restart Codex, because a running server keeps the code it loaded. An update can remove the release that the hook names. Until the repair has run, no IA guard works, and `ia_lobby_diagnose` reports `IA-LOBBY-GUARD-GONE`.
+
+The lobby pins the exact text of the owner's private registry. After any edit there, every attached repository reports `IA-LOBBY-REGISTRY`. The owner reviews the edit and runs `node scripts/lobby-repair.mjs --confirm-registry` in their own terminal. It names the changed files, lists every project with its repositories and terms, and asks for a typed answer. Without a terminal it only shows the change.
 
 Before a session, the guard also allows read-only GitHub pull request calls for the repository's own verified origin. A mandate without Observation refuses them.
 

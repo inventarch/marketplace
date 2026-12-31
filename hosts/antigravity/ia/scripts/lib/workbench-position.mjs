@@ -78,6 +78,14 @@ export function route(data,objective,binding,snapshot){
   });
   if(matches.length)return selectDesk(data,matches,{reason:objective?'Objective matches a declared desk':'Observed method links to this desk'});
   if(!desks.length)return {reason:'No desk declared'};
+  // The owner names one desk for work that no other label claims. A tie still asks.
+  // Judging or releasing a change is not making one, so those requests ask.
+  const other=/^\W*(?:please\s+)?(?:review|approve|merge|release|deploy|publish)\b/i.test(objective??'');
+  const fallback=objective&&!other&&!data.task?desks.filter(d=>d.id===data.defaultDesk):[];
+  // A short name such as Review may still mean that desk.
+  const meant=desks.filter(d=>d.id!==data.defaultDesk&&(contains(d.title)||contains(d.id.split('/').at(-1))));
+  if(fallback.length&&meant.length)return {reason:choices([...fallback,...meant].map(d=>d.title+' ('+d.id+')'))};
+  if(fallback.length)return selectDesk(data,fallback,{reason:'Default desk of this workspace'});
   return {reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 

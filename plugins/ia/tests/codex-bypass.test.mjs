@@ -71,6 +71,11 @@ test('a command that starts in another folder keeps the rules of its own convers
   const apps=start(repos.Apps);
   assert.equal((await from(apps,outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
   assert.equal((await from(start(outside,{session_id:apps,source:{subagent:{thread_spawn:{}}}}),outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  // A planted repository inside the project does not lift the project's rules.
+  const nested=join(repos.Apps,'nested');
+  mkdirSync(nested);
+  writeFileSync(join(nested,'.git'),'gitdir: elsewhere\n');
+  assert.equal((await from(apps,nested)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
   // A project outside the lobby keeps the host's own behavior.
   assert.equal((await from(start(outside),outside)).denied,false);
   assert.equal((await from(start(repos.Drafts),repos.Drafts)).denied,false);

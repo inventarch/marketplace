@@ -958,3 +958,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "Scope each desk key to an admitted workspace. Validate owner, method, mandates and bindings. Focus a unique match, preserve pins and assignments, and show ties or missing evidence. Suggest recurring handoffs from published stages, admitted profiles or scoped delegated capabilities with a declared input and outcome. Separate owner approval rechecks the current proposal before creating the declaration."
     rationale "A workspace steward and an installed kit do not establish a handoff. A separate owner decision keeps discovery read only and protects existing declarations."
+
+@decision public-desk-commands
+  meaning
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. Everything else in a shell stays refused."
+  work
+    title "Let a declared desk run verified commands"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "How can ordinary engineering work run in a guarded workspace without lifting the guard?"
+    options ["A verified reads and the desk's declared commands", "B any shell command for the desk", "C no shell, as before"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
+    rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."

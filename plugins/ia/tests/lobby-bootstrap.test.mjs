@@ -492,7 +492,7 @@ test('repair keeps the file mode, skips an empty group and changes nothing it ca
   assert.equal(statSync(file).mode,mode);
   assert.equal(diagnoseInstallation(home).problems.some(p=>/^IA-LOBBY-GUARD-(?:GONE|MISMATCH)$/.test(p.code)),false);
 });
-test('the diagnostic and the guard agree when a kit only offers checks',async t=>{
+test('the diagnostic and the guard distinguish required checks from rules in force',async t=>{
   const {connect,home,repos,ask}=lobbyFixture(t),server=connect('Apps'),kitRoot=sandbox(t,'kit-');
   const fileName=join(repos.Apps,'.ia','distributions.lock.json'),lock=JSON.parse(readFileSync(fileName,'utf8'));
   const pkg={id:'example/build-kit',version:'1.0.0',archive:'a'.repeat(64)};
@@ -504,13 +504,21 @@ test('the diagnostic and the guard agree when a kit only offers checks',async t=
   const saved=JSON.parse(readFileSync(file,'utf8'));
   const state=async change=>{
     writeFileSync(file,JSON.stringify({...saved,policy:{status:'scoped',desk:'d',owner:'o',revision:'r',mandates:[],moves:['Synthesis'],effects:['local-write'],covers:[['docs/']]},
-      method:{key:'delivery.change',kit:pkg.id,version:pkg.version,archive:pkg.archive,capability:'build',digest:'d',required:[],runner:['lint'],conditional:false,kitRoot,material:fingerprint(kitRoot),...change}}));
+      method:{key:'delivery.change',kit:pkg.id,version:pkg.version,archive:pkg.archive,capability:'build',digest:'d',required:[],runner:['lint'],conditional:[],kitRoot,material:fingerprint(kitRoot),...change}}));
     const patch={command:'*** Begin Patch\n*** Add File: docs/example.md\n+x\n*** End Patch'};
-    return [(await server.call('ia_lobby_diagnose')).body.state,(await ask('apply_patch',patch)).code];
+    const diagnosis=(await server.call('ia_lobby_diagnose')).body.state;
+    const result=await ask('apply_patch',patch);
+    return {diagnosis,...result};
   };
-  assert.deepEqual(await state({}),['AUTHORIZED','']);
-  assert.deepEqual(await state({required:['lint']}),['METHOD_RESOLVED','IA-LOBBY-EVIDENCE-REQUIRED']);
-  assert.deepEqual(await state({conditional:true}),['METHOD_RESOLVED','IA-LOBBY-EVIDENCE-REQUIRED']);
+  for(const conditional of [[],['own-worktree']]){
+    const allowed=await state({conditional});
+    assert.equal(allowed.diagnosis,'AUTHORIZED');
+    assert.equal(allowed.denied,false);
+    if(conditional.length)assert.match(allowed.additionalContext,/in force.*own-worktree/);
+    const blocked=await state({conditional,required:['lint']});
+    assert.equal(blocked.diagnosis,'METHOD_RESOLVED');
+    assert.equal(blocked.code,'IA-LOBBY-EVIDENCE-REQUIRED');
+  }
 });
 test('a stopped server ends its sessions for the guard',async t=>{
   const {connect,ask}=lobbyFixture(t),server=connect('Knowledge');
