@@ -245,9 +245,14 @@ export function refusal(event,selection,record){
   if(shell&&(p?.status!=='scoped'||p.workspaceOnly))return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. A shell needs a declared desk, and this conversation has none.');
   let command;
   if(shell){
-    command=Object.keys(input).every(k=>k==='command')?commandKind(input.command,root,event.cwd,p.commands):undefined;
+    const plain=typeof input.command==='string'&&Object.keys(input).length===1;
+    command=plain?commandKind(input.command,root,event.cwd,p.commands):undefined;
+    // Its text cannot show what a command does, so only a sandbox can allow it.
+    const gap=command?'':!plain?'the guard cannot read this call':escape(relative(root,event.cwd))?'it starts outside this repository':
+      record.sandbox?record.sandbox():'its state is unknown here';
+    if(gap===null)command='sandboxed';
     if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read from its root, inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
-      (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.'));
+      (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.')+' Any other command needs Codex\'s sandbox to hold, and now '+gap+'. CODEX.md shows the settings.');
   }
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
@@ -258,7 +263,7 @@ export function refusal(event,selection,record){
   const effect=read||command==='read'?'read':'local-write';
   if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
   if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
-  if(patch||command==='declared'){
+  if(patch||command&&command!=='read'){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
   }
   if(patch){

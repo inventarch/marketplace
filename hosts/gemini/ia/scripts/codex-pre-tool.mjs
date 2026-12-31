@@ -9,6 +9,7 @@ import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
 import { confined, inForce, refusal } from './lib/codex-policy.mjs';
+import { sandboxGap } from './lib/codex-sandbox.mjs';
 import { registry } from './lib/personal-lobby.mjs';
 import { inspect } from './lib/codex-enrollment.mjs';
 import { CODES, codeOf, enrolled, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
@@ -143,7 +144,7 @@ async function evaluate(event,home){
     return refuse(say(evidence.code,pending?unresolved(route):words[evidence.code]));
   }
   if(record)facts.state=record.method?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
-  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed});
+  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed,sandbox:()=>sandboxGap(home,event,selected.root)});
   if(reason)return refuse(reason);
   if(existsSync(join(selected.root,'.ia','governance.json'))){
     const {answer}=await import('./handlers.mjs');

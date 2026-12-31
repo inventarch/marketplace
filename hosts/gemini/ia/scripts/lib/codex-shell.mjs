@@ -3,7 +3,8 @@ import {dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
 
 // The hook sees one string and not the shell that will read it. Accept only
 // text that PowerShell, cmd and a POSIX shell split into the same words, and
-// only programs and options listed here. Everything unknown is refused.
+// only programs and options listed here. Everything unknown is left to the
+// host's sandbox (codex-sandbox.mjs), and refused when that does not hold.
 // This checks what a command is, not what a program does: a declared test
 // command runs repository code, and only the host's sandbox bounds that.
 const bare=/^[\w./\\:=+-][\w./\\:=+@~-]*$/;
