@@ -1,8 +1,8 @@
 {
   "format": "inventarch-marketplace.release-note.v1",
   "bump": "patch",
-  "title": "Fix Antigravity kit retention and add Codex account connector",
-  "summary": "Add the Codex account connector alongside ia. Host manifest fixes apply to plugin scripts only. Native ia_method needs a separately updated and pinned door.",
+  "title": "Retain kits on non-Claude hosts and defer Office Connect in Codex",
+  "summary": "The plugin retains host manifests across supported layouts. Codex starts only the local IA door by default. User-configured connections remain unchanged.",
   "plugins": [
     "ia"
   ]
