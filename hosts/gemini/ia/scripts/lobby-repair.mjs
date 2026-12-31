@@ -3,6 +3,8 @@
 // default. --apply changes one thing: the release that the registered Codex
 // tool guard runs. Installing a release stays with Codex, and restarting it
 // stays with the person. --register adds the guard where there is none.
+// --confirm-registry pins the owner's changed private registry again. It asks
+// for a typed answer, so no agent, pipe or script can give it.
 // --release-handoff <id> records that the person saw no thread for a handoff.
 import {copyFileSync,chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
@@ -11,6 +13,9 @@ import {isAbsolute,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
 import {release} from './lib/codex-handoff.mjs';
+import {registry,renewal} from './lib/personal-lobby.mjs';
+import {projectTrust} from './workbench-server.mjs';
+import {createInterface} from 'node:readline/promises';
 import {PLUGIN} from './lib/lobby-contract.mjs';
 
 const quote=s=>/[^\w:\\/.-]/.test(s)?'"'+s+'"':s;
@@ -72,6 +77,32 @@ export function apply(home,options){
   renameSync(temp,file);
   return {...planned,applied:true,backup};
 }
+// A matching pin alone does not tell us whether the guard accepts it.
+function acceptedRegistry(home,members){
+  const seen=members.filter(m=>existsSync(m.root)).map(m=>{try{return registry(home,realpathSync.native(m.root),dir=>projectTrust(home,dir))}catch{return {broken:true}}});
+  return seen.some(r=>r.state)&&!seen.some(r=>r.broken);
+}
+export async function confirmRegistry(home,ask){
+  const now=renewal(home);
+  const shown={folder:now.folder,changed:now.changed,projects:now.projects};
+  if(!now.changed.length){
+    if(!acceptedRegistry(home,now.members))throw Error('The guard does not accept this registry. Check the selected lobby folder and its entries.');
+    return {ok:true,applied:false,...shown,message:'The registry is already confirmed.'};
+  }
+  const accept='confirm '+now.members.length+' members';
+  const answer=await ask(JSON.stringify(shown,null,2)+'\nReview the changed files first. They decide which repositories a conversation can reach. Type "'+accept+'" to pin them, or press Enter to decline. ');
+  if(answer!==accept)return {ok:true,applied:false,...shown,message:'Declined. No changes.'};
+  const again=renewal(home);
+  if(again.before!==now.before||JSON.stringify(again.next)!==JSON.stringify(now.next))throw Error('The registry changed during the review. Run it again.');
+  const backup=now.file+'.'+new Date().toISOString().replace(/[:.]/g,'-')+'.bak';
+  copyFileSync(now.file,backup);
+  const put=text=>{const temp=now.file+'.'+randomUUID();writeFileSync(temp,text,{flag:'wx',mode:0o600});renameSync(temp,now.file)};
+  put(JSON.stringify(now.next));
+  // Use the guard's own check. A pin that it does not accept helps nobody.
+  // A missing or untrusted folder is no fault of the registry. A broken entry is.
+  if(!acceptedRegistry(home,now.members)){put(now.before);throw Error('The guard still does not accept this registry. The earlier pin is restored.')}
+  return {ok:true,applied:true,...shown,backup};
+}
 if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url){
   const args=process.argv.slice(2);
   const home=process.env.CODEX_HOME||join(homedir(),'.codex');
@@ -80,8 +111,22 @@ if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.m
     process.stdout.write(JSON.stringify({ok:released,handoffId:args[1],message:released?'The handoff can be prepared again.':'No open handoff has this id.'},null,2)+'\n');
     process.exit(released?0:1);
   }
+  if(args[0]==='--confirm-registry'&&args.length===1&&isAbsolute(home)){
+    let code=0;
+    try{
+      const real=realpathSync.native(home);
+      if(!process.stdin.isTTY||!process.stdout.isTTY){
+        const {folder,changed,projects}=renewal(real);
+        process.stdout.write(JSON.stringify({ok:true,applied:false,folder,changed,projects,message:'Preview only. The owner runs this in their own terminal to confirm.'},null,2)+'\n');
+      }else{
+        const tty=createInterface({input:process.stdin,output:process.stdout});
+        try{process.stdout.write(JSON.stringify(await confirmRegistry(real,q=>tty.question(q)),null,2)+'\n')}finally{tty.close()}
+      }
+    }catch(error){process.stderr.write(error.message+'\n');code=1}
+    process.exit(code);
+  }
   if(args.some(a=>!['--apply','--register'].includes(a))||!isAbsolute(home)){
-    process.stderr.write('usage: node lobby-repair.mjs [--register] [--apply] | --release-handoff <id>\n');process.exit(2);
+    process.stderr.write('usage: node lobby-repair.mjs [--register] [--apply] | --confirm-registry | --release-handoff <id>\n');process.exit(2);
   }
   const options={register:args.includes('--register')};
   const real=realpathSync.native(home);

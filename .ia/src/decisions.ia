@@ -941,7 +941,7 @@
   decision
     question "How can a conversation reach the repository its objective names without already holding authority there?"
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "The core ships the Codex lobby, its session records and an optional tool guard. A closed list of typed operations is available before authorization: intake, browsing, session, diagnosis, project discovery and a prepared handoff. No shell, file or unknown tool is on it. A session record names its conversation, root, generation, build and expiry, and a redirect ends it. The server and the guard compare the digest of the code they run, so a stale server is named. Every refusal carries a code and one corrective step. A handoff carries information and never authority. A launch repository without IA keeps its own tools without a session, and one that has only the IA language keeps them after it opens its session. File changes and working folders are confined to it. The exemption never reaches another repository. The person can lift the guard for one conversation by typing \"Skip IA\" or \"Bypass IA\"; only text that Codex marks as the person's own counts, and \"Resume IA\" ends it. An operator registers the guard with scripts/lobby-repair.mjs, which previews by default. The plugin's own Codex hooks stay empty."
+    choice "The core ships the Codex lobby, its session records and an optional tool guard. A closed list of typed operations is available before authorization: intake, browsing, session, diagnosis, project discovery and a prepared handoff. No shell, file or unknown tool is on it. A session record names its conversation, root, generation, build and expiry, and a redirect ends it. The server and the guard compare the digest of the code they run, so a stale server is named. Every refusal carries a code and one corrective step. A handoff carries information and never authority. A launch repository without IA keeps its own tools without a session, and one that has only the IA language keeps them after it opens its session. In a lobby, the guard confines patches, known path arguments and working folders to the launch repository until a redirect ends that exemption. Without a lobby, a language-only project with a session can start its shell in another folder. The person can lift the guard for one conversation by typing \"Skip IA\" or \"Bypass IA\"; only text that Codex marks as the person's own counts, and \"Resume IA\" ends it. An operator registers the guard with scripts/lobby-repair.mjs, which previews by default. The plugin's own Codex hooks stay empty."
     rationale "The guard asked for a desk before a session could establish one, so its own diagnostics were blocked. The server lives as long as the host and the guard is new for every call, so an edited plugin folder left two builds in one conversation under one version number. One generic refusal hid missing bindings, missing mandates and stale software. A repository without IA records cannot reach an authorized state, so refusing its tools would lock it permanently; the owner accepted that exemption on 2026-12-29 against one reviewer's preference for an allow-list. The same day the owner accepted that an exempt shell can write any folder the host allows, that IA_WORKBENCH_DISABLED=1 turns the guard off and that the handoff credential check knows common formats only. The owner asked for the typed bypass after the live trial, where the guard ignored that request and the whole hook had to be disabled."
 
 @decision public-desk-discovery
@@ -963,7 +963,7 @@
   meaning
     says "A private desk carries user guidance into a local host session. Project desks constrain work in the verified destination."
   work
-    title "Start from the private desk and preserve local shell permissions"
+    title "Start from the private desk"
     status open
     owner "InventArch maintainers"
     start "2026-12-30"
@@ -971,5 +971,21 @@
   decision
     question "What follows the user across host sessions and what belongs to an admitted workspace?"
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "Use the operator IA home for private desk guidance. Supply it to trusted workbench initialization and project session hooks. Keep authored workspaces outside the home. Personal guidance grants no authority and moves no state. Restrict a verified local host shell when an applicable mandate explicitly lists moves without Execution. Keep host approval, governance, stage, route and session checks. Use the discovery evidence for desk previews and preserve the separate owner decision."
+    choice "Use the operator IA home for private desk guidance. Supply it to trusted workbench initialization and project session hooks. Keep authored workspaces outside the home. Personal guidance grants no authority and moves no state. Keep the command limits of public-desk-commands. Refuse a declared command too when an applicable mandate explicitly lists moves without Execution. Keep host approval, governance, stage, route and session checks. Use the discovery evidence for desk previews and preserve the separate owner decision."
     rationale "A project can lack a recurring handoff. It still needs a way to start. Comparing candidate mandates before setup avoids accidental restrictions while preserving the selected project's own rules."
+
+@decision public-desk-commands
+  meaning
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. Everything else in a shell stays refused."
+  work
+    title "Let a declared desk run verified commands"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "How can ordinary engineering work run in a guarded workspace without lifting the guard?"
+    options ["A verified reads and the desk's declared commands", "B any shell command for the desk", "C no shell, as before"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
+    rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."

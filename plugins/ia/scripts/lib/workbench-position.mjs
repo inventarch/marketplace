@@ -31,7 +31,9 @@ export function route(data,objective,binding,snapshot){
   // Keep literal keys out of free-text matching, including item titles.
   const keys=new Set();
   const intent=' '+normalize(objective?.replace(/(?<![\w./-])desk\/[\w./-]+/g,k=>{
-    keys.add(k.replace(/\.$/,''));
+    const parts=k.split('/');
+    if(parts.length!==3||!parts[2]||!data.rows?.some(r=>r.discriminator==='workspace'&&r.name===parts[1]))return ' ';
+    keys.add(data.allDesks?.has(k)?k:k.replace(/\.$/,''));
     return ' ';
   }))+' ';
   const contains=s=>!!normalize(s)&&intent.includes(' '+normalize(s)+' ');
@@ -40,20 +42,21 @@ export function route(data,objective,binding,snapshot){
   const explicit=s=>contains(s)&&(!generic.has(normalize(s))||contains('desk '+s)||contains(s+' desk'));
   const score=s=>explicit(s)?100+normalize(s).length:0;
   const items=snapshot.items;
+  // Method task names can be arbitrary slugs. Only a ledger item pins a stage.
   const pinned=data.task&&items.find(i=>i.id===data.task);
   const namedItems=best(items,i=>explicit(i.id)?1000:explicit(i.title)?normalize(i.title).length:0);
   if(namedItems.length>1)return {reason:choices(namedItems.map(i=>i.id))};
-  if(data.task&&namedItems.length&&namedItems[0]!==pinned)return {reason:'Requested item differs from the current task pin.'};
+  if(pinned&&namedItems.length&&namedItems[0]!==pinned)return {reason:'Requested item differs from the current task pin.'};
   const named=pinned||namedItems[0];
   if(keys.size>1)return {reason:choices([...keys])};
   const [key]=keys;
   const requested=data.allDesks?.get(key)?.desk;
   if(key&&!requested)return {reason:'No desk declared for the requested key.'};
   const stageMatches=(d,s)=>matchesStageDesk(d,s.desk)&&(d.id===s.desk||data.desks.has(d.id));
-  const candidates=items.filter(i=>named?i===named:!data.task).flatMap(i=>i.stages
+  const candidates=items.filter(i=>!named||i===named).flatMap(i=>i.stages
     .filter(s=>['ready','accept','start'].includes(s.status)&&(!requested||stageMatches(requested,s))).map(s=>({i,s})));
   if(requested&&!candidates.length){
-    if(named||data.task)return {item:named?.id,reason:'The requested desk does not match the current item.'};
+    if(named)return {item:named.id,reason:'The requested desk does not match the current item.'};
     return selectDesk(data,[requested],{reason:'Objective names a declared desk'});
   }
   const kit=binding?.kit;
@@ -75,6 +78,14 @@ export function route(data,objective,binding,snapshot){
   });
   if(matches.length)return selectDesk(data,matches,{reason:objective?'Objective matches a declared desk':'Observed method links to this desk'});
   if(!desks.length)return {reason:'No desk declared'};
+  // The owner names one desk for work that no other label claims. A tie still asks.
+  // Judging or releasing a change is not making one, so those requests ask.
+  const other=/^\W*(?:please\s+)?(?:review|approve|merge|release|deploy|publish)\b/i.test(objective??'');
+  const fallback=objective&&!other&&!data.task?desks.filter(d=>d.id===data.defaultDesk):[];
+  // A short name such as Review may still mean that desk.
+  const meant=desks.filter(d=>d.id!==data.defaultDesk&&(contains(d.title)||contains(d.id.split('/').at(-1))));
+  if(fallback.length&&meant.length)return {reason:choices([...fallback,...meant].map(d=>d.title+' ('+d.id+')'))};
+  if(fallback.length)return selectDesk(data,fallback,{reason:'Default desk of this workspace'});
   return {idle:true,reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 

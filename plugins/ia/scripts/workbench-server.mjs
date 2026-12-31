@@ -16,6 +16,7 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { doorCommand } from './door.mjs';
+import {lockedKits} from './lib/locked-kits.mjs';
 import { PINNED } from './lib/cli.mjs';
 import { boundary, digest, SelectionError } from './lib/workbench-source.mjs';
 import { createWorkbench, mimeType, uri, workbenchTools } from './lib/workbench.mjs';
@@ -141,10 +142,10 @@ export function upstream(selection,home) {
 }
 
 function launch(root,version,entry) {
-  const spec=entry?{command:process.execPath,args:[entry],options:{windowsHide:true,env:{
-    ...process.env,IA_KITS_DIR:process.env.IA_KITS_DIR||join(plugin,'config','kits')
-  }}}:doorCommand({version});
-  if(spec.error)throw new Unavailable();
+  const carried=join(plugin,'config','kits'),lent=process.env.IA_KITS_DIR?undefined:lockedKits(root,carried);
+  const env={...process.env,IA_KITS_DIR:process.env.IA_KITS_DIR||lent?.dir||carried};
+  const spec=entry?{command:process.execPath,args:[entry],options:{windowsHide:true,env}}:doorCommand({version,env});
+  if(spec.error){lent?.remove();throw new Unavailable()}
   const child=spawn(spec.command,[...spec.args,'--root',root],{
     ...spec.options,cwd:plugin,stdio:['pipe','pipe','inherit']
   });
@@ -160,7 +161,9 @@ function launch(root,version,entry) {
     if(child.exitCode===null)child.kill();
   }
   child.on('error',()=>stop());
-  child.on('exit',stop);
+  child.on('exit',reason=>stop(reason));
+  // A failed spawn can emit error and close without an exit event.
+  if(lent)child.once('close',lent.remove);
   // The write can fail before the exit event arrives. Both mean unavailable.
   child.stdin.on('error',()=>stop());
   createInterface({input:child.stdout}).on('line',line=>{
@@ -381,7 +384,7 @@ export async function start(host,home){
         if(action==='verify')answer=verify(home,sessionKey,input.threadId,Date.now(),state);
         else{
           const saved=lookup(home,sessionKey);
-          if(input.personalLobby&&(!saved?.target||saved.target===authorize(cwd)))
+          if(input.personalLobby&&(!saved||saved.code==='IA-LOBBY-DESTINATION-UNRESOLVED'||saved.target===authorize(cwd)))
             throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','First select another attached repository for this task. The guard uses that selection to validate a personal handoff.');
           const target=routes.current(sessionKey);
           if(!target||target.root===authorize(cwd))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','Select another attached repository before a handoff.');

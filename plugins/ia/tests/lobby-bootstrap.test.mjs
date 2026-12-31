@@ -492,19 +492,33 @@ test('repair keeps the file mode, skips an empty group and changes nothing it ca
   assert.equal(statSync(file).mode,mode);
   assert.equal(diagnoseInstallation(home).problems.some(p=>/^IA-LOBBY-GUARD-(?:GONE|MISMATCH)$/.test(p.code)),false);
 });
-test('the diagnostic and the guard agree when a kit only offers checks',async t=>{
-  const {connect,home}=lobbyFixture(t),server=connect('Knowledge'),kitRoot=sandbox(t,'kit-');
-  await enter(server,'Update the specs');
+test('the diagnostic and the guard distinguish required checks from rules in force',async t=>{
+  const {connect,home,repos,ask}=lobbyFixture(t),server=connect('Apps'),kitRoot=sandbox(t,'kit-');
+  const fileName=join(repos.Apps,'.ia','distributions.lock.json'),lock=JSON.parse(readFileSync(fileName,'utf8'));
+  const pkg={id:'example/build-kit',version:'1.0.0',archive:'a'.repeat(64)};
+  lock.packages.push(pkg);
+  writeFileSync(fileName,JSON.stringify(lock));
+  await enter(server,'Change the dashboard');
   writeFileSync(join(kitRoot,'kit.txt'),'x');
   const dir=join(home,'ia-guard','sessions'),file=readdirSync(dir).map(f=>join(dir,f)).find(f=>JSON.parse(readFileSync(f,'utf8')).admitted);
   const saved=JSON.parse(readFileSync(file,'utf8'));
   const state=async change=>{
     writeFileSync(file,JSON.stringify({...saved,policy:{status:'scoped',desk:'d',owner:'o',revision:'r',mandates:[],moves:['Synthesis'],effects:['local-write'],covers:[['docs/']]},
-      method:{key:'delivery.change',kit:'k',version:'1',capability:'c',digest:'d',required:[],runner:['lint'],conditional:false,kitRoot,material:fingerprint(kitRoot),...change}}));
-    return (await server.call('ia_lobby_diagnose')).body.state;
+      method:{key:'delivery.change',kit:pkg.id,version:pkg.version,archive:pkg.archive,capability:'build',digest:'d',required:[],runner:['lint'],conditional:[],kitRoot,material:fingerprint(kitRoot),...change}}));
+    const patch={command:'*** Begin Patch\n*** Add File: docs/example.md\n+x\n*** End Patch'};
+    const diagnosis=(await server.call('ia_lobby_diagnose')).body.state;
+    const result=await ask('apply_patch',patch);
+    return {diagnosis,...result};
   };
-  assert.equal(await state({}),'AUTHORIZED');
-  assert.equal(await state({required:['lint']}),'METHOD_RESOLVED');
+  for(const conditional of [[],['own-worktree']]){
+    const allowed=await state({conditional});
+    assert.equal(allowed.diagnosis,'AUTHORIZED');
+    assert.equal(allowed.denied,false);
+    if(conditional.length)assert.match(allowed.additionalContext,/in force.*own-worktree/);
+    const blocked=await state({conditional,required:['lint']});
+    assert.equal(blocked.diagnosis,'METHOD_RESOLVED');
+    assert.equal(blocked.code,'IA-LOBBY-EVIDENCE-REQUIRED');
+  }
 });
 test('a stopped server ends its sessions for the guard',async t=>{
   const {connect,ask}=lobbyFixture(t),server=connect('Knowledge');
@@ -629,6 +643,7 @@ test('a personal handoff requires both an explicit request and a trusted pinned 
   rollout(home,id,folder,'',delegation(id,first.create.prompt));
   const verify=async()=> (await send({action:'verify',threadId:id})).body;
   assert.equal((await verify()).root,folder);
+  assert.doesNotMatch((await verify()).message,/original packet/i);
   assert.equal((await send(prepare)).body.create,undefined);
   assert.equal((await server.call('ia_lobby_diagnose')).body.execution.root,repos.Office);
   writeFileSync(join(home,'prefs.json'),JSON.stringify({personal_lobby_folder:repos.Office}));
@@ -712,6 +727,10 @@ test('legacy personal prompts retain their id until the delegation appears, even
       const pending=await send({...input,personalLobby:true});
       assert.equal(pending.handoffId,first.handoffId);
       assert.equal(pending.create,undefined);
+      const check=await send({action:'verify'});
+      assert.equal(check.code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+      assert.match(check.message,/--release-handoff/);
+      assert.equal(check.message,pending.message);
     }
     rollout(home,id,folder,'',delegation(id,first.create.prompt,source));
     const done=await send({action:'verify',threadId:id});
@@ -1037,4 +1056,108 @@ test('repair previews first, changes only the registered guard and refuses unpub
   assert.equal(refused({hooks:[{type:'command',command:'node C:/tools/acme-codex-pre-tool.mjs'}]}),false);
   writeFileSync(file,'{');
   assert.equal(plan(home).ok,false);
+});
+
+const routingProject={members:[{name:'Apps',terms:[]},{name:'Office',terms:['office app']}]};
+test('restrictions apply to the affected project regardless of the subject or intent to push',()=>{
+  for(const text of ['We must not touch Office','Fix the login bug in Apps. The fix must not change Office',
+    'Fix the login bug in Apps with no changes to Office','We want no changes to Office','Do not push changes to Office','Do not commit to Office',
+    'Do not put changes in Office','Fix the login bug. We must not change Office']){
+    assert.equal(resolveIntent(routingProject,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+    assert.equal(resolveIntent(routingProject,text,'Apps').code,undefined,text);
+  }
+});
+
+test('a modifier or time limit keeps the restriction on a named repository',()=>{
+  for(const text of ['Keep Office completely unchanged','Always leave Office as it is',
+    'Just leave Office out of this task','Office is to remain untouched','Office is to be left alone',
+    'Office must not change at all','Office must not change until Friday','Office must not change for now']){
+    assert.equal(resolveIntent(routingProject,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+    assert.equal(resolveIntent(routingProject,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  }
+});
+
+test('reports about users, entries and a freeze still allow their explicit destination',()=>{
+  for(const text of ['Fix the login bug that keeps users out of Office','Keep deleted entries out of the Office list',
+    'Office has been frozen since the last update. Fix it','Office must not change the date format when it saves'])
+    assert.equal(resolveIntent(routingProject,text,'Office').code,undefined,text);
+  for(const text of ['Keep your changes out of Office','Keep all edits away from Office','Office has been frozen'])
+    assert.equal(resolveIntent(routingProject,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+});
+
+test('a deferred repository is never selected automatically',()=>{
+  for(const text of ['Office should be ignored','Office has to wait','Office must be excluded',
+    'Office needs to stay as it is','Office should be skipped','Office should continue to wait'])
+    assert.equal(resolveIntent(routingProject,text+'. Fix the login bug').code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+  for(const text of ['Office needs a new field','Office must load faster'])
+    assert.deepEqual(resolveIntent(routingProject,text).targets,['Office'],text);
+});
+
+test('leaving a note or a screen is distinct from excluding the project',()=>{
+  for(const text of ['Fix the crash when users save and leave Office','Fix the crash and leave a test in Office',
+    'Please leave a note in the Office changelog']){
+    assert.equal(resolveIntent(routingProject,text).code,'IA-LOBBY-DESTINATION-AMBIGUOUS',text);
+    assert.equal(resolveIntent(routingProject,text,'Office').code,undefined,text);
+  }
+  for(const text of ['Please leave Office alone','Fix the login page and leave Office alone'])
+    assert.equal(resolveIntent(routingProject,text,'Office').code,'IA-LOBBY-DESTINATION-CONFLICT',text);
+});
+
+test('a redirected unclaimed personal handoff reuses the prompt under the new selection once',async t=>{
+  const {connect,home,repos,ask}=lobbyFixture(t),server=connect('Apps');
+  registerPersonal(home,repos);
+  const send=async()=> (await server.call('ia_lobby_handoff',{action:'prepare',packet,personalLobby:true,projectId:'personal'})).body;
+  await enter(server,'Change the floor builder');
+  const first=await send();
+  await enter(server,'Package the plugin');
+  const again=await send();
+  assert.equal(again.handoffId,first.handoffId);
+  assert.deepEqual(again.create,first.create);
+  const create=()=>ask('mcp__codex_app__create_thread',again.create);
+  assert.equal((await create()).denied,false);
+  assert.equal((await create()).code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+});
+
+test('registration changes cannot hide an existing thread the guard never claimed',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos),id=randomUUID();
+  const send=async args=>(await server.call('ia_lobby_handoff',args)).body;
+  const request={action:'prepare',packet,personalLobby:true,projectId:'personal'};
+  await enter(server,'Change the floor builder');
+  const first=await send(request);
+  rollout(home,id,folder,'',delegation(id,first.create.prompt));
+  linkLobby(home,'replacement');
+  await enter(server,'Change the floor builder');
+  for(const args of [{action:'verify',threadId:id},{...request,projectId:'replacement'},{action:'prepare',projectId:'ordinary',packet}]){
+    const check=await send(args);
+    assert.equal(check.threadId,id);
+    assert.equal(check.handoffId,first.handoffId);
+    assert.equal(check.verified,false);
+    assert.equal(check.code,'IA-LOBBY-HANDOFF-UNCERTAIN');
+    assert.equal(check.create,undefined);
+  }
+});
+
+test('failed selections keep their own refusal during a personal handoff',async t=>{
+  const {connect}=lobbyFixture(t),server=connect('Apps');
+  for(const [objective,reason] of [['Fix the remote','UNAVAILABLE'],['Write the drafts','PREVIEW'],
+    ['Connect the plugin to the floor builder','AMBIGUOUS']]){
+    const {session}=await enter(server,objective);
+    const result=await server.call('ia_lobby_handoff',{action:'prepare',packet,personalLobby:true,projectId:'personal'});
+    assert.equal(result.refused,'IA-LOBBY-DESTINATION-'+reason);
+    assert.equal(result.body.error.next,session.body.error.next);
+  }
+});
+
+test('personal preparation identifies the project id setting and package pin to repair',async t=>{
+  const {connect,home,repos}=lobbyFixture(t),server=connect('Apps');
+  const folder=registerPersonal(home,repos);
+  const failure=async projectId=>{
+    linkLobby(home,projectId);
+    await enter(server,'Change the floor builder');
+    return (await server.call('ia_lobby_handoff',{action:'prepare',packet,personalLobby:true,projectId:'personal'})).body.error;
+  };
+  for(const value of [undefined,' personal ','',42])assert.match((await failure(value)).message,/codexProjectId/);
+  writeFileSync(join(folder,'package.json'),JSON.stringify({dependencies:{'@inventarch/cli':'0.1.0'}}));
+  assert.match((await failure('personal')).message,/package\.json/);
 });

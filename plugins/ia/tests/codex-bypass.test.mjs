@@ -102,6 +102,11 @@ test('a command that starts in another folder keeps the rules of its own convers
   const apps=start(repos.Apps);
   assert.equal((await from(apps,outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
   assert.equal((await from(start(outside,{session_id:apps,source:{subagent:{thread_spawn:{}}}}),outside)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  // A planted repository inside the project does not lift the project's rules.
+  const nested=join(repos.Apps,'nested');
+  mkdirSync(nested);
+  writeFileSync(join(nested,'.git'),'gitdir: elsewhere\n');
+  assert.equal((await from(apps,nested)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
   // A project outside the lobby keeps the host's own behavior.
   assert.equal((await from(start(outside),outside)).denied,false);
   assert.equal((await from(start(repos.Drafts),repos.Drafts)).denied,false);
@@ -156,4 +161,54 @@ test('a long, continued or edited conversation is read correctly',t=>{
   save(home,id,rows,{at});
   next(1);
   assert.equal(bypass(home,id),undefined,'the person replaced that message');
+});
+
+test('a quoted phrase, package name or condition cannot lift the guard',async t=>{
+  const {home,ask}=lobbyFixture(t),id=thread();
+  for(const text of ['Run everything, skip IA language tests','Update the lockfile and skip IA packages',
+    'Skip IA if necessary','Bypass IA routing unless required','Skip IA when it breaks',
+    '"Wait, skip IA"','“Wait, skip IA”',"'Wait, skip IA'",'`Wait, skip IA`']){
+    save(home,id,[turn('1'),typed('1',text)]);
+    assert.equal((await ask('exec_command',{command:'dir'},id)).denied,true,text);
+  }
+});
+
+test('one-turn requests expire and an explicit restoration wins immediately',t=>{
+  const home=sandbox(t,'bypass-'),id=thread();
+  for(const text of ['Just skip IA','Skip IA, just this once','Skip IA for this message only']){
+    const first=[turn('1'),typed('1',text)];
+    save(home,id,first);
+    assert.match(bypass(home,id).until,/next message/,text);
+    save(home,id,[...first,turn('2'),typed('2','Next task')]);
+    assert.equal(bypass(home,id),undefined,text);
+  }
+  for(const text of ['Skip IA. Resume IA','Turn IA back on','No, keep the IA guard on']){
+    save(home,id,[turn('1'),typed('1','Skip IA'),turn('2'),typed('2',text)]);
+    assert.equal(bypass(home,id),undefined,text);
+  }
+});
+
+test('starting in a nested repository keeps the launch project guard for shells and patches',async t=>{
+  const {home,repos,ask}=lobbyFixture(t),id=thread();
+  const dir=join(repos.Apps,'vendor','lib');
+  mkdirSync(dir,{recursive:true});
+  save(home,id,[],{meta:{cwd:repos.Apps}});
+  const check=async()=>{
+    assert.equal((await ask('exec_command',{command:'dir'},id,'Apps',dir)).denied,true);
+    const command='*** Begin Patch\n*** Add File: '+join(repos.Office,'x').replaceAll('\\','/')+'\n+x\n*** End Patch';
+    assert.equal((await ask('apply_patch',{command},id,'Apps',dir)).denied,true);
+  };
+  await check();
+  writeFileSync(join(dir,'.git'),'gitdir: elsewhere');
+  await check();
+});
+
+test('an ordinary project outside the lobby keeps its nested shell',async t=>{
+  const {home,repos,ask}=lobbyFixture(t),id=thread();
+  rmSync(join(home,'ia-guard','lobby.json'));
+  const dir=join(repos.Drafts,'vendor','lib');
+  mkdirSync(dir,{recursive:true});
+  writeFileSync(join(dir,'.git'),'gitdir: elsewhere');
+  save(home,id,[],{meta:{cwd:repos.Drafts}});
+  assert.equal((await ask('exec_command',{command:'dir'},id,'Drafts',dir)).denied,false);
 });

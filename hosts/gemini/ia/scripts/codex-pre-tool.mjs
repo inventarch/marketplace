@@ -8,7 +8,7 @@ import { bypass, conversation } from './lib/codex-bypass.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
-import { confined, refusal, readAdvice } from './lib/codex-policy.mjs';
+import { confined, inForce, refusal, readAdvice } from './lib/codex-policy.mjs';
 import { registry } from './lib/personal-lobby.mjs';
 import { inspect } from './lib/codex-enrollment.mjs';
 import { CODES, codeOf, enrolled, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
@@ -52,7 +52,9 @@ function elsewhere(home,event,cwd){
   const from=realpathSync.native(known),project=projectTrust(home,from);
   if(!project)return false;
   const path=relative(project,cwd);
-  if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep))return false;
+  // A repository inside the project ends the search for its trust entry. It must
+  // not end the project's rules, or a planted .git would lift them.
+  if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep)&&projectTrust(home,cwd)===project)return false;
   const lobby=registry(home,from,dir=>projectTrust(home,dir));
   if(lobby.state||lobby.broken)return true;
   try{
@@ -152,7 +154,7 @@ async function evaluate(event,home){
   }
   return output({additionalContext:diagnostic?
     'IA read-only recovery. Only this repository-scoped GitHub PR read was verified. No execution or write permission.':
-    advice||'IA workspace and session verified. Preserve the current mandate and task scope.'});
+    (advice||'IA workspace and session verified. Preserve the current mandate and task scope.')+inForce(record)});
 }
 
 // Node resolves links in its own URL. Resolve them here too, or a linked path

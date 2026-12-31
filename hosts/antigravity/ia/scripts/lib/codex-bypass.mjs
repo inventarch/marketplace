@@ -8,9 +8,12 @@ import {join} from 'node:path';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const lead='(?:(?:yes|yeah|yep|ok|okay|sure|please|just|and|then|now|so|also|but|go ahead and|let\'?s|you can|you may|i want you to)[\\s,:-]+)*';
 const name='(?:the\\s+)?IA(?![\\w/-]|\\.\\w)';
-const skip=new RegExp('^'+lead+'(?:skip|bypass)\\s+'+name+'(?!\\s+(?:is|was|isn\'t|wasn\'t|does|doesn\'t|did|didn\'t|has|should|must|means|works?)\\b)','i');
+const skip=new RegExp('^'+lead+'(?:skip|bypass)\\s+'+name,'i');
 const later=new RegExp('(?:,|;|\\band|\\bthen|\\s-)\\s+(?:please\\s+|just\\s+)?(?:skip|bypass)\\s+'+name,'i');
 const resume=new RegExp('(?:^'+lead+'|(?:,|;|\\band|\\bthen|\\s-)\\s+)(?:resume|re-?enable|restore|enforce|use|stop\\s+(?:skipping|bypassing)|(?:don\'?t|do not|never)\\s+(?:skip|bypass))\\s+'+name,'i');
+const restore=/^(?:no[, ]+|please )?(?:turn|keep) (?:the )?IA(?: guard)? (?:back )?on\b/i;
+// Without a boundary after the object, "skip IA packages" could disable the guard.
+const ending=/^(?:\s+(?:routing|guard|enforcement))?(?:$|[.,;:!]| +(?:-|and\b|then\b|for\b|just\b|once\b|only\b|please\b|now\b))/i;
 const doubt=/\b(?:don'?t|do not|never|not|cannot|can'?t|won'?t|without|if|whether|unless|should|would|could|may i|why|how|what|when|says?|said)\b/i;
 
 // Returns 'message' (until the person's next message), 'conversation', 'resume'
@@ -18,18 +21,20 @@ const doubt=/\b(?:don'?t|do not|never|not|cannot|can'?t|won'?t|without|if|whethe
 export function intent(text){
   let found;
   const plain=text.replace(/^\s*(```|~~~)[\s\S]*?(?:^\s*\1.*$|$(?![\s\S]))/gm,'\n').replaceAll('\u2019','\'');
-  for(const row of plain.split(/\r?\n/)){
+  for(const raw of plain.split(/\r?\n/)){
+    // Keep a placeholder so removing a quotation cannot join two directives.
+    const row=raw.replace(/"[^"]*"|“[^”]*”|‘[^']*'|(?<!\w)'[^']*'(?!\w)|`[^`]*`/g,'…');
     if(/^\s*>/.test(row))continue;
     for(const part of row.split(/(?<=[.!?])[*_]*\s+/)){
       const line=part.replace(/^[\s*_#\\-]+|[\s*_\\]+$/g,'');
-      const back=resume.exec(line);
+      const back=resume.exec(line)??restore.exec(line);
       const at=line.endsWith('?')?null:skip.exec(line)??later.exec(line);
-      const lifts=at&&!doubt.test(line.slice(0,at.index));
-      // "Skip it here, then restore it" covers this message.
-      if(back){found=lifts&&at.index<back.index||found&&found!=='resume'?'message':'resume';continue}
+      const tail=at&&line.slice(at.index+at[0].length);
+      const lifts=at&&!doubt.test(line.slice(0,at.index))&&ending.test(tail)&&!/\b(?:if|when|unless)\b/i.test(tail);
+      // A later sentence restoring the guard takes effect immediately.
+      if(back){found=lifts&&at.index<back.index?'message':'resume';continue}
       if(!lifts)continue;
-      // A limit belongs to this clause: "for this repair only, then ...".
-      found=/(?<![\w-])(?:only|once|just)\b/i.test(line.slice(at.index+at[0].length).split(/[,;:]|\s-\s/)[0])?'message':'conversation';
+      found=/(?<![\w-])(?:only|once|just)\b/i.test(line.slice(at.index))?'message':'conversation';
     }
   }
   return found;

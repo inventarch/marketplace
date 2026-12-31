@@ -1,4 +1,4 @@
-import {authority,constraints,seatLimits,shellRestrictions,localShell} from './codex-policy.mjs';
+import {authority,constraints,seatLimits,shellRestrictions,shellUnlimited} from './codex-policy.mjs';
 import {discover,observedMethod} from './desk-discovery.mjs';
 import {deskSetup,deskSuggestions,deskPanel} from './desk-setup.mjs';
 import { randomUUID } from 'node:crypto';
@@ -225,7 +225,7 @@ export function createWorkbench(directory,authorize,nativeCall,privateSource=()=
       const policy={...constraints(data,current.position),seat:seatLimits(data,current)};
       const source=privateSource(session);
       const limits=shellRestrictions(policy);
-      const personal=source?{source,shellRestrictions:limits.length||localShell({policy})?limits:undefined}:undefined;
+      const personal=source?{source,shellRestrictions:limits.length||shellUnlimited(policy)?limits:undefined}:undefined;
       // Rebuild the same bounded display data on open and poll. Never forward
       // policy, private instructions, method text, or the user's objective.
       current.session=sessionEvidence(data,policy,binding,methods.has(session));

@@ -115,11 +115,10 @@ export function prepare(home,thread,route,name,{packet,projectId,personalLobby},
   // their idempotency key after a redirect, once their actual root is proven.
   const oldJob=!!personalRoot&&previous?.projectId===projectId&&previous.job===jobFor(previous.target);
   const same=previous?.job===job||oldJob&&made?.root===personalRoot;
-  // The old prompt named a repository. Do not issue a different prompt or id
-  // while a Desktop thread with that original prompt could still appear.
-  if(oldJob&&!previous.kind&&previous.state==='prepared'&&!made.verified&&!made.threadId)
-    return {...made,code:'IA-LOBBY-HANDOFF-UNCERTAIN',
-      message:'An earlier packet named the repository. Verify the existing handoff before retrying. If no thread was created, the operator can release it.'};
+  // Verification may find a thread that the guard never had a chance to claim.
+  // Keep its id and instructions visible instead of issuing a new prompt.
+  if(made?.code==='IA-LOBBY-HANDOFF-UNCERTAIN'&&
+    (made.state==='requested'&&made.threadId||oldJob&&!previous.kind&&previous.state==='prepared'))return made;
   // The same request again is the thread that exists, never another one.
   if(made?.verified&&same)return made;
   const answer=(id,prompt)=>({handoffId:id,state:'prepared',destination:name,create:{prompt,target:{type:'project',projectId,environment:{type:'local'}}}});
@@ -128,7 +127,7 @@ export function prepare(home,thread,route,name,{packet,projectId,personalLobby},
   if(same&&previous.state==='prepared'&&!made.threadId&&made.code===undefined){
     const prompt=render(previous.id,name,packet,personalRoot);
     if(digest(prompt)===previous.prompt){
-      write(home,thread,{...previous,generation:route.nonce});
+      write(home,thread,{...previous,target:route.target,generation:route.nonce});
       return {...answer(previous.id,prompt),message:'This is the prompt prepared earlier. If create_thread already ran with it, verify instead of creating again.'};
     }
   }
@@ -240,13 +239,7 @@ export function verify(home,thread,threadId,now=Date.now(),state){
   const legacy=record.kind===undefined&&['prepared','requested','misrooted','absent'].includes(record.state);
   const personal=record.kind==='personal-lobby'||legacy&&!!registered;
   const base={handoffId:record.id,destination:personal?'Personal Lobby':record.name};
-  if(personal&&(!registered||!legacy&&registered!==record.personalRoot)){
-    // A guard claim already turns a prepared record into a request on read.
-    // Only outstanding or previously verified requests need reconciliation.
-    const pending=['requested','verified'].includes(record.state);
-    return {...base,state:record.state,verified:false,code:pending?'IA-LOBBY-HANDOFF-UNCERTAIN':'IA-LOBBY-HANDOFF-MISMATCH',
-      message:state?.handoffIssue??'The personal lobby registration no longer verifies. Check the original project and folder before retrying.'};
-  }
+  const stale=personal&&(!registered||!legacy&&registered!==record.personalRoot);
   const expected=personal?registered:record.target;
   const matches=[];
   for(const file of conversations(home,record.requested??record.at)){
@@ -264,12 +257,23 @@ export function verify(home,thread,threadId,now=Date.now(),state){
     try{root=realpathSync.native(meta.cwd)}catch{ /* a missing folder is a mismatch */ }
     // Both the registration and the thread must resolve to this directory.
     // Desktop can spell it with a trailing separator or via a local alias.
-    matches.push({id:meta.id,intact,rooted:root===expected||personal&&!!root&&relative(expected,root)===''});
+    matches.push({id:meta.id,intact,rooted:!stale&&(root===expected||personal&&!!root&&relative(expected,root)==='')});
   }
   const uncertain=message=>({...base,state:'requested',verified:false,code:'IA-LOBBY-HANDOFF-UNCERTAIN',message});
   const chosen=threadId&&matches.find(m=>m.id===threadId);
   if(matches.length>1&&!chosen)return uncertain('More than one conversation carries this handoff. Verify again with the threadId to keep, and archive the others in Codex.');
+  if(stale){
+    // A visible thread proves a request, never its authority. A prepared record
+    // without such a thread can still be replaced after a registration change.
+    const match=chosen??matches[0];
+    if(match&&['prepared','requested','verified'].includes(record.state))
+      return {...uncertain('A thread carries this handoff. Check the original personal lobby registration before continuing.'),threadId:match.id};
+    const pending=['requested','verified'].includes(record.state);
+    return {...base,state:record.state,verified:false,code:pending?'IA-LOBBY-HANDOFF-UNCERTAIN':'IA-LOBBY-HANDOFF-MISMATCH',
+      message:state?.handoffIssue??'The personal lobby registration no longer verifies. Check the original project and folder before retrying.'};
+  }
   if(!matches.length){
+    if(legacy&&personal&&record.state==='prepared')return {...uncertain('An earlier packet named the repository. Verify the existing handoff before retrying. If no thread was created, the operator can run lobby-repair.mjs --release-handoff '+record.id+'.'),state:'prepared'};
     // The guard marks a request. Without a guard only the thread itself shows it.
     if(record.state==='prepared')return {...base,state:'prepared',verified:false,message:'No thread carries this handoff. Create it, or verify again shortly if you just did.'};
     if(record.state==='misrooted')return {...base,state:'misrooted',verified:false,message:'The earlier thread had the wrong root and is gone. Prepare again with the right project.'};

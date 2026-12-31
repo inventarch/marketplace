@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Keep lobby restrictions and handoff retries consistent",
+  "summary": "The lobby asks before selecting a deferred repository and respects explicit exclusions. Quoted and conditional requests leave the guard active. A nested repository keeps the launch project's restrictions on shell commands and patches. A personal handoff can be retried after a redirect, and a changed registration no longer hides an existing thread. Failed selections retain their original recovery steps.",
+  "plugins": [
+    "ia"
+  ]
+}

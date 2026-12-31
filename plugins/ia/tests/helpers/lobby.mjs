@@ -108,7 +108,8 @@ export function lobbyFixture(t){
   async function ask(tool_name,tool_input={},session_id='one',from='Apps',cwd=repos[from]){
     const answer=(await guard({hook_event_name:'PreToolUse',cwd,session_id,tool_name,tool_input},home))?.hookSpecificOutput;
     const reason=answer?.permissionDecisionReason??'';
-    return {denied:answer?.permissionDecision==='deny',reason,code:reason.split(': ')[0],detail:reason?JSON.parse(reason.split('\n').at(-1)):undefined};
+    return {denied:answer?.permissionDecision==='deny',reason,code:reason.split(': ')[0],additionalContext:answer?.additionalContext,
+      detail:reason?JSON.parse(reason.split('\n').at(-1)):undefined};
   }
   return {home,iaHome,repos,trust,connect,ask};
 }

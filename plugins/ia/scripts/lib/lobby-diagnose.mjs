@@ -167,7 +167,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
       if(p?.status==='scoped'||p?.shellOnly){
         authorization={conversation:record.thread.slice(0,12),workspace:record.owner,root:active.root,session:session.record,
           desk:p.workspaceOnly||p.shellOnly?null:p.desk,mandates:p.mandates,capability:p.capability??null,moves:p.moves,effects:p.effects,covers:p.covers,
-          localShell:localShell({...record,peer:!!route&&route.origin!==active.root,crossed:route?.crossed})?'host':'restricted',
+          localShell:localShell({...record,peer:!!route&&route.origin!==active.root,crossed:route?.crossed}),
           shellRestrictions:shellRestrictions(p),
           method:m?{key:m.key,kit:m.kit,version:m.version,capability:m.capability,digest:m.digest}:null,
           revision:p.revision,generation:record.generation,expires:session.expires,
@@ -176,7 +176,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
       if(p?.status==='scoped'){
         // This summarizes one resolved method. Every operation is still checked on its own.
         if(m&&!m.required.length&&p.moves.includes(m.key==='delivery.change'?'Synthesis':'Observation')&&
-          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length)&&!m.conditional)&&
+          (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length))&&
           (!p.stage||p.stage.actor===p.owner&&(p.stage.status==='start'||m.key!=='delivery.change'&&p.stage.status==='accept'))&&
           attempt(()=>fingerprint(m.kitRoot))===m.material)status='AUTHORIZED';
         if(!hasCoverage(p.covers))add('IA-LOBBY-COVERAGE',

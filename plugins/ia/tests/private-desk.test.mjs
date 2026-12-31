@@ -35,7 +35,7 @@ test('private preferences enter the trusted host once without appearing in proje
   assert.equal(context.directory.filter(d=>d.word==='desk').length,0);
   const session=await server.call('ia_session');
   assert.equal(session.body.root,repos.Apps);
-  assert.equal((await ask('exec_command',{cmd:'rg seeds'})).denied,false);
+  assert.equal((await ask('exec_command',{command:'rg seeds'})).denied,true);
   assert.equal((await ask('apply_patch',{command:'*** Begin Patch\n*** Add File: seeds\n+x\n*** End Patch'})).denied,true);
   const diag=await server.call('ia_lobby_diagnose');
   const folder=join(home,'ia-guard','sessions');
