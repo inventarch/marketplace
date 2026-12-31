@@ -21,7 +21,7 @@ function stage(name,data){
   else assert.ok(existsSync(file)&&read(file)===data,name+' differs from the qualified build');
 }
 if(mode==='--write')mkdirSync(folder,{recursive:true});
-const parts=['explorer-1.txt','explorer-2.txt','explorer-3.txt','explorer-4.txt'];
+const parts=['explorer-1.txt','explorer-2.txt','explorer-3.txt','explorer-4.txt','explorer-5.txt'];
 const bundle=html?read(html):parts.map(p=>json(join(folder,p))).join('');
 assert.ok(bundle.includes('ia.workbench/1')&&bundle.includes("default-src 'none'")&&!/<script[^>]*\bsrc\s*=/i.test(bundle));
 // Preserve the 256 KiB per-file catalogue bound, UTF-8 reviewability and byte identity.

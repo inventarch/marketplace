@@ -926,3 +926,20 @@
     rationale "The address was fixed in the plugin, so trying a staging or local server meant editing shipped files or setting a system variable. A person should choose it where they connect. A fixed list keeps the sign-in away from an address nobody reviewed. The kit registry follows because kits and account should come from one server. The servers refuse the earlier fixed client claude-code. Limits: with Production, kits still come from api.inventarch.dev, the registry built into the pinned CLI, until a CLI release changes it; a computer that tried that client keeps it until claude mcp logout; Gemini CLI and Google Antigravity publish no identity the servers admit, so they cannot sign in yet; the list needs Claude Code 2.1.271 or later, and an older one cannot load the plugin; the host shows the addresses, since an option carries no separate label. This supersedes public-account-connector. Options considered: (1) Keep the fixed address and use a system variable; (2) A Server option with a fixed list; (3) A free address field. Chosen: (2)."
   relationships
     supersedes @decision public-account-connector
+
+# The Personal Lobby's bootstrap and one contract for its server and guard (2026-12-29).
+
+@decision public-lobby-bootstrap
+  meaning
+    says "A Codex conversation may select another attached repository and establish that repository's own session before any desk is authorized. Selection never grants execution."
+  work
+    title "Establish a destination session from the Personal Lobby"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can a conversation reach the repository its objective names without already holding authority there?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The core ships the Codex lobby, its session records and an optional tool guard. A closed list of typed operations is available before authorization: intake, browsing, session, diagnosis, project discovery and a prepared handoff. No shell, file or unknown tool is on it. A session record names its conversation, root, generation, build and expiry, and a redirect ends it. The server and the guard compare the digest of the code they run, so a stale server is named. Every refusal carries a code and one corrective step. A handoff carries information and never authority. A launch repository without IA keeps its own tools without a session, and one that has only the IA language keeps them after it opens its session. In a lobby, the guard confines patches, known path arguments and working folders to the launch repository until a redirect ends that exemption. Without a lobby, a language-only project with a session can start its shell in another folder. The person can lift the guard for one conversation by typing \"Skip IA\" or \"Bypass IA\"; only text that Codex marks as the person's own counts, and \"Resume IA\" ends it. An operator registers the guard with scripts/lobby-repair.mjs, which previews by default. The plugin's own Codex hooks stay empty."
+    rationale "The guard asked for a desk before a session could establish one, so its own diagnostics were blocked. The server lives as long as the host and the guard is new for every call, so an edited plugin folder left two builds in one conversation under one version number. One generic refusal hid missing bindings, missing mandates and stale software. A repository without IA records cannot reach an authorized state, so refusing its tools would lock it permanently; the owner accepted that exemption on 2026-12-29 against one reviewer's preference for an allow-list. The same day the owner accepted that an exempt shell can write any folder the host allows, that IA_WORKBENCH_DISABLED=1 turns the guard off and that the handoff credential check knows common formats only. The owner asked for the typed bypass after the live trial, where the guard ignored that request and the whole hook had to be disabled."

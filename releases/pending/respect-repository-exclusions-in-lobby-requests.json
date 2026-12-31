@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Respect repository exclusions in lobby requests",
+  "summary": "The personal lobby keeps work out of a repository you exclude or mark read only. When a request could describe either a restriction or a bug, IA asks for a destination. An explicit selection can settle a bug report such as a list that never loads.",
+  "plugins": [
+    "ia"
+  ]
+}

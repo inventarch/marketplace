@@ -195,18 +195,24 @@ export function preview(root) {
     edges:edges.filter(e=>ids.has(e.to)),truncated};
 }
 
-export async function admitted(call) {
+import { describeContext } from './workbench-context.mjs';
+export async function admitted(call,root) {
   const scope=await call('ia_scope',{});
   const {records,revision}=await call('ia_records',{within:scope.token});
   if (revision!==scope.revision) throw Error('stale');
   const field=(r,key)=>r.sections.flatMap(s=>s.fields??[]).find(f=>f.key===key)?.value?.text;
-  const rows=records.filter(r=>r.source?.path?.replaceAll('\\','/').startsWith('.ia/src/'));
+  // Use the admitted journal projection only. Never open a journal, payload or task prompt.
+  const journal=r=>r.band===0 && ['run','observation'].includes(r.discriminator) &&
+    r.source?.path?.replaceAll('\\','/').startsWith('.ia/work/runner-evidence/');
+  const rows=records.filter(r=>r.source?.path?.replaceAll('\\','/').startsWith('.ia/src/')||journal(r));
   const owners=rows.filter(r=>r.discriminator==='workspace');
   const owner=owners.length===1?owners[0]:owners.find(r=>r.source.path.replaceAll('\\','/')==='.ia/src/workspace.ia');
   if (!owner) throw Error('missing or ambiguous owner');
   const items=rows.map(r=>({
     id:r.identity,word:r.discriminator,title:(field(r,'title')||r.displayName||r.name).slice(0,512),
-    locator:r.identity,summary:field(r,'says')?.slice(0,2048),status:field(r,'status')?.slice(0,128)
+    locator:r.identity,summary:(journal(r)&&r.discriminator==='observation'?
+      ['runner-journal',field(r,'observed-at'),field(r,'verdict'),field(r,'says')].filter(Boolean).join(' · '):field(r,'says'))?.slice(0,2048),
+    status:journal(r)?'Journal evidence':field(r,'status')?.slice(0,128)
   })).sort((a,b)=>Number(isWork(b))-Number(isWork(a)));
   // A typed work field (for example milestone.plan) is a record reference.
   // The native graph traverses predicates separately. Resolve only unique
@@ -218,7 +224,7 @@ export async function admitted(call) {
   }
   const edges=[];
   for (const row of rows) {
-    for (const {key,value} of row.sections.find(section=>section.name==='work')?.fields??[]) {
+    for (const {key,value} of row.sections.flatMap(section=>section.fields??[])) {
       for (const ref of value?.kind==='list'?value.items:[value]) {
         if(ref?.kind!=='ref')continue;
         const to=references.get(JSON.stringify([ref.discriminator,ref.name]));
@@ -226,5 +232,7 @@ export async function admitted(call) {
       }
     }
   }
-  return {title:owner.displayName||owner.name,owner:owner.identity,revision,items,truncated:false,edges,token:scope.token};
+  const data={title:owner.displayName||owner.name,owner:owner.identity,revision,items,truncated:false,edges,token:scope.token};
+  if(root)describeContext(rows,data,path=>readSmall(root,path),digest);
+  return data;
 }
