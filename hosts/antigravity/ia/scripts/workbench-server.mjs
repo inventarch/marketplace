@@ -362,7 +362,7 @@ export async function start(host,home){
         if(action==='verify')answer=verify(home,sessionKey,input.threadId,Date.now(),state);
         else{
           const saved=lookup(home,sessionKey);
-          if(input.personalLobby&&(!saved?.target||saved.target===authorize(cwd)))
+          if(input.personalLobby&&(!saved||saved.code==='IA-LOBBY-DESTINATION-UNRESOLVED'||saved.target===authorize(cwd)))
             throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','First select another attached repository for this task. The guard uses that selection to validate a personal handoff.');
           const target=routes.current(sessionKey);
           if(!target||target.root===authorize(cwd))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','Select another attached repository before a handoff.');
