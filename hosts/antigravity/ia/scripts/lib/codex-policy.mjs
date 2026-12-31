@@ -1,6 +1,7 @@
 import {lstatSync,readFileSync,readdirSync,realpathSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import { dirname, isAbsolute,join,relative,resolve,sep } from 'node:path';
+import {namesSecret} from './repository.mjs';
 import {digest,readSmall} from './workbench-source.mjs';
 import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
@@ -199,6 +200,15 @@ function nested(root,target){
   for(let dir=dirname(target);!escape(relative(root,dir))&&relative(root,dir);dir=dirname(dir))
     if(lstatSync(join(dir,'.git'),{throwIfNoEntry:false}))return true;
   return false;
+}
+// A shell call, in the folder where Codex starts it.
+const starts=new Set([...terminals,'shell','local_shell','unified_exec']);
+export const startsOutside=(event,root)=>starts.has(event.tool_name)&&escape(relative(root,event.cwd));
+// A patch may write about a key file. It may not name one as its target.
+export function secretIn({tool_name:tool,tool_input:input}){
+  if(['apply_patch','Write','Edit'].includes(tool))return (patchTargets(input)??[]).some(namesSecret);
+  const look=(value,depth=0)=>depth>8||(typeof value==='string'?namesSecret(value):!!value&&typeof value==='object'&&Object.values(value).some(v=>look(v,depth+1)));
+  return look(input);
 }
 export function confined(event,root){
   const {tool_name:tool,tool_input:input={}}=event;

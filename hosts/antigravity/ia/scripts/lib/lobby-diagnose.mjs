@@ -3,7 +3,7 @@
 import {existsSync,lstatSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
 import {isAbsolute,join,resolve} from 'node:path';
 import {boundary,SelectionError} from './workbench-source.mjs';
-import {lookup,pinnedDoor,unresolved,verifyRoute} from './codex-route.mjs';
+import {lookup,pinnedDoor,unresolved,verifyOrdinary,verifyRoute} from './codex-route.mjs';
 import {temporaryDoor} from './temporary-door.mjs';
 import {inspect} from './codex-enrollment.mjs';
 import {readBindings} from './binding.mjs';
@@ -124,8 +124,9 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
     add('IA-LOBBY-INSTALLATION',error instanceof SelectionError?error.message:'The launch workspace metadata cannot be verified.');
   }
   const state=attempt(()=>lobby?.snapshot());
-  if(trusted&&registry(home,cwd,authorize).broken)
-    add('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.');
+  const lobbied=trusted?registry(home,cwd,authorize):{};
+  if(lobbied.broken)add(lobbied.code??'IA-LOBBY-REGISTRY',lobbied.why??'A lobby is configured, but its registry does not verify.');
+  if(state&&!state.repositories)problems.push({code:'IA-LOBBY-IDENTITY',message:'The lobby list has no repository identities, so worktrees and ordinary repositories cannot be selected.',next:CODES['IA-LOBBY-IDENTITY']});
   let destination=null,target,status='UNRESOLVED',route,unread=false;
   if(thread)try{
     route=lookup(home,thread);
@@ -136,9 +137,14 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
         add(route.code??'IA-LOBBY-DESTINATION-UNRESOLVED',unresolved(route));
       }else{
         if(route.origin!==cwd)throw new LobbyError('IA-LOBBY-ROUTE-STALE','The selection belongs to another project folder.');
-        target=verifyRoute(home,route,authorize);
-        destination={...destination,root:target.root,admission:'installed'};
-        status='VERIFYING';
+        if(route.ordinary){
+          destination={...destination,root:verifyOrdinary(home,route,authorize),admission:'ordinary'};
+          status='ORDINARY';
+        }else{
+          target=verifyRoute(home,route,authorize);
+          destination={...destination,root:target.root,admission:'installed'};
+          status='VERIFYING';
+        }
       }
     }else if(state)add('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
   }catch(error){
@@ -193,7 +199,8 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
   if(thread)try{const h=readHandoff(home,thread);if(h)handoff={handoffId:h.id,destination:h.personalRoot?'Personal Lobby':h.name,state:h.state,threadId:h.threadId??null}}catch{add('IA-LOBBY-HANDOFF-MISMATCH','The handoff record cannot be verified.')}
   const seen=new Set();
   const listed=problems.filter(p=>{const key=p.code+p.message;return !seen.has(key)&&seen.add(key)});
-  return {schema:'ia.lobby-diagnostic/1',state:status,ok:!listed.some(p=>!['IA-LOBBY-BINDING-MISSING','IA-LOBBY-COVERAGE','IA-LOBBY-INSTALL-UNCONFIRMED','IA-LOBBY-GUARD-ABSENT'].includes(p.code)),
-    launch,lobby:{active:!!state,attached:state?.members.map(m=>({name:m.name,admission:m.selection.kind==='preview'?'preview':'installed'}))??[]},
+  return {schema:'ia.lobby-diagnostic/1',state:status,ok:!listed.some(p=>!['IA-LOBBY-IDENTITY','IA-LOBBY-BINDING-MISSING','IA-LOBBY-COVERAGE','IA-LOBBY-INSTALL-UNCONFIRMED','IA-LOBBY-GUARD-ABSENT'].includes(p.code)),
+    launch,lobby:{active:!!state,attached:state?.members.map(m=>({name:m.name,admission:m.selection.kind==='preview'?'preview':'installed'}))??[],
+      unavailable:Object.entries(state?.unavailable??{}).map(([name,{code}])=>({name,code}))},
     destination,execution,session,authorization,bindings:methods,door:doorway,handoff,release,server,problems:listed};
 }

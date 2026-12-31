@@ -1,7 +1,8 @@
-import {doorRefusal} from './lobby-contract.mjs';
+import {doorRefusal,LobbyError} from './lobby-contract.mjs';
+import {assign,claims,confirmed,hasGit,hasRecords,inside,locator,mark,same,top,validTable,worktreeOf} from './repository.mjs';
 import {lstatSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {isAbsolute,join,relative,resolve,sep} from 'node:path';
+import {basename,dirname,isAbsolute,join,resolve} from 'node:path';
 import {homedir} from 'node:os';
 import {boundary,digest} from './workbench-source.mjs';
 import {createWorkbench} from './workbench.mjs';
@@ -25,10 +26,6 @@ function assistant(folder,pointer){
      'implementation lobby-intake-router','target @agent-profile personal-assistant-profile',
      'moves [Observation, Verification, Delegation]'].every(line=>profile.includes(line));
 }
-const inside=(root,dir)=>{
-  const r=relative(root,dir);
-  return !isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+sep);
-};
 const label=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9 -]{0,64}$/i.test(s);
 const normalize=s=>String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ')??'';
 
@@ -39,7 +36,7 @@ export const membership=(home,cwd,authorize)=>registry(home,cwd,authorize).state
 // a project that no verified registry lists.
 // Called by the server after a selection from a verified registry.
 export function remember(home,state){
-  const file=join(home,'ia-guard','members.json'),data=JSON.stringify({roots:state.listed});
+  const file=join(home,'ia-guard','members.json'),data=JSON.stringify({roots:state.listed,...(state.repositories?{repositories:state.repositories}:{})});
   try{if(bytes(file).toString('utf8')===data)return}catch{ /* written below */ }
   const temp=file+'.'+randomUUID();
   writeFileSync(temp,data,{flag:'wx',mode:0o600});
@@ -48,12 +45,13 @@ export function remember(home,state){
 export function registry(home,cwd,authorize){
   if(!lstatSync(join(home,'ia-guard','lobby.json'),{throwIfNoEntry:false}))return {};
   try{const state=verified(home,cwd,authorize);if(state)return {state};if(state===false)return {}}
-  catch{ /* told apart below */ }
+  catch(error){if(error instanceof LobbyError)return {broken:true,code:error.code,why:error.message}}
   // A project is unaffected only when neither the unverified registry nor the
   // last verified one lists it. An edit cannot lift a restriction.
   try{
-    const root=authorize(cwd);
-    if(!root)return {};
+    const own=authorize(cwd);
+    if(!own)return {};
+    const root=listedAs(home,own);
     const remembered=join(home,'ia-guard','members.json');
     const known=lstatSync(remembered,{throwIfNoEntry:false})?read(remembered).roots:undefined;
     if(known&&(!Array.isArray(known)||known.includes(root)))return {broken:true};
@@ -73,7 +71,7 @@ export function registry(home,cwd,authorize){
 }
 // What the owner would confirm: the same private folder and members as now,
 // with the current bytes of the three pinned files. Never another folder.
-export function renewal(home){
+export function renewal(home,fresh){
   const file=join(home,'ia-guard','lobby.json');
   const pointer=read(file);
   if(pointer.version!==1||!isAbsolute(pointer.folder??'')||!exact(pointer.folder))throw Error('The pointer does not name one ordinary private folder.');
@@ -89,7 +87,28 @@ export function renewal(home){
   const projects=(index.projects??[]).map(p=>({name:p.name,members:(p.members??[]).map(m=>({name:m.name,root:m.root,terms:m.terms}))}));
   const members=projects.flatMap(p=>p.members);
   if(!members.length||!members.every(m=>label(m.name)&&typeof m.root==='string'&&isAbsolute(m.root)))throw Error('The project registry lists no valid member.');
-  return {file,folder,before:bytes(file).toString('utf8'),next,changed,projects,members};
+  // Without any Git folder there is nothing to identify, and paths still decide.
+  let repositories,marks=[];
+  if(pointer.repositories||members.some(m=>hasGit(m.root))){
+    const found=assign(members,validTable(pointer.repositories)?pointer.repositories:{},fresh);
+    next.repositories=found.next;repositories=found.identity;marks=found.marks;
+    if(marks.length||JSON.stringify(found.next)!==JSON.stringify(pointer.repositories))changed.push('repository identities');
+  }
+  return {file,folder,before:bytes(file).toString('utf8'),next,changed,projects,members,repositories,marks};
+}
+// The list names the main checkout. A worktree that points there goes by it.
+function listedAs(home,root){
+  const base=claims(root);
+  return base&&confirmed(home)?.[locator(base)]?base:root;
+}
+// Why a listed folder cannot be used, or its verified selection.
+function verifiedMember(path,entry,name){
+  if(entry&&!same(path,entry))throw new LobbyError('IA-LOBBY-REPOSITORY-CHANGED','The folder of '+name+' does not hold the repository that its owner confirmed.');
+  let selection;
+  try{selection=boundary(path,path)}
+  catch(error){if(entry?.managed)throw new LobbyError('IA-LOBBY-RECORDS-BROKEN','The IA records of '+name+' cannot be verified. It stays a managed repository.');throw error}
+  if(entry?.managed&&selection.kind==='preview')throw new LobbyError('IA-LOBBY-RECORDS-BROKEN','The IA records of '+name+' are gone. It stays a managed repository.');
+  return selection;
 }
 function verified(home,cwd,authorize){
     const pointer=read(join(home,'ia-guard','lobby.json'));
@@ -107,24 +126,39 @@ function verified(home,cwd,authorize){
     const file=join(folder,'.ia','office','projects.json');
     const index=read(file);
     if(index.version!==1||digest(JSON.stringify(index))!==pointer.digest)return;
-    const matches=index.projects.filter(p=>p.members.some(m=>m.root===root));
+    const {repositories}=pointer;
+    if(repositories!==undefined&&!validTable(repositories))return;
+    const direct=index.projects.some(p=>p.members.some(m=>m.root===root));
+    const base=direct?root:listedAs(home,root);
+    const matches=index.projects.filter(p=>p.members.some(m=>m.root===base));
     if(!matches.length)return false;
     if(matches.length!==1)return;
     const [project]=matches;
     if(!label(project.name)||project.members.length>32)return;
     const roots=new Set(),names=new Set();
-    const members=[];
+    const members=[],unavailable={};
     for(const member of project.members){
       const {root:path,name,terms}=member;
       if(!label(name)||!isAbsolute(path)||roots.has(path)||names.has(normalize(name))||
         !Array.isArray(terms)||terms.length>64||!terms.every(label))return;
       roots.add(path);names.add(normalize(name));
+      // Every member was confirmed with an entry. A folder without one is new.
+      const entry=repositories&&(repositories[locator(path)]??{});
+      const here=path===base&&base!==root;
       try{
         if(!exact(path)||authorize(path)!==path||inside(folder,path)||inside(path,folder))continue;
         if([home,join(homedir(),'.ia'),process.env.IA_HOME].filter(Boolean).some(base=>inside(resolve(base),path)))continue;
-        const selection=boundary(path,path);
-        members.push({...member,selection});
-      }catch{ /* unavailable member never becomes a different workspace */ }
+        if(here){
+          if(inside(folder,root)||inside(root,folder))continue;
+          if(!same(path,entry)||!worktreeOf(root,path))throw new LobbyError('IA-LOBBY-CHECKOUT','This folder is not a worktree that '+name+' lists.');
+          members.push({...member,root,registered:path,selection:verifiedMember(root,entry,name)});
+        }else members.push({...member,selection:verifiedMember(path,entry,name)});
+      }catch(error){
+        // An unavailable member never becomes a different workspace.
+        if(!(error instanceof LobbyError))continue;
+        if(path===base)throw error;
+        unavailable[name]={code:error.code,why:error.message};
+      }
     }
     if(!members.some(m=>m.root===root))return;
     // The private folder may receive a thread. It is never a peer repository,
@@ -149,7 +183,7 @@ function verified(home,cwd,authorize){
       handoffIssue='Set codexProjectId to the exact personal lobby project ID from list_projects, without surrounding spaces.';
     }
     const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
-    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue};
+    return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue,repositories,unavailable};
 }
 
 // These rules only read a sentence. They pick no authority: the destination's own
@@ -261,6 +295,65 @@ function mentions(project,objective){
   }
   return found;
 }
+// Whether a message sends work to this member: true, false where it rules the
+// member out, or nothing where it does not mention it.
+export function sends(project,text,name){
+  const found=mentions(project,text).filter(m=>m.name===name);
+  return found.length?found.some(m=>!m.barred):undefined;
+}
+// The same for a folder, which the person writes as a full path.
+export function sendsTo(text,paths){
+  const fold=s=>{const t=s.replaceAll('\\','/').replace(/\/+$/,'');return process.platform==='win32'?t.toLowerCase():t};
+  const all=fold(text);
+  let found;
+  for(const path of new Set(paths.map(fold))){
+    if(!path)continue;
+    for(let at=all.indexOf(path);at>=0;at=all.indexOf(path,at+1)){
+      if(at&&!/[\s"'`(<[]/.test(all[at-1])||!/^\/?(?:$|[\s"'`,;:!?)>\]]|\.(?:\s|$))/.test(all.slice(at+path.length)))continue;
+      const clause=all.slice(0,at).split(/[.;!?]+(?=\s|$)|[\r\n]+/).at(-1);
+      found||=!restricts(' '+normalize(clause)+' ');
+    }
+  }
+  return found;
+}
+// One checkout of a member: its listed folder or a worktree that it lists.
+export function checkoutOf(state,member,path,authorize){
+  const refuse=()=>{throw new LobbyError('IA-LOBBY-CHECKOUT','The folder is not a checkout that '+member.name+' lists, or Codex does not trust it.')};
+  const base=member.registered??member.root,entry=state.repositories?.[locator(base)];
+  let root;
+  try{if(!isAbsolute(path))refuse();root=realpathSync.native(path)}catch{refuse()}
+  if(!entry?.id||!same(base,entry)||root!==base&&!worktreeOf(root,base)||authorize(root)!==root)refuse();
+  return {...member,root,registered:base,selection:verifiedMember(root,entry,member.name)};
+}
+// An ordinary repository has no place on the list and no IA rules of its own.
+// Anything known to be managed is refused here, also when its records broke.
+export function ordinaryFolder(home,state,path,authorize){
+  const refuse=(code,why)=>{throw new LobbyError(code,why)};
+  let root;
+  try{root=isAbsolute(path)&&realpathSync.native(path);if(!root||!lstatSync(root).isDirectory())throw Error()}
+  catch{refuse('IA-LOBBY-ARGUMENTS','Pass the absolute path of an existing folder.')}
+  const pointer=read(join(home,'ia-guard','lobby.json'));
+  const own=[home,join(homedir(),'.ia'),process.env.IA_HOME,pointer.folder].filter(Boolean).map(p=>{try{return realpathSync.native(p)}catch{return resolve(p)}});
+  if(inside(root,homedir())||own.some(p=>inside(p,root)||inside(root,p)))refuse('IA-LOBBY-ARGUMENTS','That folder holds sign-ins or private IA state.');
+  const listed=state.listed.map(p=>{try{return realpathSync.native(p)}catch{return resolve(p)}});
+  const repo=top(root),base=repo&&claims(repo),known=state.repositories??{};
+  const id=repo&&mark(repo);
+  if(listed.some(p=>inside(p,root)||inside(root,p)||base&&p===base)||id&&Object.values(known).some(e=>e.id===id))
+    refuse('IA-LOBBY-DESTINATION-LISTED','That folder belongs to an attached repository, or contains one.');
+  let records=false;
+  for(let dir=root;;dir=dirname(dir)){
+    records||=hasRecords(dir);
+    if(dir===repo||dirname(dir)===dir||!repo)break;
+  }
+  // Codex already applies those records when a conversation starts there.
+  if(records&&authorize(root))refuse('IA-LOBBY-DESTINATION-LISTED','That repository is trusted and has IA records, so its own rules apply. Start there, or ask the owner to attach it.');
+  return {root,records,name:basename(root),stamp:stampOf(root)};
+}
+// Another folder put at the same path later is another selection.
+export function stampOf(root){
+  const id=path=>{const s=lstatSync(path,{bigint:true,throwIfNoEntry:false});return s?[s.dev,s.ino,s.birthtimeNs].join(':'):''};
+  return digest(JSON.stringify([root,id(root),id(join(root,'.git'))]));
+}
 export function intents(project,objective){
   return [...new Set(mentions(project,objective).map(m=>m.name))];
 }
@@ -320,7 +413,7 @@ export function personalLobby(home,cwd,authorize,local,connect){
   }
   return {snapshot,close,readerFor(thread,path){
     return [...cards.values()].reverse().find(e=>e.thread===thread&&e.member.root===path&&e.reader)?.reader;
-  },async call(name,args,thread,admit){
+  },async call(name,args,thread,admit,target){
     const state=snapshot();
     const initial=name==='ia_open_explorer';
     const saved=cards.get(args.workspaceId);
@@ -335,7 +428,7 @@ export function personalLobby(home,cwd,authorize,local,connect){
     let entry=saved;
     let result;
     if(initial){
-      const {destination,...open}=args;
+      const {destination,checkout,folder,...open}=args;
       const base=await local.call(name,open,thread);
       admit?.(base);
 
@@ -350,7 +443,8 @@ export function personalLobby(home,cwd,authorize,local,connect){
       const localId=base.structuredContent.activeWorkspace?.workspaceId;
       if(!localId&&!(!code&&targets.length===1&&state.members.some(m=>m.root!==state.root&&m.name===targets[0])))return base;
       group={objective,targets,sources,code,list:[]};
-      for(const member of state.members){
+      for(const listed of state.members){
+        const member=target?.name===listed.name?target:listed;
         const here=member.root===state.root;
         if(here&&!localId)continue;
         const id=here?localId:'route_'+randomUUID();
