@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Discover workspace desks and preview missing handoffs",
+  "summary": "The workbench explains desk matches, missing references and ambiguous choices. Suggestions cite reusable handoffs and preview a declaration for separate owner review. Independent review stages recognize an explicit work.review-read binding for their required kit. Opening the workbench leaves assignments, bindings and access unchanged.",
+  "plugins": [
+    "ia"
+  ]
+}

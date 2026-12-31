@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+// The operator's repair path, run outside a guarded conversation. Previews by
+// default. --apply changes one thing: the release that the registered Codex
+// tool guard runs. Installing a release stays with Codex, and restarting it
+// stays with the person. --register adds the guard where there is none.
+// --release-handoff <id> records that the person saw no thread for a handoff.
+import {copyFileSync,chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {homedir} from 'node:os';
+import {isAbsolute,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
+import {release} from './lib/codex-handoff.mjs';
+import {PLUGIN} from './lib/lobby-contract.mjs';
+
+const quote=s=>/[^\w:\\/.-]/.test(s)?'"'+s+'"':s;
+export function plan(home,{register=false}={}){
+  const report=diagnoseInstallation(home);
+  const latest=installedVersions(home).at(-1);
+  const steps=[];
+  const refuse=message=>({ok:false,home,message,steps:[],report});
+  if(!latest)return refuse('No ia release is installed in this Codex home. Install it with: codex plugin add ia@inventarch');
+  const folder=join(cacheOf(home),latest);
+  if(realpathSync.native(folder)!==folder)return refuse('The installed release is reached through a link.');
+  const unconfirmed=report.problems.some(p=>p.code==='IA-LOBBY-INSTALL-UNCONFIRMED');
+  let hooks;
+  try{hooks=guardHooks(home)}catch{return refuse('hooks.json is not a readable Codex hook file. Repair it first.')}
+  const script=join(folder,'scripts','codex-pre-tool.mjs');
+  if(hooks.length>1)return refuse('More than one IA guard is registered. Remove the extra entry in Codex first.');
+  const [hook]=hooks;
+  if(hook&&hook.matcher!==undefined&&!['','*','.*'].includes(hook.matcher))return refuse('The registered guard has a matcher that skips tools. Remove the matcher first.');
+  if(hook&&(hook.commandWindows!==undefined||hook.async||hook.timeout!==undefined&&!(hook.timeout>=30)))
+    return refuse('The registered guard has a second command, runs in the background or has a timeout under 30 seconds. Correct it in Codex first.');
+  // Replacing any other command could drop what the operator added to it.
+  if(hook&&!guardCommand(home,hook.command))return refuse('The registered guard is not one plain command for this plugin cache. Edit or remove it in Codex first.');
+  // Version managers hand each shell a temporary path. Persist the real one.
+  const command=quote(realpathSync.native(process.execPath))+' '+quote(script);
+  const current=!!hook&&guardFolder(home,hook)===folder;
+  if((hook||register)&&!existsSync(script))return refuse('Release '+latest+' has no guard. Install a release that has one first.');
+  if(hook?!current:register)
+    steps.push({by:'this command',apply:'guard',from:hook?.command??null,to:command,release:describe(folder),why:'Run the guard from the installed release. Codex may ask you to trust the changed hook. Until you do, the guard does not run.'});
+  if(unconfirmed&&(hook||register))
+    steps.push({by:'operator',run:['Check that nobody edited '+folder],why:'The installed files differ from the catalogue copy with the same version. Reinstall the plugin if you did not expect that.'});
+  if((hook||register)&&!existsSync(join(home,'ia-guard','enabled')))
+    steps.push({by:'this command',apply:'records',to:join(home,'ia-guard','enabled'),why:'Switch on the session records that the guard checks.'});
+  if(steps.some(s=>s.apply))steps.push({by:'operator',run:['Restart Codex and its editor extensions'],why:'A running server keeps the code it loaded.'});
+  return {ok:true,home,unconfirmed,steps,report};
+}
+export function apply(home,options){
+  const planned=plan(home,options);
+  const step=planned.steps.find(s=>s.apply==='guard');
+  const records=planned.steps.find(s=>s.apply==='records');
+  if(!planned.ok||!step&&!records)return {...planned,applied:false};
+  // Records before the guard. A guard without them would refuse every tool.
+  const enable=()=>{if(records){mkdirSync(join(home,'ia-guard'),{recursive:true,mode:0o700});writeFileSync(records.to,'',{flag:'wx',mode:0o600})}};
+  if(!step){enable();return {...planned,applied:true}}
+  const file=join(home,'hooks.json'),stat=lstatSync(file,{throwIfNoEntry:false});
+  if(stat&&!stat.isFile())throw Error('hooks.json is not a regular file');
+  const before=existsSync(file)?readFileSync(file,'utf8'):undefined;
+  const data=before===undefined?{hooks:{}}:JSON.parse(before.replace(/^\uFEFF/,''));
+  data.hooks??={};
+  if(step.from){
+    for(const group of data.hooks.PreToolUse)for(const hook of group?.hooks??[])if(hook?.command===step.from)hook.command=step.to;
+  }else (data.hooks.PreToolUse??=[]).push({hooks:[{type:'command',command:step.to,timeout:35,statusMessage:'Checking IA workspace and session'}]});
+  let backup;
+  if(before!==undefined){backup=file+'.'+new Date().toISOString().replace(/[:.]/g,'-')+'.bak';copyFileSync(file,backup)}
+  if((existsSync(file)?readFileSync(file,'utf8'):undefined)!==before)throw Error('hooks.json changed. Run the preview again.');
+  const temp=file+'.'+randomUUID();
+  writeFileSync(temp,JSON.stringify(data,null,2)+'\n',{flag:'wx',mode:0o600});
+  if(stat)chmodSync(temp,stat.mode&0o777);
+  enable();
+  renameSync(temp,file);
+  return {...planned,applied:true,backup};
+}
+if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.meta.url){
+  const args=process.argv.slice(2);
+  const home=process.env.CODEX_HOME||join(homedir(),'.codex');
+  if(args[0]==='--release-handoff'&&args.length===2&&isAbsolute(home)){
+    const released=release(realpathSync.native(home),args[1]);
+    process.stdout.write(JSON.stringify({ok:released,handoffId:args[1],message:released?'The handoff can be prepared again.':'No open handoff has this id.'},null,2)+'\n');
+    process.exit(released?0:1);
+  }
+  if(args.some(a=>!['--apply','--register'].includes(a))||!isAbsolute(home)){
+    process.stderr.write('usage: node lobby-repair.mjs [--register] [--apply] | --release-handoff <id>\n');process.exit(2);
+  }
+  const options={register:args.includes('--register')};
+  const real=realpathSync.native(home);
+  const result=args.includes('--apply')?apply(real,options):plan(real,options);
+  process.stdout.write(JSON.stringify({...result,from:PLUGIN},null,2)+'\n');
+  process.exit(result.ok?0:1);
+}

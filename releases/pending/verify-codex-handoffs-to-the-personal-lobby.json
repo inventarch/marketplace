@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Verify Codex handoffs to the Personal Lobby",
+  "summary": "An operator can link the personal lobby with codexProjectId. Use personalLobby: true on prepare to send a handoff there from a selected repository. IA checks the originating Codex conversation, opening prompt and resolved folder so an existing handoff can be verified without creating another thread.",
+  "plugins": [
+    "ia"
+  ]
+}
