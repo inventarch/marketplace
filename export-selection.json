@@ -1465,7 +1465,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-bypass.mjs",
-      "sha256": "a0c4562644572e346d86678ee29855d755b7fb8e0aa37226d129ee0d3110339e"
+      "sha256": "c01666b7c9c155443bf1487e060ddd2bb2eb06fd13d56b572dac80849a68cfc8"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-enrollment.mjs",
