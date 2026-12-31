@@ -232,7 +232,7 @@ test('the guard hands a command to the sandbox, and the runner uses it once',asy
   const ask=async command=>(await guard({hook_event_name:'PreToolUse',cwd:root,session_id:id,tool_name:'Bash',tool_input:{command}},home)).hookSpecificOutput;
 
   put(root,'.env','KEY=hidden-value');
-  const script='node -e "require(\'fs\').writeFileSync(\'apps/made.txt\',\'1\');require(\'fs\').mkdirSync(\'apps/n\');require(\'fs\').writeFileSync(\'apps/n/CLAUDE.md\',\'x\')"; echo "$(1+1) `x"';
+  const script='node -e "require(\'fs\').writeFileSync(\'apps/made.txt\',\'1\');require(\'fs\').mkdirSync(\'apps/n\');require(\'fs\').writeFileSync(\'apps/n/CLAUDE.md\',\'x\')"; echo '+(process.platform==='win32'?'"$(1+1) `x"':'"$((1+1)) \\`x"');
   const answer=await ask(script);
   assert.equal(answer.permissionDecision,'allow',answer.permissionDecisionReason);
   const [,runner,run,place]=/^node "([^"]+)" ([0-9a-f-]{36}) "([^"]+)" # [\w ./:=+@-]*$/.exec(answer.updatedInput.command)??[];
@@ -242,6 +242,8 @@ test('the guard hands a command to the sandbox, and the runner uses it once',asy
   assert.match((await ask('git push origin main')).additionalContext,/ia_lobby_publish/);
   const start=()=>spawnSync(process.execPath,[runner,run,place],{cwd:root,encoding:'utf8'});
   const first=start();
+  // Nothing between here and the shell changed the quotes of the text.
+  assert.match(first.stdout,/^2 .?x$/m,first.stderr);
   assert.equal(readFileSync(join(root,'apps','made.txt'),'utf8'),'1',first.stderr);
   // A patch could not add this file, so a command cannot either.
   assert.equal(existsSync(join(root,'apps','n','CLAUDE.md')),false);

@@ -18,7 +18,7 @@ import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { doorCommand } from './door.mjs';
 import {lockedKits} from './lib/locked-kits.mjs';
-import { PINNED } from './lib/cli.mjs';
+import { DOOR_VERSION } from './lib/cli.mjs';
 import { boundary, digest, SelectionError } from './lib/workbench-source.mjs';
 import {claims,confirmed,locator,top} from './lib/repository.mjs';
 import { createWorkbench, mimeType, uri, workbenchTools } from './lib/workbench.mjs';
@@ -117,7 +117,7 @@ const failure=(code,message)=>({_meta:{},isError:true,structuredContent:{error:{
 class Unavailable extends Error {}
 
 export function upstream(selection,home) {
-  const {root,kind,version=PINNED}=selection;
+  const {root,kind,version=DOOR_VERSION}=selection;
   const pinned=pinnedDoor(home,selection);
   let active,temporary,closed=false;
   async function connect(entry){
@@ -250,7 +250,7 @@ export async function start(host,home){
   const close=slot=>{doors.get(slot)?.door.stop();doors.delete(slot)};
   const closeAll=()=>{for(const slot of [...doors.keys()])close(slot)};
   const invoke=async(selection,name,args,slot='',generation='')=>{
-    const key=JSON.stringify([selection.root,selection.kind,selection.version??PINNED,generation]);
+    const key=JSON.stringify([selection.root,selection.kind,selection.version??DOOR_VERSION,generation]);
     if(doors.has(slot)&&doors.get(slot).key!==key)close(slot);
     let active=doors.get(slot);
     if(active)doors.delete(slot);
@@ -278,7 +278,7 @@ export async function start(host,home){
   const routes=routing(home,cwd,lobby,authorize);
   const build=JSON.parse(asset('build.json'));
   const html=[1,2,3,4,5].map(i=>JSON.parse(asset('explorer-'+i+'.txt'))).join(''),catalogue=asset('tools.json');
-  if(build.door!==PINNED||digest(html)!==build.htmlSha256||digest(catalogue)!==build.toolsSha256||digest(asset('steward.txt'))!==build.methodSha256)throw Error('Incompatible workbench assets');
+  if(build.door!==DOOR_VERSION||digest(html)!==build.htmlSha256||digest(catalogue)!==build.toolsSha256||digest(asset('steward.txt'))!==build.methodSha256)throw Error('Incompatible workbench assets');
   const enabled=process.env.IA_WORKBENCH_DISABLED!=='1';
   const tools=[...JSON.parse(catalogue),...(enabled?workbenchTools:[]),...(enabled&&host==='codex'?lobbyTools:[])];
   const issued=new Set();
@@ -356,7 +356,7 @@ export async function start(host,home){
     if(state==='new'&&method==='initialize'&&params.clientInfo&&params.protocolVersion){
       state='negotiated';
       detect();
-      return ok({protocolVersion:'2025-11-25',serverInfo:{name:'ia-mcp-door',version:PINNED},
+      return ok({protocolVersion:'2025-11-25',serverInfo:{name:'ia-mcp-door',version:DOOR_VERSION},
         capabilities:{tools:{},...(enabled?{resources:{}}:{})},
         instructions:guidance+(enabled?'For workspace orientation, blockers, a workbench or IA setup advice use ia_open_explorer first, including in a plain project. For IA work pass the user objective to ia_open_explorer on task changes or redirects, then refresh after stage changes. Never require manual desk pickup. ':'')+
           'Use ia_session, ia_catalogue and ia_method for bound work. Declare phase and primitive for context. Scope tokens expire within this server. Selection grants no execution.'});
