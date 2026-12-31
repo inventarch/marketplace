@@ -52,7 +52,9 @@ function elsewhere(home,event,cwd){
   const from=realpathSync.native(known),project=projectTrust(home,from);
   if(!project)return false;
   const path=relative(project,cwd);
-  if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep))return false;
+  // The trusted launch project still governs a command that starts inside a
+  // nested repository, even if trust discovery stopped at its .git marker.
+  if(!isAbsolute(path)&&path!=='..'&&!path.startsWith('..'+sep)&&projectTrust(home,cwd)===project)return false;
   const lobby=registry(home,from,dir=>projectTrust(home,dir));
   if(lobby.state||lobby.broken)return true;
   try{
