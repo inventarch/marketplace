@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Work across worktrees and ordinary repositories in one conversation",
+  "summary": "In the Codex Personal Lobby, a conversation can now select a Git worktree of an attached repository, wherever Git put it, and an ordinary repository that the person names, without setting up IA there. The owner runs `scripts/lobby-repair.mjs --confirm-registry` once to switch this on. That gives each attached repository a stable ID, so another repository at an old path inherits nothing. After that, only a repository that the person named in their own message can be selected, and a managed repository whose records break stays managed. Until then a lobby works as before. A full-access terminal is still not confined by the plugin.",
+  "plugins": [
+    "ia"
+  ]
+}

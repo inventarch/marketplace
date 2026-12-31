@@ -990,3 +990,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The guard replaces each command that is not a plain read with a program that starts it in Codex's own sandbox. The permissions come from the desk and the checkout and are made again for each command. They belong to the checkout's own Git folder, not to its path, and a worktree counts only when its repository lists it. A command can change the files that a patch of the desk could change, ignored build output and the conversation's own branch. It has no internet, no sign-in and only listed environment variables. The guard tests the sandbox before the first command and once a day, and names the first gap. The tool ia_lobby_publish runs in the IA server. It takes the repository, branch and commit from the checkout, refuses the main branch, a branch of someone else, rewritten history and any file outside the desk, pushes and opens the pull request, and never merges. It needs the effect external-write. File names that suggest a secret give a warning and decide nothing. Without the sandbox one plain read or an exact declared command remains."
     rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. Option B would leave most conversations with the list, because Codex often runs with full access, and it would not know the desk's files. The owner chose A on 2026-12-31: build, test and commit without a list, permissions made for each worktree, the same file limits for commands and patches, and a push that never shows its sign-in to the shell. Option D would leave keys and other repositories open."
+
+@decision public-repository-identity
+  meaning
+    says "A repository in the Personal Lobby is known by a stable ID that its owner confirms. A path only finds a checkout. Each step takes its permissions from the selected destination."
+  work
+    title "Know a repository by its ID and take access from the destination"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "How can one conversation work in several repositories, their worktrees and repositories without IA?"
+    options ["A a confirmed ID, verified worktrees and ordinary repositories that the person names", "B exact folders only, as before", "C every repository adopts IA first"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The owner's typed confirmation writes a random ID to the private lobby pointer, under the hash of the checkout path, and to the repository's shared Git folder. Both must agree. A worktree inherits membership when it points to the registered repository and that repository lists it. Write access covers only the selected checkout. A repository confirmed with IA records stays managed when they break or disappear. A repository without IA that the person names gets the host's own permissions, with patches kept inside it and sign-in files refused by name. Its .ia records are context. Only text that Codex marks as typed by the person can choose another repository. A lobby without confirmed IDs keeps exact folders until its owner confirms once."
+    rationale "The owner asked for this on 2026-12-31. A path cannot tell a repository from another one put in its place, and exact folders hide valid worktrees. A file that an agent reads could name a destination, because the agent writes the objective and the label. The part of public-lobby-bootstrap that ended the exemption of a repository without IA after a redirect no longer applies once IDs are confirmed. A plugin cannot confine a full-access terminal, so the guide says so."

@@ -126,6 +126,15 @@ function header(file){
 }
 // How a person starts a turn. A script or another agent starts it differently.
 const typed=/^(?:composer|queue|edit_user_message|remote_[a-z]+)$/;
+function typedTurn(meta,turn){
+  const a=turn.turn_attribution;
+  if(typed.test(a?.turn_trigger))return true;
+  // The terminal UI reports its own top-level input as "user". That
+  // label alone does not identify the speaker or the originating host.
+  return meta.source==='cli'&&meta.originator==='codex-tui'&&a?.turn_trigger==='user'&&
+    typeof turn.turn_id==='string'&&turn.turn_id.length>0&&a.turn_id===turn.turn_id&&
+    a.root_turn_id===turn.turn_id&&a.parent_turn_id===null&&a.initiating_agent_path===null;
+}
 
 // The conversation the person is typing in. A subagent follows its parent.
 export function conversation(home,id){
@@ -166,5 +175,22 @@ export function settings(home,id){
   for(const row of history(transcripts(home,id),['"turn_context"','"thread_settings_applied"'])){
     if(row.type==='turn_context')return row.payload;
     if(row.type==='event_msg'&&row.payload?.type==='thread_settings_applied')return row.payload.thread_settings;
+  }
+}
+
+// What the person typed in this conversation, newest first. It decides where
+// work may go. A file, a tool result or another agent's text never counts.
+export function* said(home,id){
+  const {files,meta}=conversation(home,id)??{};
+  if(!['vscode','cli'].includes(meta?.source))return;
+  let held=[];
+  for(const row of history(files,['"user.text"','"task_started"'])){
+    const message=entered(row);
+    if(message){held.push(message);continue}
+    const turn=row.type==='event_msg'&&row.payload?.type==='task_started'?row.payload:undefined;
+    if(!turn)continue;
+    const mine=held.filter(m=>m.turn===turn.turn_id);
+    held=held.filter(m=>m.turn!==turn.turn_id);
+    if(typedTurn(meta,turn))for(const {text} of mine)yield text;
   }
 }

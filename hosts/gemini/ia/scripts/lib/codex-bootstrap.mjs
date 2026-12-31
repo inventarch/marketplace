@@ -6,7 +6,7 @@ const text=max=>v=>typeof v==='string'&&v.length<=max;
 const none={};
 const card={workspaceId:text(512),pinnedRevision:text(512)};
 const LOBBY={
-  ia_open_explorer:{op:'lobby.intake',args:{objective:text(200),destination:text(64)}},
+  ia_open_explorer:{op:'lobby.intake',args:{objective:text(200),destination:text(64),checkout:text(4096),folder:text(4096)}},
   ia_explorer_overview:{op:'lobby.browse',args:{workspaceId:text(512)}},
   ia_explorer_activity:{op:'lobby.browse',args:card},
   ia_session:{op:'session.establish',args:none},
