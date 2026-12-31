@@ -17,7 +17,7 @@
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
-      "sha256": "d5baaf9631f009a4ada872970791f7d69b8022e117f2d4e6b7dd6d11e872f936"
+      "sha256": "4257c42ae2b61cc0804442bbb7faa0f0f9ed17eda036372a261687c39be7dc2f"
     },
     {
       "path": "plugins/ia/.codex-plugin/plugin.json",
@@ -33,11 +33,11 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "f49c0d3fc64e4eace15f70391babb9f9638faccb283a2ce8e9e328a906c8247e"
+      "sha256": "5ec581e2559bc0346938ee25af1b1471a0eac38626871f2fda32e7ba3d0ac1f8"
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "7e78d335a9a119fe44bcdbc450f2222543ae4c9bb7631a9e24d555801b1759a0"
+      "sha256": "007144a55242a70382f90ec07ccc17df67f7383843e4cbf2e499728844ecd7c1"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1309,7 +1309,7 @@
     },
     {
       "path": "plugins/ia/config/workbench/build.json",
-      "sha256": "a82edddb9cfa24d18668b1cff6121b618f1b669c9724acc34252e842ff70a4a5"
+      "sha256": "a9522c96426fd12a47f7af8e5a3b4f8ca7e91dd933d0c16d30c483101fcb51e9"
     },
     {
       "path": "plugins/ia/config/workbench/explorer-1.txt",
@@ -1393,7 +1393,7 @@
     },
     {
       "path": "plugins/ia/scripts/door.mjs",
-      "sha256": "9852feb3581f6b22cbdb5ed0d590fc8eb28104b5339192e21b7f5b37f3536fdc"
+      "sha256": "c692b785ca5d62989ece4848605acf394b748180a2f9f7b7cade7f6bab6b7050"
     },
     {
       "path": "plugins/ia/scripts/exit-evidence.mjs",
@@ -1441,7 +1441,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/cli.mjs",
-      "sha256": "c62f337430236da685d08c854eea6bb4bb744bb0bf8c155901a1ea006746fd85"
+      "sha256": "1f9836c069e5fa7558d4edf0293285c0e6623a9702c1293209758bebf98152bf"
     },
     {
       "path": "plugins/ia/scripts/lib/closure-executors.mjs",
@@ -1549,7 +1549,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
-      "sha256": "fd5ba55cef512039b4aa8075fc3833c0d4a4cfc7d128f4956ebba85cf5d3dcb9"
+      "sha256": "8fdbb155bc51588b77b69c823e68cbec97fb18526acb7439b7621cea08d71ff7"
     },
     {
       "path": "plugins/ia/scripts/lib/locked-kits.mjs",
@@ -1693,7 +1693,7 @@
     },
     {
       "path": "plugins/ia/scripts/workbench-server.mjs",
-      "sha256": "0058a451684a53887b4748b4d02aece7a2c4e8b092afdba0551874f00659f663"
+      "sha256": "315197287cec0a880e1cb1630d7132a8814643f2fc844233c1fca0f3270b2046"
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
@@ -1713,7 +1713,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "1beb9ab0cfc0a7ff37cb8668822dec86c7a4d817e2202c0ba600df1394b457c9"
+      "sha256": "9ef0c7b9f7680a26962a6e5ffa8c121022fd7bde0438acd0ac4c66cbbf47b9a7"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

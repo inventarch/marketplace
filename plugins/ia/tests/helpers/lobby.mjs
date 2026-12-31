@@ -10,6 +10,7 @@ import {guard} from '../../scripts/codex-pre-tool.mjs';
 import {sandbox,SCRIPTS} from './fixtures.mjs';
 
 const base=JSON.parse(readFileSync(new URL('../../config/workbench/build.json',import.meta.url))).bases.find(b=>b.version==='3.4.0');
+const doorVersion=JSON.parse(readFileSync(new URL('../../config/workbench/build.json',import.meta.url))).door;
 // Answers only what a door owns. The token carries the process id, so a test
 // can prove that two sessions never shared a door.
 const DOOR=`
@@ -26,7 +27,7 @@ let n=0;
 require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
   const {id,method,params}=JSON.parse(line);if(id===undefined)return;
   const say=result=>console.log(JSON.stringify({jsonrpc:'2.0',id,result}));
-  if(method==='initialize')return say({serverInfo:{name:'ia-mcp-door',version:'3.13.0'}});
+  if(method==='initialize')return say({serverInfo:{name:'ia-mcp-door',version:'${doorVersion}'}});
   const {name:tool,arguments:args}=params;
   if(args.within&&!args.within.startsWith('scope-'+name+'-'+process.pid+'-'))return say(wrap({ok:false,code:'IA-DB-STALE'},{isError:true}));
   if(require('node:fs').existsSync(join(root,'.ia','drift')))return say(wrap({ok:false,error:{code:'IA-DB-SOURCE-UNAVAILABLE',message:'Distribution lock-drift: SECRET project text'}},{isError:true}));

@@ -1,6 +1,6 @@
 {
   "schema": "ia.workbench/1",
-  "door": "3.13.0",
+  "door": "3.13.1",
   "kit": "0.10.1",
   "bases": [
     {
