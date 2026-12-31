@@ -1,11 +1,11 @@
 {
   "status": "passed",
-  "checkedAt": "2026-12-31T08:58:33.756Z",
+  "checkedAt": "2026-12-31T21:59:01.286Z",
   "cliVersion": "codex-cli 0.180.0",
   "cliSha256": "1ced3037c27ab68bd7e53e7ef5801293fea743ec7474b6318d2788c8d0bbf9a2",
   "nodeVersion": "v22.22.2",
   "repository": {
-    "head": "023e8a7877aaa5ec39da6e64fc8abcc3e252fe6b",
+    "head": "f071ee8540b8524d7924e7ea3673b6a712861dad",
     "dirty": false,
     "changedEntries": 0
   },
@@ -23,7 +23,7 @@
       "version": "1.10.2",
       "installedPath": "<codex-home>/plugins/cache/inventarch/ia/1.10.2",
       "manifestSha256": "7fd2d933cc4977fd1c3137a001365e982e2d7da8ae795846380592162d8db138",
-      "hostGuideSha256": "00d96295748a2ae0567b2718e5fcc1c0a5b92e0385d456fe553be34c761924b7",
+      "hostGuideSha256": "428d82be3f09c0553a1f7ba5451b0d745b018a27dc814663f0ef149014923d91",
       "loadedSkillCount": 6,
       "skillNames": [
         "ia:delegate",
@@ -81,7 +81,7 @@
       },
       "installedHooksJson": true,
       "hooks": 0,
-      "mcpServers": 2,
+      "mcpServers": 1,
       "doorTools": [
         "ia_catalogue",
         "ia_context",
