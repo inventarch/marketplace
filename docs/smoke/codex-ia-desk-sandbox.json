@@ -1,11 +1,11 @@
 {
   "status": "passed",
-  "checkedAt": "2026-12-31T08:30:25.481Z",
+  "checkedAt": "2026-12-31T08:58:33.756Z",
   "cliVersion": "codex-cli 0.180.0",
   "cliSha256": "1ced3037c27ab68bd7e53e7ef5801293fea743ec7474b6318d2788c8d0bbf9a2",
   "nodeVersion": "v22.22.2",
   "repository": {
-    "head": "70b5ef6ac2f2e553374003538e18e465d1f44c70",
+    "head": "023e8a7877aaa5ec39da6e64fc8abcc3e252fe6b",
     "dirty": false,
     "changedEntries": 0
   },
@@ -23,7 +23,7 @@
       "version": "1.10.2",
       "installedPath": "<codex-home>/plugins/cache/inventarch/ia/1.10.2",
       "manifestSha256": "7fd2d933cc4977fd1c3137a001365e982e2d7da8ae795846380592162d8db138",
-      "hostGuideSha256": "6048c275e667357ee1d192b6ca473d16035790695bcd3e8b1edae6bc1bba0499",
+      "hostGuideSha256": "00d96295748a2ae0567b2718e5fcc1c0a5b92e0385d456fe553be34c761924b7",
       "loadedSkillCount": 6,
       "skillNames": [
         "ia:delegate",
