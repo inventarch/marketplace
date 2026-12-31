@@ -1,8 +1,8 @@
 {
   "format": "inventarch-marketplace.release-note.v1",
   "bump": "minor",
-  "title": "Let Codex's sandbox limit a desk's commands",
-  "summary": "While Codex's own sandbox keeps keys, other folders and the rules out of reach, a declared desk can run any command in its repository. The guard reads the permission profile that Codex records and names the first gap. Without that sandbox, plain reads and declared commands remain.",
+  "title": "Let a desk build, test, commit and open its pull request",
+  "summary": "In Codex a declared desk can now run any command. The guard starts it in Codex's own sandbox, with permissions it makes from the desk's files and the checkout: no other files, no internet and no sign-in. The new tool ia_lobby_publish pushes the desk's own branch and opens the pull request. Where the sandbox does not work, plain reads and declared commands remain.",
   "plugins": [
     "ia"
   ]

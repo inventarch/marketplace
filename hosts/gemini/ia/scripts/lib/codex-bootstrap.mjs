@@ -13,6 +13,8 @@ const LOBBY={
   ia_lobby_diagnose:{op:'lobby.diagnose',args:none},
   ia_lobby_handoff:{op:'handoff.prepare',args:{action:v=>['prepare','verify'].includes(v),projectId:text(4096),personalLobby:v=>v===true,
     threadId:text(64),packet:v=>!!v&&typeof v==='object'&&!Array.isArray(v)}},
+  // The server checks the session, the desk and the files. See codex-publish.mjs.
+  ia_lobby_publish:{op:'desk.publish',args:{title:text(256),body:text(60000),draft:v=>typeof v==='boolean'}},
 };
 // Finding a tool and asking the person which destination they mean touch no
 // project. Codex owns their arguments, so refuse what neither has a use for.

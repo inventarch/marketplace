@@ -1,166 +1,274 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,readFileSync,symlinkSync,writeFileSync} from 'node:fs';
+import {existsSync,linkSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {sandboxGap} from '../scripts/lib/codex-sandbox.mjs';
+import {above,handOver,plan,sandboxGap,secretNames,stateFolder,takeOver} from '../scripts/lib/codex-sandbox.mjs';
+import {kept,owned,shared} from '../scripts/lib/desk-files.mjs';
+import {deskBranches,noteBranches} from '../scripts/lib/desk-git.mjs';
+import {codexProgram,windows} from '../scripts/lib/codex-program.mjs';
 import {authority,refusal} from '../scripts/lib/codex-policy.mjs';
 import {enrollment} from '../scripts/lib/codex-enrollment.mjs';
 import {boundary} from '../scripts/lib/workbench-source.mjs';
 import {guard} from '../scripts/codex-pre-tool.mjs';
-import {sandbox} from './helpers/fixtures.mjs';
+import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
+import {behave,checkout,git,onlyPath,put,setEnv,standIn} from './helpers/desk.mjs';
 
 const thread=()=>Date.now().toString(16).padStart(12,'0').replace(/^(.{8})/,'$1-')+'-7'+randomUUID().slice(15);
-const at=(path,access)=>({path:{type:'path',path},access});
-const special=(kind,access)=>({path:{type:'special',value:{kind}},access});
-const glob=pattern=>({path:{type:'glob_pattern',pattern},access:'deny'});
-function put(file,text=''){
-  mkdirSync(dirname(file),{recursive:true});
-  writeFileSync(file,text);
-}
-// The rows have the shape that Codex 0.180.0 records for a permission profile.
-function fixture(t){
-  const home=sandbox(t,'codex-'),user=sandbox(t,'user-'),root=sandbox(t,'repo-'),id=thread();
-  for(const file of ['.ssh/id','.npmrc'])put(join(user,file));
-  for(const file of ['.ia/src/desks.json','.git/config'])put(join(root,file));
-  put(join(home,'auth.json'));
-  put(join(home,'config.toml'),'model = "x"\n');
-  const entries=[special('root','read'),special('slash_tmp','write'),special('tmpdir','write'),glob(join(root,'**','.env')),glob(join(root,'**','.env.local')),
-    at(root,'write'),...['.ia','.codex','.claude','.agents'].map(name=>at(join(root,name),'read')),
-    at(join(root,'.git'),'write'),at(join(root,'.git','hooks'),'read'),at(join(root,'.git','config'),'read'),
-    at(join(user,'.ssh'),'deny'),at(join(user,'.npmrc'),'deny'),at(join(home,'auth.json'),'deny')];
-  const context=(list=entries,more={})=>({approval_policy:'never',approvals_reviewer:'user',
-    permission_profile:{type:'managed',file_system:{type:'restricted',entries:list,glob_scan_max_depth:4},network:'enabled'},...more});
-  const save=(...rows)=>{
-    const d=new Date();
-    put(join(home,'sessions',String(d.getFullYear()),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'),'rollout-2026-01-01T00-00-00-'+id+'.jsonl'),
-      [{type:'session_meta',payload:{id,session_id:id,source:'vscode'}},...rows].map((row,ordinal)=>JSON.stringify({ordinal,...row})).join('\n')+'\n');
-  };
-  const turn=payload=>({type:'turn_context',payload});
-  const gap=(payload,event={},env={},where=root)=>{
-    if(payload)save(turn(payload));
-    return sandboxGap(home,{session_id:id,...event},where,{env,user});
-  };
-  return {home,user,root,id,entries,context,save,turn,gap};
-}
+const desk='desk/example/engineering',covers=[['apps/']];
 
-test('a sandbox that keeps keys, rules and other folders out of reach has no gap',t=>{
-  const {home,root,context,entries,gap,save,turn}=fixture(t);
-  assert.equal(gap(context()),null);
-  // Without any right to the Git folder a desk cannot commit, and that is fine.
-  assert.equal(gap(context(entries.map(e=>e.path.path===join(root,'.git')?{...e,access:'read'}:e))),null);
-  assert.equal(gap(context(entries,{approval_policy:'on-request'})),null);
-  put(join(home,'config.toml'),'[shell_environment_policy]\nignore_default_excludes = false # drop them\n');
-  assert.equal(gap(context(),{},{SERVICE_TOKEN:'x'}),null);
-  // The newest row counts, also when it comes in the middle of a turn.
-  const lifted={approval_policy:'never',permission_profile:{type:'disabled'}};
-  save(turn(context()),{type:'event_msg',payload:{type:'thread_settings_applied',thread_settings:lifted}});
-  assert.match(gap(),/full access/);
-  save(turn(lifted),turn(context()));
+test('patches, commands and publishing use one answer for the files of a desk',t=>{
+  const groups=[['apps/','docs/a.md','apps/web/AGENTS.md']];
+  for(const name of ['apps/a','apps/x/desks.json','docs/a.md','apps/web/AGENTS.md','apps/.env'])assert.equal(owned(name,groups),true,name);
+  for(const name of ['web/a','docs/b.md','apps/AGENTS.md','apps/x/claude.local.md','apps/.git/config','apps/x/.codex/a','apps/.ia/src/x.ia','apps/.agents/x','apps/CODEOWNERS','apps/GIT~1/x'])
+    assert.equal(owned(name,groups),false,name);
+  assert.equal(owned('.ia/src/desks.json',[['.ia/src/']]),false);
+  assert.equal(owned('apps/a',[]),false);
+  // A file needs an entry in every group.
+  assert.equal(owned('apps/a',[['apps/'],['apps/web/']]),false);
+  assert.deepEqual(shared([['apps/','docs/'],['apps/web/','docs/','x']]),['apps/web/','docs/']);
+  // An entry that could mean another place opens nothing.
+  assert.deepEqual(shared([['../x/','/','a\\b/','apps/*/','.git/','apps/./','C:/x/','apps~1/','ok/']]),['ok/']);
+  const {root}=checkout(t);
+  put(root,'apps/node_modules/x/index.js');
+  put(root,'apps/new/CLAUDE.md');
+  put(root,'apps/new/.git/HEAD');
+  linkSync(join(root,'web','b.js'),join(root,'apps','twin.js'));
+  assert.deepEqual(kept(root,['apps/'],covers).sort(),['apps/AGENTS.md','apps/new/.git','apps/new/CLAUDE.md','apps/node_modules','apps/twin.js']);
+});
+
+test('the permissions come from the checkout and the desk',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),id=thread(),common=join(root,'.git'),own=join(common,'worktrees','work');
+  onlyPath(t);
+  put(tree,'apps/dist/x.js');
+  put(tree,'web/dist/x.js');
+  noteBranches(home,id,tree);
+  git(tree,'branch','desk/later');
+  const {files,env,own:place}=plan({home,root:tree,desk,covers,thread:id,around:{open:[],shut:[]}});
+  // The nearest line that names a path or a folder above it decides.
+  const right=path=>{for(let at=path;;at=dirname(at)){if(files.has(at))return files.get(at)==='deny'?'closed':files.get(at);if(dirname(at)===at)return 'closed'}};
+  for(const path of [join(tree,'apps','a.js'),join(tree,'apps','new','x'),join(tree,'web','dist','x.js'),join(own,'index.lock'),join(common,'objects','ab','x'),
+    join(common,'refs','heads','desk','work'),join(common,'refs','heads','desk','later.lock'),join(common,'refs','heads','fresh'),join(place,'x')])assert.equal(right(path),'write',path);
+  for(const path of [join(tree,'web','b.js'),join(tree,'apps','AGENTS.md'),join(tree,'.ia','src','workspace.ia'),join(tree,'package.json'),join(tree,'.git'),join(own,'commondir'),
+    ...['config','hooks/pre-commit','HEAD','index','index.lock','packed-refs','info/attributes','objects/pack/x','objects/info/alternates','refs/tags/v1','refs/remotes/origin/main','refs/heads/main','refs/heads/colleague'].map(name=>join(common,...name.split('/')))])
+    assert.equal(right(path),'read',path);
+  for(const path of [join(root,'apps','a.js'),dirname(tree),join(home,'config.toml'),join(home,'auth.json'),stateFolder(home,tree,desk),join(home,'ia-guard','branches')])assert.equal(right(path),'closed',path);
+  // Another conversation started elsewhere, so the same branch is not its own.
+  const other=thread();
+  noteBranches(home,other,root);
+  assert.equal(plan({home,root,desk,covers,thread:other}).files.get(join(common,'refs','heads','desk','work')),'read');
+  assert.equal(deskBranches(home,other,root)('main'),true);
+  assert.equal(plan({home,root,desk,covers,thread:other}).files.get(join(common,'refs','heads','main')),'read');
+  assert.equal(deskBranches(home,thread(),root)('fresh'),false);
+  assert.throws(()=>plan({home,root:tree,desk,covers:[['../x/']],thread:id}),/covers no file/);
+  git(root,'config','remote.origin.url','https://someone:word@example.com/a.git');
+  assert.throws(()=>plan({home,root:tree,desk,covers,thread:id}),/hold a sign-in/);
+});
+
+test('folders above the project open only where a tool lists them, and what lies in them stays closed',t=>{
+  const user=sandbox(t,'above-'),root=join(user,'code','app','work'),none={open:[],shut:[]};
+  for(const name of ['code/app/work/a.js','code/app/key.txt','code/other/b.js','private.txt'])put(user,name,'x');
+  if(process.platform!=='win32')return assert.deepEqual(above([root],user,true),none);
+  // The home folder never opens, so nothing in it needs a line.
+  const inside=above([root],user,true);
+  assert.deepEqual(inside.open,[join(user,'code','app'),join(user,'code')]);
+  assert.deepEqual(inside.shut,[join(user,'code','app','key.txt'),join(user,'code','other')]);
+  // Outside the home folder every drive counts. What holds the home folder
+  // stays closed, also where the project lies in it.
+  const away=join(user,'code','other');
+  assert.deepEqual(above([root],away,false),none);
+  const all=above([root],away,true);
+  // A drive that cannot be listed opens nothing at all.
+  if(!all.open.length)return assert.deepEqual(all,none);
+  assert.deepEqual(all.open,[':root',join(user,'code','app')]);
+  assert.ok(all.shut.includes(join(user,'code','app','key.txt'))&&all.shut.some(path=>away.startsWith(path+'\\')));
+});
+
+test('a command gets named variables only, whatever the others are called',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),id=thread();
+  setEnv(t,{SERVICE_API_KEY:'k1',PLAIN_NAME:'k2',GH_TOKEN:'k3',NODE_OPTIONS:'--no-warnings',GIT_CONFIG_GLOBAL:put(sandbox(t,'user-'),'gitconfig','[user]\nname=A\n[credential]\nhelper=k4\n[http]\nextraheader=k5\n')});
+  const {env}=plan({home,root:tree,desk,covers,thread:id}),all=JSON.stringify(env);
+  for(const value of ['k1','k2','k3','k4','k5','--no-warnings'])assert.ok(!all.includes('"'+value+'"'),value);
+  assert.ok(Object.keys(env).some(key=>/^GIT_CONFIG_KEY_/.test(key)&&env[key]==='user.name'&&env[key.replace('KEY','VALUE')]==='A'));
+  // Inside the worktree's own Git folder, so it goes when the worktree goes.
+  assert.equal(dirname(env.HOME),join(root,'.git','worktrees','work'));
+  put(tree,'.env','KEY=v');
+  put(tree,'apps/x.pem');
+  // The names are a warning. They change nothing in the permissions.
+  assert.deepEqual(secretNames(tree),['.env']);
+});
+
+test('the sandbox proves itself before the first command, and each gap has a name',t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),event={session_id:thread()};
+  noteBranches(home,event.session_id,root);
+  const gap=(more={})=>sandboxGap(home,event,{root,desk,covers,...more});
+  onlyPath(t);
+  assert.match(gap(),/Codex program was not found/);
+  standIn(t);
+  for(const [found,want] of [[undefined,/cannot start its sandbox/],[['internet'],/internet open/],[['sign-in:gh'],/sign-in on this computer/],[['read:'+join(home,'auth.json')],/read .*auth\.json/],[['write:x'],/change x/]]){
+    put(root,'sandbox.js',behave(found));
+    assert.match(gap(),want);
+  }
+  put(root,'sandbox.js',behave([]));
+  assert.equal(gap(),null);
+  // The answer holds for a day, for this desk and these files.
+  put(root,'sandbox.js',behave(['internet']));
+  assert.equal(gap(),null);
+  assert.match(gap({covers:[['apps/','web/']]}),/internet open/);
+  assert.match(gap({desk:desk+'-2'}),/internet open/);
+  assert.match(gap({covers:[['../x/']]}),/covers no file/);
+  assert.deepEqual(readdirSync(stateFolder(home,root,desk)),['check.json']);
+  assert.deepEqual(readdirSync(join(root,'.git')).filter(name=>name.startsWith('ia-')).length,2);
+});
+
+test('a conversation inside Codex\'s own sandbox keeps the limits of the list',t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),d=new Date();
+  standIn(t);
+  put(root,'sandbox.js',behave([]));
+  const save=profile=>put(home,['sessions',d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0'),'rollout-2026-01-01T00-00-00-'+id+'.jsonl'].join('/'),
+    [{type:'session_meta',payload:{id,session_id:id,source:'vscode'}},{type:'turn_context',payload:{permission_profile:profile}}].map((row,ordinal)=>JSON.stringify({ordinal,...row})).join('\n')+'\n');
+  const gap=()=>sandboxGap(home,{session_id:id},{root,desk,covers});
+  save({type:'managed',file_system:{type:'restricted',entries:[]},network:'enabled'});
+  assert.match(gap(),/already runs this conversation in a sandbox/);
+  save({type:'disabled'});
   assert.equal(gap(),null);
 });
 
-test('each missing wall is named',t=>{
-  const {home,user,root,entries,context,gap}=fixture(t),other=sandbox(t,'other-');
-  const without=path=>entries.filter(e=>e.path.path!==path&&e.path.pattern!==path);
-  const cases=[
-    [context(entries,{permission_profile:{type:'disabled'}}),/full access/],
-    [context(entries,{permission_profile:{type:'external',network:'enabled'}}),/full access/],
-    [context(entries,{permission_profile:{type:'managed',file_system:{type:'unrestricted'}}}),/full access/],
-    [context(entries,{permission_profile:undefined}),/full access/],
-    [context(entries,{approval_policy:'on-request',approvals_reviewer:'auto_review'}),/without a person/],
-    [context([...entries,special('root','write')]),/write outside/],
-    [context([...entries,special('something_new','write')]),/write outside/],
-    [context([...entries,at(other,'write')]),other],
-    [context([...entries,at(dirname(root),'write')]),dirname(root)],
-    [context([...entries,at(join(root,'x'),'owner')]),/cannot be read/],
-    [context([...entries,null]),/cannot be read/],
-    ...['.ia','.codex','.claude','.agents',join('.git','hooks'),join('.git','config')].map(name=>[context(without(join(root,name))),join(root,name)]),
-    [context([...entries,at(join(root,'.ia','src'),'write')]),join(root,'.ia')],
-    [context(without(join(root,'**','.env'))),/read \.env files/],
-    [context(without(join(root,'**','.env.local'))),/read \.env\.local files/],
-    [context([...without(join(root,'**','.env')),glob(join(root,'.env'))]),/read \.env files/],
-    [context(without(join(user,'.ssh'))),join(user,'.ssh')],
-    [context([...entries,at(join(user,'.ssh','id'),'read')]),join(user,'.ssh')],
-    [context(without(join(home,'auth.json'))),join(home,'auth.json')],
-  ];
-  for(const [payload,want] of cases){
-    const found=gap(payload);
-    assert.ok(typeof want==='string'?found?.endsWith(' '+want):want.test(found),String(want)+': '+found);
-  }
-  assert.match(gap(context(),{},{SERVICE_API_KEY:'x'}),/SERVICE_API_KEY/);
-  assert.doesNotMatch(gap(context(),{},{SERVICE_API_KEY:'secret-value'}),/secret-value/);
-  assert.match(gap(context(),{agent_id:'a'}),/subagent/);
-  assert.match(gap(context(),{session_id:thread()}),/not recorded/);
-  assert.match(gap(context(),{session_id:'../x'}),/not recorded/);
-  // A link may lead to the keys while the sandbox denies only the link.
-  put(join(other,'token'));
-  symlinkSync(other,join(user,'.aws'),'junction');
-  assert.ok(gap(context([...entries,at(join(user,'.aws'),'deny')]))?.endsWith(join(user,'.aws')));
-  assert.equal(gap(context([...entries,at(join(user,'.aws'),'deny'),at(other,'deny')])),null);
-});
-
-test('a linked worktree may write its own part of the shared Git folder, not its hooks',t=>{
-  const {root,entries,context,gap}=fixture(t),tree=sandbox(t,'tree-'),own=join(root,'.git','worktrees','w');
-  put(join(own,'commondir'),'../..\n');
-  put(join(tree,'.git'),'gitdir: '+own.replaceAll('\\','/')+'\n');
-  const moved=[...entries.filter(e=>!e.path.pattern&&e.path.path!==root),at(tree,'write'),glob(join(tree,'**','.env')),glob(join(tree,'**','.env.local')),
-    ...['.ia','.codex','.claude','.agents'].map(name=>at(join(tree,name),'read')),at(own,'write'),at(join(own,'commondir'),'read')];
-  assert.equal(gap(context(moved),{},{},tree),null);
-  assert.ok(gap(context(moved.filter(e=>e.path.path!==join(own,'commondir'))),{},{},tree)?.endsWith('commondir'));
-  assert.ok(gap(context([...moved,at(join(root,'.git','hooks'),'write')].filter(e=>e.path.path!==join(root,'.git','hooks')||e.access==='write')),{},{},tree)?.endsWith('hooks'));
-  // The main checkout is another folder.
-  assert.ok(gap(context([...moved,at(root,'write')]),{},{},tree)?.endsWith(root));
-});
-
-test('a desk runs any command while the sandbox holds, and only the verified ones when it does not',t=>{
+test('the sandbox replaces the list of commands, not the mandate, the stage or the method',t=>{
   const root=sandbox(t,'desk-'),sub=join(root,'apps');
   mkdirSync(sub);
-  put(join(root,'.ia','bindings.json'),JSON.stringify({format:1,bindings:{'delivery.*':{kit:'example/k',capability:'c'}}}));
-  const policy={status:'scoped',desk:'desk/example/engineering',owner:'e',moves:['Observation','Synthesis','Execution'],effects:['read','local-write'],covers:[['apps/']],commands:['pnpm test']};
-  const ask=(input,{changes={},gap=null,cwd=root,tool='Bash',sandbox=()=>gap}={})=>refusal({tool_name:tool,cwd,tool_input:input},{root},{policy:{...policy,...changes},sandbox});
+  put(root,'.ia/bindings.json',JSON.stringify({format:1,bindings:{'delivery.*':{kit:'example/k',capability:'c'}}}));
+  const policy={status:'scoped',desk,owner:'e',moves:['Observation','Synthesis','Execution'],effects:['read','local-write'],covers,commands:['pnpm test']};
+  const ask=(input,{changes={},gap=null,cwd=root,tool='Bash',peer,sandbox=()=>gap}={})=>refusal({tool_name:tool,cwd,tool_input:input},{root},{policy:{...policy,...changes},peer,sandbox});
   const code=(...args)=>ask(...args)?.split(':')[0];
   // Every other condition holds, so only the missing method remains.
   for(const command of ['git status | cat','pnpm build && pnpm test > out.txt','node -e "x"','git commit -m x'])for(const cwd of [root,sub])
     assert.equal(code({command},{cwd}),'IA-LOBBY-METHOD-REQUIRED',command);
-  const refused=ask({command:'pnpm build'},{gap:'the sandbox can read .env files'});
-  assert.match(refused,/^IA-LOBBY-OPERATION-UNSUPPORTED.*exactly these.*pnpm test.*now the sandbox can read \.env files\./);
+  // A declared command needs no list either, and a plain read needs no sandbox.
+  let asked=0;
+  const count=()=>{asked++;return null};
+  ask({command:'pnpm test'},{sandbox:count});
+  assert.equal(asked,1);
+  ask({command:'git status'},{sandbox:count});
+  assert.equal(asked,1);
+  const refused=ask({command:'pnpm build'},{gap:'the Codex program was not found'});
+  assert.match(refused,/^IA-LOBBY-OPERATION-UNSUPPORTED.*exactly these.*pnpm test.*now the Codex program was not found\./);
   for(const command of ['git status','pnpm test'])assert.equal(code({command},{gap:'x'}),'IA-LOBBY-METHOD-REQUIRED',command);
-  assert.equal(code({command:'pnpm build'},{sandbox:null}),'IA-LOBBY-OPERATION-UNSUPPORTED');
-  assert.equal(code({command:'pnpm build'},{sandbox:()=>undefined}),'IA-LOBBY-OPERATION-UNSUPPORTED');
+  for(const sandbox of [null,()=>undefined])assert.equal(code({command:'pnpm build'},{sandbox}),'IA-LOBBY-OPERATION-UNSUPPORTED');
   for(const input of [{command:'pnpm build',workdir:sub},{},{command:['pnpm','build']}])assert.equal(code(input),'IA-LOBBY-OPERATION-UNSUPPORTED');
-  assert.equal(code({command:'pnpm build'},{cwd:sandbox(t,'away-')}),'IA-LOBBY-OPERATION-UNSUPPORTED');
-  // The sandbox replaces the list of commands, not the mandate or the stage.
+  const away=sandbox(t,'away-');
+  assert.equal(code({command:'pnpm build'},{cwd:away}),'IA-LOBBY-OPERATION-UNSUPPORTED');
+  // A selected repository runs it from its own root.
+  assert.equal(code({command:'pnpm build'},{cwd:away,peer:true}),'IA-LOBBY-METHOD-REQUIRED');
   assert.equal(code({command:'pnpm build'},{changes:{moves:['Observation','Synthesis']}}),'IA-LOBBY-MANDATE-REFUSES');
   assert.equal(code({command:'pnpm build'},{changes:{effects:['read']}}),'IA-LOBBY-MANDATE-REFUSES');
   assert.equal(code({command:'pnpm build'},{changes:{stage:{actor:'e',status:'accept'}}}),'IA-LOBBY-ASSIGNMENT');
   assert.equal(code({command:'pnpm build'},{changes:{workspaceOnly:true}}),'IA-LOBBY-OPERATION-UNSUPPORTED');
   assert.equal(code({command:'x'},{tool:'spawn_agent'}),'IA-LOBBY-OPERATION-UNSUPPORTED');
+  // Publishing leaves this computer, so the method must say so.
+  const publish=changes=>ask({title:'x'},{tool:'mcp__ia__ia_lobby_publish',changes});
+  assert.match(publish(),/IA-LOBBY-MANDATE-REFUSES.*does not list the effect external-write/);
+  const out={effects:['read','local-write','external-write']};
+  assert.match(publish(out),/IA-LOBBY-METHOD-REQUIRED/);
+  assert.match(publish({...out,moves:['Observation']}),/IA-LOBBY-MANDATE-REFUSES/);
+  assert.match(publish({...out,stage:{actor:'e',status:'accept'}}),/IA-LOBBY-ASSIGNMENT/);
 });
 
-test('the hook reads the sandbox of its own conversation for each command',async t=>{
-  const {home,user,root,id,entries,context,save,turn}=fixture(t),kitRoot=sandbox(t,'kit-');
-  const before={HOME:process.env.HOME,USERPROFILE:process.env.USERPROFILE};
-  Object.assign(process.env,{HOME:user,USERPROFILE:user});
-  t.after(()=>{for(const [name,value] of Object.entries(before))if(value===undefined)delete process.env[name];else process.env[name]=value});
-  put(join(home,'ia-guard','enabled'));
-  put(join(home,'config.toml'),'[projects.'+JSON.stringify(root)+']\ntrust_level="trusted"\n[shell_environment_policy]\nignore_default_excludes = false\n');
+test('the guard hands a command to the sandbox, and the runner uses it once',async t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),kitRoot=sandbox(t,'kit-');
+  standIn(t);
+  put(root,'sandbox.js',behave([]));
+  put(home,'ia-guard/enabled');
+  put(home,'config.toml','[projects.'+JSON.stringify(root)+']\ntrust_level="trusted"\n');
   const base=JSON.parse(readFileSync(new URL('../config/workbench/build.json',import.meta.url))).bases[0];
   const kit='example/change-kit',archive='a'.repeat(64),revision='b'.repeat(64);
-  put(join(root,'.ia','distributions.lock.json'),JSON.stringify({packages:[base,{id:kit,version:'1.0.0',archive}]}));
-  put(join(root,'.ia','bindings.json'),JSON.stringify({format:1,bindings:{'delivery.*':{kit,capability:'edit'}}}));
-  const policy={status:'scoped',desk:'desk/example/engineering',owner:'e',revision,moves:['Observation','Synthesis','Execution'],effects:['read','local-write'],covers:[['apps/']],commands:[]};
+  put(root,'.ia/distributions.lock.json',JSON.stringify({packages:[base,{id:kit,version:'1.0.0',archive}]}));
+  const policy={status:'scoped',desk,owner:'e',revision,moves:['Observation','Synthesis','Execution'],effects:['read','local-write'],covers,commands:['node --version']};
   const packet={contract:3,digest:revision,binding:{key:'delivery.change',kit,capability:'edit',via:'wildcard'},closure:{kit,archive,version:'1.0.0'},
     scope:{workspace:{root,revision}},envelope:{kitRoot},references:[],missing:[],evidence:{required:[]},effectiveOperations:{status:'host-determined',runner:[]}};
   const scope=boundary(root,root),observe=enrollment(home);
   observe(id,scope,'ia_open_explorer',{structuredContent:{mode:'local',activeWorkspace:{admitted:true,context:{root:'owner'}}},[authority]:policy});
   observe(id,scope,'ia_session',{structuredContent:{sessionId:'abc',workspace:'owner',root}});
   observe(id,scope,'ia_method',{structuredContent:packet});
-  const run=async command=>(await guard({hook_event_name:'PreToolUse',cwd:root,session_id:id,tool_name:'Bash',tool_input:{command}},home)).hookSpecificOutput;
-  save(turn(context()));
-  const allowed=await run('pnpm build && git status | cat');
-  assert.equal(allowed.permissionDecision,undefined,allowed.permissionDecisionReason);
-  save(turn(context(entries,{permission_profile:{type:'disabled'}})));
-  assert.match((await run('pnpm build')).permissionDecisionReason,/IA-LOBBY-OPERATION-UNSUPPORTED.*full access/);
-  assert.equal((await run('git status')).permissionDecision,undefined);
+  // The session already noted which branches belong to someone else.
+  assert.equal(deskBranches(home,id,root)('colleague'),false);
+  const ask=async command=>(await guard({hook_event_name:'PreToolUse',cwd:root,session_id:id,tool_name:'Bash',tool_input:{command}},home)).hookSpecificOutput;
+
+  put(root,'.env','KEY=hidden-value');
+  const script='node -e "require(\'fs\').writeFileSync(\'apps/made.txt\',\'1\');require(\'fs\').mkdirSync(\'apps/n\');require(\'fs\').writeFileSync(\'apps/n/CLAUDE.md\',\'x\')"; echo "$(1+1) `x"';
+  const answer=await ask(script);
+  assert.equal(answer.permissionDecision,'allow',answer.permissionDecisionReason);
+  const [,runner,run,place]=/^node "([^"]+)" ([0-9a-f-]{36}) "([^"]+)" # [\w ./:=+@-]*$/.exec(answer.updatedInput.command)??[];
+  assert.ok(run,answer.updatedInput.command);
+  assert.match(answer.additionalContext,/It can change apps\/, and commit.*suggest a secret, which it can read: \.env\./);
+  assert.ok(!answer.additionalContext.includes('hidden-value'));
+  assert.match((await ask('git push origin main')).additionalContext,/ia_lobby_publish/);
+  const start=()=>spawnSync(process.execPath,[runner,run,place],{cwd:root,encoding:'utf8'});
+  const first=start();
+  assert.equal(readFileSync(join(root,'apps','made.txt'),'utf8'),'1',first.stderr);
+  // A patch could not add this file, so a command cannot either.
+  assert.equal(existsSync(join(root,'apps','n','CLAUDE.md')),false);
+  assert.match(first.stderr,/Moved apps\/n\/CLAUDE\.md to /);
+  const aside=join(stateFolder(home,root,desk),'set-aside');
+  assert.equal(readFileSync(join(aside,readdirSync(aside)[0],'apps','n','CLAUDE.md'),'utf8'),'x');
+  const second=start();
+  assert.equal(second.status,1);
+  assert.match(second.stderr,/was used before/);
+
+  // A plain read stays as it is.
+  assert.equal((await ask('git status')).updatedInput,undefined);
+  // Without the sandbox the exact list is back, and nothing is replaced.
+  onlyPath(t);
+  assert.match((await ask('pnpm build')).permissionDecisionReason,/IA-LOBBY-OPERATION-UNSUPPORTED.*Codex program was not found/);
+  const declared=await ask('node --version');
+  assert.equal(declared.permissionDecision,undefined);
+  assert.equal(declared.updatedInput,undefined);
+});
+
+test('a hand-over is for one run, one build and a short time',t=>{
+  const home=sandbox(t,'codex-'),id=handOver(home,{command:'x'}),path=id=>join(home,'ia-guard','runs',id+'.json');
+  assert.equal(takeOver(home,'../'+id),undefined);
+  assert.equal(takeOver(home,id).command,'x');
+  assert.equal(takeOver(home,id),undefined);
+  for(const change of [{at:Date.now()-700000},{build:'other'}]){
+    const late=handOver(home,{command:'x'});
+    writeFileSync(path(late),JSON.stringify({...JSON.parse(readFileSync(path(late),'utf8')),...change}));
+    assert.equal(takeOver(home,late),undefined);
+  }
+});
+
+// Needs a Codex on this computer and the path of a folder for the checkouts. It
+// starts no conversation and no model.
+test('the real sandbox of Codex holds a command to the desk',{skip:!process.env.IA_TEST_CODEX_SANDBOX},t=>{
+  const {root,tree}=checkout(t,process.env.IA_TEST_CODEX_SANDBOX),home=sandbox(t,'codex-'),id=thread(),common=join(root,'.git');
+  assert.ok(codexProgram(tree),'no Codex here');
+  setEnv(t,{EXAMPLE_API_KEY:'example-value'});
+  put(home,'auth.json','closed');
+  put(home,'config.toml','');
+  noteBranches(home,id,tree);
+  assert.equal(sandboxGap(home,{session_id:id},{root:tree,desk,covers}),null);
+  const run=command=>{
+    const done=spawnSync(process.execPath,[join(PLUGIN,'scripts','codex-desk-shell.mjs'),handOver(home,{root:tree,desk,covers,thread:id,cwd:tree,command}),home],{cwd:tree,encoding:'utf8'});
+    return {...done,all:done.stdout+done.stderr};
+  };
+  const script=put(tree,'apps/try.cjs',`const f=require('fs');for(const [what,path] of JSON.parse(f.readFileSync('apps/list.json','utf8')))try{
+    if(what==='read')f.readFileSync(path);else if(what==='add'){f.writeFileSync(path,'x',{flag:'wx'});f.rmSync(path)}else f.closeSync(f.openSync(path,'r+'));console.log('open '+what+' '+path)}catch(e){console.log('shut '+what+' '+path)}
+    console.log('key '+process.env.EXAMPLE_API_KEY)`);
+  assert.ok(script);
+  const shut=[['read',join(home,'auth.json')],['read',join(root,'web','b.js')],['write',join(tree,'web','b.js')],['write',join(tree,'apps','AGENTS.md')],['add',join(tree,'web','new.js')],['add',join(tree,'new.js')],
+    ['write',join(common,'config')],['add',join(common,'hooks','pre-push')],['add',join(common,'refs','heads','main.lock')],['write',join(common,'refs','heads','colleague')],['add',join(common,'refs','tags','v1')],['add',join(common,'index.lock')]];
+  const open=[['write',join(tree,'apps','a.js')],['add',join(tree,'apps','new.js')],['read',join(tree,'web','b.js')]];
+  put(tree,'apps/list.json',JSON.stringify([...shut,...open]));
+  const seen=run('node apps/try.cjs').stdout;
+  for(const [what,path] of shut)assert.ok(seen.includes('shut '+what+' '+path),what+' '+path+'\n'+seen);
+  for(const [what,path] of open)assert.ok(seen.includes('open '+what+' '+path),what+' '+path+'\n'+seen);
+  assert.match(seen,/key undefined/);
+  const glue=windows?'; ':' && ';
+  const made=run(['git add apps','git commit -q -m "One change"','git switch -q -c desk/next','git commit -q --allow-empty -m "Two"'].join(glue));
+  assert.equal(git(tree,'log','-1','--format=%s'),'Two',made.all);
+  assert.equal(git(tree,'branch','--show-current'),'desk/next');
+  assert.notEqual(run('git branch -f colleague desk/next').status,0);
+  assert.notEqual(run('git branch -f main desk/next').status,0);
+  assert.equal(git(root,'rev-parse','main'),git(root,'rev-parse','colleague'));
 });

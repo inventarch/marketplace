@@ -38,66 +38,42 @@ When an operator has set up a Personal Lobby, a conversation can start in one at
 
 In a repository with IA records the guard never allows a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only and has no shell.
 
-With a desk, reads, covered patches and shell commands are possible. Resolve `delivery.change` first. While Codex's sandbox holds, as described below, the desk may run any command that starts inside the repository. The mandate must include Execution. Without that sandbox, send one plain command at a time, of one of two kinds:
+With a desk, reads, covered patches and shell commands are possible. Resolve `delivery.change` first. Where the desk's sandbox works, as described below, the desk may run any command that starts inside the repository. The mandate must include Execution. Without that sandbox, send one plain command at a time, of one of two kinds:
 
 - A read from the repository root using the supported options. For example, `rg -i -n -A 3 limit apps`, `git log -n 5 -- apps`, `git diff HEAD~1 -- apps` and `ls -la apps`. Give each `rg` flag and each option value as a separate word. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
 Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
 
-Pipes, chaining, redirection, variables, unknown options and paths outside the repository are then refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+Pipes, chaining, redirection, variables, unknown options and paths outside the repository are then refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so without the sandbox nothing bounds what it writes. A desk cannot patch any `desks.json` in `.ia`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
 
-### When a desk may run any command
+### The desk's sandbox
 
-The text of a command cannot show what it does. So the guard looks at the sandbox instead. Codex records it for each turn in the conversation file. It holds when all of these are true:
+The text of a command cannot show what it does. So the guard starts every command that is not a plain read in Codex's own sandbox. It makes the permissions for each command from the desk and the checkout. Nobody keeps a list or changes `config.toml`, and a conversation with full access gets the same sandbox.
 
-- The conversation has a permission profile that restricts files. Full access has none.
-- It can write only to this repository, its Git folder and the temporary folder, and not to `.ia`, `.codex`, `.claude`, `.agents`, Git's `hooks` or Git's `config`.
-- It cannot read `.env` and `.env.local` files in the repository, Codex's own sign-in, or the usual sign-in places in the home folder that exist, such as `.ssh`, `.aws` and `.npmrc`.
-- No command can leave the sandbox without a person approving it.
-- Codex drops environment variables whose names hold KEY, SECRET or TOKEN, or there are none.
+A command can:
 
-If one is missing, the refusal names it. These settings in the person's own `config.toml` were tried with Codex 0.180.0 on Windows. Remove `sandbox_mode` first: Codex ignores a permission profile while it is set.
+- read the repository, the system folders and the program folders in `PATH` outside the home folder;
+- change the files that a patch of this desk could change, build output that Git ignores (`dist`, `build`, `coverage`, `.nx` and similar) and a home folder of its own inside the Git folder;
+- commit on the branch that the conversation started on, or on a new one.
 
-```toml
-default_permissions = "ia-desk"
-approval_policy = "never"
+It cannot reach the internet, other repositories, the person's home folder or any sign-in. Of the environment it gets only a short list of system variables. It cannot change other branches, tags, Git's settings or hooks, installed packages, or the reserved names that a patch cannot change. A file with such a name that a command makes in the desk's folders is moved to `ia-guard/desks` in the Codex home and reported.
 
-[shell_environment_policy]
-ignore_default_excludes = false
+Before a desk's first command, and once a day, the guard tests the sandbox: it tries to read closed files, to write outside the desk, to use the sign-ins of `gh` and the system, and to reach the internet. If one of these works, if Codex is missing, or if Codex already runs the conversation in a sandbox of its own, the two kinds of command above remain, and the refusal names the gap.
 
-[permissions.ia-desk]
-extends = ":workspace"
+Files whose names suggest a secret, such as `.env`, are named as a warning. They stay readable, because a project may need them. Keep real keys out of the repository.
 
-[permissions.ia-desk.filesystem]
-glob_scan_max_depth = 4
-"~/.codex/auth.json" = "deny"
-"~/.ssh" = "deny"
-"~/.npmrc" = "deny"
-
-[permissions.ia-desk.filesystem.":workspace_roots"]
-"." = "write"
-".git" = "write"
-".git/hooks" = "read"
-".git/config" = "read"
-".ia" = "read"
-".codex" = "read"
-".claude" = "read"
-".agents" = "read"
-"**/.env" = "deny"
-"**/.env.local" = "deny"
-```
-
-Add a `deny` line for each further place that a refusal names. In a linked worktree, a commit also needs the shared Git folder, by its full path: `write` for `<main>/.git` and `<main>/.git/worktrees/<name>`, and `read` for `hooks` and `config` in the first and `commondir` in the second.
+**Push and pull request.** Commit, then call `ia_lobby_publish` with a title. The IA server pushes the current branch and opens its pull request, or adds to the open one. It uses the person's sign-in of the GitHub CLI, which no command can reach. The repository, the branch and the commit come from the checkout. It refuses the main branch, a branch of someone else, history that was rewritten, and any commit that changes a file outside the desk. It never merges. The method behind `delivery.change` must list the effect `external-write`; `scripts/desk.mjs --engineering` drafts one that does. It works with github.com only.
 
 Limits to know:
 
-- A shell command can change any file in the repository outside the folders above, also one that the desk does not cover. Patches still keep to the coverage. Review a desk's changes before they merge.
-- A desk that writes records needs `.ia`, so for that desk the sandbox does not hold and the two kinds of command apply.
-- Codex finds `.env` files only down to `glob_scan_max_depth` folders. Set it as deep as yours lie.
-- The guard knows usual places and names only. A key in another file, or in a variable such as `DATABASE_URL`, needs its own `deny` or filter.
-- The network stays closed unless the profile opens it. With it open, a desk can push wherever a sign-in is within reach, so protect `main` on the server.
-- A Codex rule that allows a command outside the sandbox is the person's own choice. The guard does not see it.
+- The sandbox adds one to three seconds to each command.
+- On Windows, a command cannot make links or start the tools of Git Bash. So Git hooks do not run, `git clone` of a local folder fails, and commands run in Windows PowerShell or an installed PowerShell 7, not the Store edition. esbuild cannot follow the links that pnpm makes. The checks of the pull request cover these.
+- A command cannot install packages. The person does that.
+- On Windows, esbuild and some other tools list every folder above the project. For a project with esbuild, those folders open for reading and everything in them is closed by name. A file that appears there while a command runs can be read by it. This does not happen for a project in the home folder, where esbuild then fails.
+- A command can write loose objects in the shared Git folder. `ia_lobby_publish` verifies its commits before it pushes. Keep `main` protected on GitHub.
+- With more than 300 branches of other people, only the first 300 are locked, those in use first. Publishing checks the branch in any case.
+- Tried with Codex 0.180.0 on Windows. On macOS and Linux the same test decides.
 
 ### Desks, methods and handoffs
 

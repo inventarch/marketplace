@@ -961,7 +961,7 @@
 
 @decision public-desk-commands
   meaning
-    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. public-desk-sandbox replaces the rest of the command limit: while Codex's own sandbox holds, the desk may run any command."
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. public-desk-sandbox replaces the command limit wherever the guard can start commands in a sandbox made for the desk."
   work
     title "Let a declared desk run verified commands"
     status open
@@ -977,16 +977,16 @@
 
 @decision public-desk-sandbox
   meaning
-    says "Under the Codex guard a declared desk may run any command while Codex's own sandbox keeps keys, other folders and the rules out of reach. Without that sandbox the limits of public-desk-commands apply."
+    says "Under the Codex guard a declared desk may run any command in a sandbox that the guard makes from the desk's files and the checkout. Only the IA server pushes, and only this work's own branch. Without that sandbox the limits of public-desk-commands apply."
   work
-    title "Let the host's sandbox limit a desk's commands"
+    title "Run a desk's commands in a sandbox made for the desk"
     status open
     owner "InventArch maintainers"
     start "2026-12-31"
     source "docs/decisions.md"
   decision
-    question "What limits a desk's shell commands?"
-    options ["A the sandbox where it holds, and verified commands otherwise", "B verified reads and declared commands only, as before", "C any command, with or without a sandbox"]
+    question "What limits a desk's shell commands, and how does a desk push?"
+    options ["A a sandbox that the guard makes for each command, and a separate way to push", "B the sandbox that the person set up in Codex, when it is strict enough", "C verified reads and declared commands only, as before", "D any command, with or without a sandbox"]
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
-    choice "A. The guard reads the newest permission profile that Codex recorded for the conversation. The sandbox holds when it restricts files, writes only to this repository, its Git folder and the temporary folder, cannot write the folders .ia, .codex, .claude and .agents or Git's hooks and config, cannot read .env files or the usual sign-in places that exist, lets no command leave it without a person, and passes on no environment variable that Codex would drop as a secret. The desk still needs its method, Execution and a started stage. Anything missing or unreadable counts as no sandbox, and the refusal names it."
-    rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. The owner asked on 2026-12-31 to replace the list with the host's sandbox. A shell in the sandbox can change files that the desk does not cover, so coverage holds for patches, and review of the pull request holds for the rest. Option C would leave keys and other repositories open, because Codex often runs with full access."
+    choice "A. The guard replaces each command that is not a plain read with a program that starts it in Codex's own sandbox. The permissions come from the desk and the checkout and are made again for each command. A command can change the files that a patch of the desk could change, ignored build output and the conversation's own branch. It has no internet, no sign-in and only listed environment variables. The guard tests the sandbox before the first command and once a day, and names the first gap. The tool ia_lobby_publish runs in the IA server. It takes the repository, branch and commit from the checkout, refuses the main branch, a branch of someone else, rewritten history and any file outside the desk, pushes and opens the pull request, and never merges. It needs the effect external-write. File names that suggest a secret give a warning and decide nothing. Without the sandbox one plain read or an exact declared command remains."
+    rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. Option B would leave most conversations with the list, because Codex often runs with full access, and it would not know the desk's files. The owner chose A on 2026-12-31: build, test and commit without a list, permissions made for each worktree, the same file limits for commands and patches, and a push that never shows its sign-in to the shell. Option D would leave keys and other repositories open."

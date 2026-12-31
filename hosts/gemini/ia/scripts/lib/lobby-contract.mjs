@@ -74,6 +74,7 @@ export const CODES={
   'IA-LOBBY-METHOD-REQUIRED':'Call ia_method with the named key and packetContract 3.',
   'IA-LOBBY-METHOD-STALE':'If the kit differs from the project lock, the person installs the locked version in the IA home and restarts Codex. Otherwise call ia_method again with packetContract 3.',
   'IA-LOBBY-EVIDENCE-REQUIRED':'Resolve the method again with packetContract 3. If this repeats, the owner binds a method without this requirement, or the person decides whether to lift the guard.',
+  'IA-LOBBY-PUBLISH':'Correct what the message names, then call ia_lobby_publish again. Do not push another way.',
   'IA-LOBBY-OPERATION-UNSUPPORTED':'Ask the person to run this step, or to decide whether to lift the guard.',
   'IA-LOBBY-HANDOFF-REQUIRED':'Select the other repository with ia_open_explorer, call ia_lobby_handoff with action prepare, then pass its prompt and target to create_thread unchanged.',
   'IA-LOBBY-HANDOFF-MISMATCH':'Call ia_lobby_handoff with action prepare again and pass its result unchanged.',
