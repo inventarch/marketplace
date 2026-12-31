@@ -138,13 +138,15 @@ function verified(home,cwd,authorize){
         else if(index.projects.some(p=>p.members.some(m=>inside(folder,m.root)||inside(m.root,folder))))
           handoffIssue='The personal lobby folder overlaps an attached repository.';
         else{
-          handoffIssue='The personal lobby needs a supported .ia/distributions.lock.json. Check the installed IA language in the lobby.';
+          handoffIssue='Check .ia/distributions.lock.json in the personal lobby for a supported IA language and package.json for compatible exact CLI and door versions.';
           if(boundary(folder,folder).kind==='installed'){
             handoffProject={projectId:pointer.codexProjectId,root:folder};
             handoffIssue=undefined;
           }
         }
       }catch{handoffIssue??='Codex trust for the personal lobby folder could not be verified.'}
+    }else if(typeof pointer.codexProjectId!=='string'||!isAbsolute(pointer.codexProjectId)){
+      handoffIssue='Set codexProjectId to the exact personal lobby project ID from list_projects, without surrounding spaces.';
     }
     const version=digest(JSON.stringify(handoffProject?[pointer,root,members,handoffProject]:[pointer,root,members]));
     return {project,root,members,listed:index.projects.flatMap(p=>p.members.map(m=>m.root)),version,handoffProject,handoffIssue};
@@ -166,7 +168,7 @@ const plain=new Set('the this that a an our my your its their each every any new
 const aims=new Set('add adjust audit build change check clean continue correct create debug describe diagnose deploy document edit explain explore extend finish fix implement improve inspect install integrate investigate make migrate modify open optimize package plan polish publish read rebuild redesign refactor release remove rename repair replace resume review rework rewrite ship simplify start summarize test tidy update upgrade validate write in into inside within to on at'.split(' '));
 const stops=new Set('a an the our my your its this that these those new native existing current whole main own'.split(' '));
 const joins=new Set('using per with of from and or by like than which for about as is are out off via between match against'.split(' '));
-const subject=/^ (?:needs?|requires?|must|should|has to) (?!(?:not|never|no|nothing|stay|remain|keep|be (?:left|kept)) )/;
+const subject=/^ (?:needs?|requires?|must|should|has to) (?!(?:to )?(?:not|never|no|nothing|stay|remain|keep|wait|continue|be (?:left|kept|ignored|excluded|skipped)) )/;
 function aimed(before,after){
   const words=before.trim().split(' ').filter(Boolean),count=words.length;
   while(stops.has(words.at(-1)))words.pop();
@@ -178,16 +180,18 @@ function aimed(before,after){
 // named repository or the requested work can overrule an explicit destination.
 const negative=/ (?:not|don t|dont|never|no) /;
 const exclusion=/ (?:without|except|avoid|ignore|skip|instead of|rather than|anything but|everything but) /;
-const keepOut=/ (?:stays?|keeps?)(?: \S+){0,3} (?:out of|away from)(?: (?:the|our|this))? $/;
+const keepOut=/ (?:stays?(?: well)?|keeps?(?: (?:all|the|your|our|these|this|my|any)){0,2}(?: (?:changes?|edits?|work|patch|code|fix|task))?) (?:out of|away from)(?: (?:the|our|this))? $/;
 const negativeTarget=/ (?:not|don t|dont|never|no)(?: (?:in|on|to|for|the|our|this|that|any)){0,3} $/;
+const noWork=/(?:^ | (?:please|and|but|then|make|with|want|allow|require) )no(?: (?:more|code|further)){0,2} (?:work|changes?|edits?|updates?)(?: (?:to|in|on|for|the|our|this)){0,3} $/;
 // Match commands at a clause boundary or addressed to the operator. A report
 // such as "the list will not update" has a different subject.
-const noWork=/(?:^ | (?:please|and|but|then|make) )no(?: (?:more|code|further)){0,2} (?:work|changes?|edits?|updates?)(?: (?:to|in|on|for|the|our|this)){0,3} $/;
 const instruction=/(?:^ | (?:please|also|and|but|then|to) | you (?:(?:must|should|may|can|will) )?)(?:do not|don t|dont|never|not)(?: (?:ever|directly|even)){0,2} (\S+)/g;
-const leaveOut=/(?:^ | (?:please|also|and|but|then) )leave /;
-const actions=new Set('work touch modify delete merge move run use alter proceed'.split(' '));
+// A direct object after a negated change verb is the protected project.
+// A location in "the list will not update in ..." is not that object.
+const protectedObject=/ (?:no (?:changes?|edits?) to|(?:not|don t|dont|never)(?: (?:ever|directly|even)){0,2} (?:touch|change|modify|alter|delete|edit|update|remove|replace|rename))(?: (?:the|our|this))? $/;
+const actions=new Set('work touch modify delete merge move run use alter proceed commit push put'.split(' '));
 function restricts(prefix){
-  if(exclusion.test(prefix)||keepOut.test(prefix)||negativeTarget.test(prefix)||noWork.test(prefix)||leaveOut.test(prefix))return true;
+  if(/ leave (?:these|those|them) alone $/.test(prefix)||exclusion.test(prefix)||keepOut.test(prefix)||negativeTarget.test(prefix)||noWork.test(prefix)||protectedObject.test(prefix))return true;
   // "Do not work in Office" is an instruction. "The buttons do not work in
   // Office" describes a problem, even though both have the same ending.
   for(const [,verb] of prefix.matchAll(instruction))if(aims.has(verb)||actions.has(verb))return true;
@@ -200,16 +204,18 @@ function barred(prefix,suffix){
   // A state of the repository itself is a restriction. A read-only settings
   // screen or a closed page can be what someone wants to change.
   const rest=suffix.replace(/^ (?:repo|repository|codebase|code|project|workspace)(?= )/,'');
+  if(/ (?:keep|leave)(?: the)? $/.test(prefix)&&
+     /^ (?:\w+ly )?(?:as it is|out(?: of)?|alone|read only|unchanged|untouched|frozen|closed) /.test(rest))return true;
   const state=stateWord.exec(rest);
   if(state){
-    if(state.index===0&&/ (?:keeps?|leave)(?: the)? $/.test(prefix))return true;
     const predicate=rest.slice(0,state.index);
-    if(/^ (?:is|are|has been|have been|stays?|remains?|(?:must|should|has to|needs? to) (?:be|stay|remain))(?: (?!not$|never$)\S+)?$/.test(predicate))return true;
+    const report=/^ (?:has|have) been/.test(predicate)&&/^(?:since|on|when|after) /.test(rest.slice(state.index+state[0].length));
+    if(!report&&/^ (?:is|are|has been|have been|stays?|remains?|(?:must|should|has to|needs? to|is to) (?:be|stay|remain))(?: (?!not$|never$)\S+)?$/.test(predicate))return true;
   }
   if(/^ cannot be (?:changed|touched|modified|edited) /.test(rest))return true;
   // "Must not change the date format" describes behaviour. "Must not change"
   // and "must not be changed" rule out the repository.
-  return /^ (?:(?:must|should|may|can) (?:not|never)|mustn t|shouldn t|can t) (?:change $|be (?:changed|touched|modified|edited) )/.test(rest);
+  return /^ (?:(?:must|should|may|can) (?:not|never)|mustn t|shouldn t|can t) (?:change (?:$|at all |for now |until )|be (?:changed|touched|modified|edited) )/.test(rest);
 }
 function mentions(project,objective){
   const found=[];

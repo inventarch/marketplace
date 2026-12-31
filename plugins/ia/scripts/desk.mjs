@@ -46,7 +46,9 @@ export async function addEngineering(root,workspace,ask,verify){
 }
 export async function reviewDesk(root,id,read,ask){
   const data=await read();
-  const [draft]=deskSetup(data,{id}).drafts;
+  const setup=deskSetup(data,{id});
+  if(setup.missingKey)throw Error(setup.message);
+  const [draft]=setup.drafts;
   if(!draft||draft.issue||data.deskDocument)throw Error('Review the current suggestions. Only a new, unambiguous declaration can be created.');
   const answers={};
   for(const gap of draft.gaps){

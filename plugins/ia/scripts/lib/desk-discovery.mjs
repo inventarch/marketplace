@@ -75,6 +75,8 @@ export function discover(root,data){
   data.write=resolve('delivery.change');
   try{data.snapshot=project(ledger(root))}
   catch{data.invalidDesk='Lifecycle unavailable. Recheck the local ledger.'}
+  // Changes to the ledger invalidate a card, not its conversation's assignment.
+  data.activityRevision=data.revision;
   data.revision=digest(JSON.stringify([data.revision,data.snapshot,data.bindingError]));
   data.desks=new Map();
   data.allDesks=new Map();
