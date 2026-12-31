@@ -1006,3 +1006,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. Use 3.13.1 for direct and unpinned launches. Verify door tools and language bases against the bundle and keep exact workspace selection and handshake checks."
     rationale "The host manifest fix ships in the door runtime. This amends the shared pin in public-cli-3-13-0 while preserving the qualified CLI and existing kit archives."
+
+@decision public-defer-codex-connector
+  meaning
+    says "Codex bundles the local IA door alone until Office Connect is ready."
+  work
+    title "Defer automatic Office Connect startup in Codex"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "Should a Codex plugin install start the account connector before explicit sign-in?"
+    options ["A defer the connector", "B start both servers"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. Defer the hosted server from public-codex-account-connector. Keep the local door, host manifest retention and manually configured connections."
+    rationale "Bundling the server initiates network contact before sign-in. Restore it after explicit sign-in and host behaviour are verified."
