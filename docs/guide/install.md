@@ -99,7 +99,7 @@ flowchart TB
   CC --> CCm["MCP: .mcp.json<br/>door ia + connector inventarch"]
   CC --> CCh["Hooks: hooks/hooks.json<br/>bootstrap.mjs + handlers.mjs"]
 
-  CX --> CXm["MCP: .codex-mcp.json<br/>door ia + connector inventarch"]
+  CX --> CXm["MCP: .codex-mcp.json<br/>door ia only"]
   CX --> CXh["Hooks: none<br/>(manifest sets an empty hook map)"]
 
   AGY --> AGYm["MCP: mcp_config.json<br/>door ia + connector inventarch"]
@@ -114,7 +114,7 @@ flowchart TB
 | Host | Door | Account connector | Hooks |
 | --- | --- | --- | --- |
 | Claude Code | Yes, `plugins/ia/.mcp.json` (tools are named `mcp__plugin_ia_ia__<tool>`) | Yes, same file | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
-| Codex | Yes, `plugins/ia/.codex-mcp.json` | Yes, same file, Streamable HTTP OAuth | None. `CODEX.md` tells the agent to run `scripts/bootstrap.mjs` itself |
+| Codex | Yes, `plugins/ia/.codex-mcp.json` | Deferred | None. `CODEX.md` tells the agent to run `scripts/bootstrap.mjs` itself |
 | Google Antigravity | Yes, `mcp_config.json` | Configured in `mcp_config.json`, but [sign-in does not work yet](account-and-services.md#the-inventarch-account-connector) | `scripts/agy-hook.mjs`, an adapter around the same bootstrap and handlers |
 | Gemini CLI | Yes, `gemini-extension.json` | Configured with OAuth client `gemini-cli`, but [sign-in does not work yet](account-and-services.md#the-inventarch-account-connector) | `scripts/gemini-hook.mjs`, an adapter around the same bootstrap and handlers |
 | GitHub Copilot | Only through a door entry the repository commits | No | None |
@@ -132,12 +132,12 @@ The diagram shows the standalone launcher with the catalogue default. Codex and 
 flowchart TD
   Start["host runs: node scripts/door.mjs"] --> Env["IA_KITS_DIR = value the host set,<br/>else plugin config/kits"]
   Env --> Override{"IA_CORE_NPX_CLI set?"}
-  Override -- yes --> RunOverride["node IA_CORE_NPX_CLI -y @inventarch/mcp-door@3.13.0"]
+  Override -- yes --> RunOverride["node IA_CORE_NPX_CLI -y @inventarch/mcp-door@3.13.1"]
   Override -- no --> Find{"npm's npx-cli.js<br/>next to this node?"}
-  Find -- yes --> RunScript["node npx-cli.js -y @inventarch/mcp-door@3.13.0"]
+  Find -- yes --> RunScript["node npx-cli.js -y @inventarch/mcp-door@3.13.1"]
   Find -- no --> Win{"Windows?"}
   Win -- yes --> Fail["exit 1: refuse, never run npx.cmd"]
-  Win -- no --> RunPath["npx -y @inventarch/mcp-door@3.13.0 from PATH"]
+  Win -- no --> RunPath["npx -y @inventarch/mcp-door@3.13.1 from PATH"]
   RunOverride --> Pipe["stdin, stdout, stderr passed through;<br/>SIGINT and SIGTERM forwarded;<br/>exit with the door's code"]
   RunScript --> Pipe
   RunPath --> Pipe
@@ -229,12 +229,12 @@ A repository can carry its own way in, so that a clone works the same in every h
 
    | Host | File | Entry |
    | --- | --- | --- |
-   | Claude Code | `.mcp.json` | `{ "mcpServers": { "ia": { "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.13.0"] } } }` |
-   | Codex | `.codex/config.toml` | `[mcp_servers.ia]` with `command = "npx"` and `args = ["-y", "@inventarch/mcp-door@3.13.0"]` |
-   | Copilot in VS Code | `.vscode/mcp.json` | `{ "servers": { "ia": { "type": "stdio", "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.13.0"] } } }` |
+   | Claude Code | `.mcp.json` | `{ "mcpServers": { "ia": { "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.13.1"] } } }` |
+   | Codex | `.codex/config.toml` | `[mcp_servers.ia]` with `command = "npx"` and `args = ["-y", "@inventarch/mcp-door@3.13.1"]` |
+   | Copilot in VS Code | `.vscode/mcp.json` | `{ "servers": { "ia": { "type": "stdio", "command": "npx", "args": ["-y", "@inventarch/mcp-door@3.13.1"] } } }` |
    | Copilot coding agent | The repository's Copilot MCP configuration on GitHub | The same server |
 
-   On native Windows, Claude Code and Codex cannot start `npx` directly: use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@inventarch/mcp-door@3.13.0"]`. With this plugin installed you need neither form, because the plugin's own door entry runs `node` on its launcher.
+   On native Windows, Claude Code and Codex cannot start `npx` directly: use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@inventarch/mcp-door@3.13.1"]`. With this plugin installed you need neither form, because the plugin's own door entry runs `node` on its launcher.
 
 With the plugin installed, a committed `.mcp.json` entry adds a second copy of the door under `mcp__ia__<tool>`. That is harmless, and it is what a teammate without the plugin, or another host, uses. A committed entry must pin `@inventarch/mcp-door@3.5.0` or later, because older doors do not serve `ia_session`, `ia_catalogue` and `ia_method` ([docs/hosts.md](../hosts.md#the-ia-door)).
 

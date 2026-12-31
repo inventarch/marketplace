@@ -1,5 +1,5 @@
 // scripts/door.mjs (decision public-door-mcp): the launcher the plugin's
-// .mcp.json runs. It starts npx -y @inventarch/mcp-door at the plugin's IA pin
+// .mcp.json runs. It starts npx -y @inventarch/mcp-door at the default door pin
 // without a shell: npm's npx-cli.js under this node wherever it is found (the
 // only way on Windows, where npx is a .cmd shim), npx on PATH elsewhere; stdio
 // passes through, IA_KITS_DIR is set and the environment kept; it exits with
@@ -11,16 +11,16 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DOOR_PACKAGE, doorCommand } from '../scripts/door.mjs';
-import { PINNED } from '../scripts/lib/cli.mjs';
+import { DOOR_VERSION } from '../scripts/lib/cli.mjs';
 import { sandbox, SCRIPTS } from './helpers/fixtures.mjs';
 
 const MCP = JSON.parse(readFileSync(fileURLToPath(new URL('../.mcp.json', import.meta.url)), 'utf8'));
-const PINNED_DOOR = `@inventarch/mcp-door@${PINNED}`;
+const PINNED_DOOR = `@inventarch/mcp-door@${DOOR_VERSION}`;
 
-test('the .mcp.json runs the launcher with node, and the launcher pins the door to the plugin IA version', () => {
+test('the .mcp.json runs the launcher with node, and the launcher pins the door to the default door version', () => {
   assert.deepEqual(MCP.mcpServers.ia, { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs'], env: { IA_KITS_DIR: '${CLAUDE_PLUGIN_ROOT}/config/kits' } });
   assert.equal(DOOR_PACKAGE, '@inventarch/mcp-door');
-  assert.equal(PINNED, '3.13.0');
+  assert.equal(DOOR_VERSION, '3.13.1');
 });
 
 test('win32 runs npx-cli.js under node, never a shell, and refuses without it; posix falls back to npx on PATH', () => {

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {PINNED} from '../plugins/ia/scripts/lib/cli.mjs';
+import {DOOR_VERSION,PINNED} from '../plugins/ia/scripts/lib/cli.mjs';
 import {digest} from '../plugins/ia/scripts/lib/workbench-source.mjs';
 
 const [mode,html,door]=process.argv.slice(2);
@@ -39,7 +39,7 @@ if(door){
   const pkg=json(join(door,'package.json'));
   assert.equal(pkg.name,'@inventarch/mcp-door');
   assert.deepEqual(json(join(door,'assets/bases.json')),bases);
-  assert.equal(pkg.version,PINNED);
+  assert.equal(pkg.version,DOOR_VERSION);
   const {TOOLS}=await import(pathToFileURL(resolve(door,'dist/tools.js')));
   stage('tools.json',text(TOOLS));
 }
@@ -55,6 +55,6 @@ const steps=[...record.matchAll(/^\s+\w+ means ("[^\n]+")$/gm)].map(m=>JSON.pars
 assert.equal(steps.length,16);
 const packet=['knowledge.structure · '+release.id+'@'+release.version+' · '+key+' · Read only',...steps].join('\n')+'\n';
 stage('steward.txt',packet);
-stage('build.json',text({schema:'ia.workbench/1',door:PINNED,kit:release.version,bases,
+stage('build.json',text({schema:'ia.workbench/1',door:DOOR_VERSION,kit:release.version,bases,
   htmlSha256:digest(bundle),toolsSha256:digest(read(join(folder,'tools.json'))),methodSha256:digest(packet)}));
 console.log('Workbench '+mode+' '+digest(bundle));

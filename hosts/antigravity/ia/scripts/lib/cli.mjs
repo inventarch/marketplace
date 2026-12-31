@@ -12,6 +12,8 @@ import { dirname, join, resolve } from 'node:path';
 
 // The CLI the kits' releases were packed with; adoption needs exactly this one.
 export const PINNED = '3.13.0';
+// Host manifest retention is fixed in the door patch. Keep kit packing pinned independently.
+export const DOOR_VERSION = '3.13.1';
 
 const WINDOWS_PACKAGE_MANAGERS = Object.freeze({
   npm: ['node_modules/npm/bin/npm-cli.js', '../lib/node_modules/npm/bin/npm-cli.js'],

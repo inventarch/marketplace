@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Use MCP door 3.13.1 by default",
+  "summary": "Unpinned workspaces and direct launchers use `@inventarch/mcp-door` 3.13.1 for host manifest retention. Workbench keeps exact project pins from 3.11.1 through 3.x. Kit packing stays on CLI 3.13.0.",
+  "plugins": [
+    "ia"
+  ]
+}
