@@ -177,7 +177,7 @@ try {
     } else assert.deepEqual(detail.hooks, [], `${plugin.name}: Claude hooks leaked into Codex`);
     let doorTools = null;
     if (DOOR_PLUGINS.has(plugin.name)) {
-      assert.deepEqual([...detail.mcpServers].sort(), ['ia', 'inventarch'], `${plugin.name}: Codex lists ${JSON.stringify(detail.mcpServers)} instead of the door and account connector`);
+      assert.deepEqual(detail.mcpServers, ['ia'], `${plugin.name}: Codex lists ${JSON.stringify(detail.mcpServers)} instead of the door alone`);
       // Codex starts the door from the installed plugin and lists what it serves.
       const status = await host.request('mcpServerStatus/list', { serverName: 'ia', detail: 'full' });
       const door = status.data.find(s => s.name === 'ia' && s.pluginId === `${plugin.name}@${catalog.name}`);
