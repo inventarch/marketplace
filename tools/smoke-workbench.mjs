@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {appServer} from './codex-app-server.mjs';
+import {DOOR_VERSION,PINNED} from '../plugins/ia/scripts/lib/cli.mjs';
 
 const root=resolve(import.meta.dirname,'..');
 function snapshot(dir){
@@ -94,7 +95,8 @@ export async function smoke(executable,render,adopt=false){
     // test fixture author explicitly initializes the first disposable checkout.
     if(adopt){
       const cli=join(root,'node_modules/@inventarch/cli');
-      assert.equal(JSON.parse(readFileSync(join(cli,'package.json'),'utf8')).version,build.door);
+      assert.equal(JSON.parse(readFileSync(join(cli,'package.json'),'utf8')).version,PINNED);
+      assert.equal(build.door,DOOR_VERSION);
       const runCli=(...args)=>JSON.parse(run(process.execPath,[join(cli,'dist/main.js'),...args,'--json']));
       runCli('init',dirs[0],'--host','none','--apply','--yes');
       writeFileSync(join(dirs[0],'.ia/src/work.ia'),`#! ia 1.0

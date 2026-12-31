@@ -990,3 +990,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The owner's typed confirmation writes a random ID to the private lobby pointer, under the hash of the checkout path, and to the repository's shared Git folder. Both must agree. A worktree inherits membership when it points to the registered repository and that repository lists it. Write access covers only the selected checkout. A repository confirmed with IA records stays managed when they break or disappear. A repository without IA that the person names gets the host's own permissions, with patches kept inside it and sign-in files refused by name. Its .ia records are context. Only text that Codex marks as typed by the person can choose another repository. A lobby without confirmed IDs keeps exact folders until its owner confirms once."
     rationale "The owner asked for this on 2026-12-31. A path cannot tell a repository from another one put in its place, and exact folders hide valid worktrees. A file that an agent reads could name a destination, because the agent writes the objective and the label. The part of public-lobby-bootstrap that ended the exemption of a repository without IA after a redirect no longer applies once IDs are confirmed. A plugin cannot confine a full-access terminal, so the guide says so."
+
+@decision public-door-patch
+  meaning
+    says "The default MCP door is 3.13.1. The kit packing CLI stays at 3.13.0. Workbench honours matching exact project pins from 3.11.1 through 3.x."
+  work
+    title "Update the default MCP door independently of kit packing"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "How can the default door retain kits across hosts without changing the kit packing cohort?"
+    options ["A pin the door separately", "B repack every kit"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. Use 3.13.1 for direct and unpinned launches. Verify door tools and language bases against the bundle and keep exact workspace selection and handshake checks."
+    rationale "The host manifest fix ships in the door runtime. This amends the shared pin in public-cli-3-13-0 while preserving the qualified CLI and existing kit archives."

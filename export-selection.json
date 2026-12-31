@@ -1309,7 +1309,7 @@
     },
     {
       "path": "plugins/ia/config/workbench/build.json",
-      "sha256": "a82edddb9cfa24d18668b1cff6121b618f1b669c9724acc34252e842ff70a4a5"
+      "sha256": "a9522c96426fd12a47f7af8e5a3b4f8ca7e91dd933d0c16d30c483101fcb51e9"
     },
     {
       "path": "plugins/ia/config/workbench/explorer-1.txt",
@@ -1393,7 +1393,7 @@
     },
     {
       "path": "plugins/ia/scripts/door.mjs",
-      "sha256": "9852feb3581f6b22cbdb5ed0d590fc8eb28104b5339192e21b7f5b37f3536fdc"
+      "sha256": "c692b785ca5d62989ece4848605acf394b748180a2f9f7b7cade7f6bab6b7050"
     },
     {
       "path": "plugins/ia/scripts/exit-evidence.mjs",
@@ -1441,7 +1441,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/cli.mjs",
-      "sha256": "c62f337430236da685d08c854eea6bb4bb744bb0bf8c155901a1ea006746fd85"
+      "sha256": "1f9836c069e5fa7558d4edf0293285c0e6623a9702c1293209758bebf98152bf"
     },
     {
       "path": "plugins/ia/scripts/lib/closure-executors.mjs",
@@ -1549,7 +1549,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/lobby-diagnose.mjs",
-      "sha256": "9bb16a2296641aa5e655d11444163dfa50318fa5a0e3e658899049292a48d475"
+      "sha256": "933735dd6f62ac3a49f4a53ada842c1587fa4d94560951949fa42f1be680f3b2"
     },
     {
       "path": "plugins/ia/scripts/lib/locked-kits.mjs",
@@ -1693,7 +1693,7 @@
     },
     {
       "path": "plugins/ia/scripts/workbench-server.mjs",
-      "sha256": "e807be52e0f4d90cdbb46ba9c3b5d2c0eeb0fed76efee82ebaf8be80adfea7ef"
+      "sha256": "f58348206663ee0798638492ac203b172bafaffd4ad7fee1d7aed9a21bd0cccf"
     },
     {
       "path": "plugins/ia/scripts/workspace-setup.mjs",
