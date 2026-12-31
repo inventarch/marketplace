@@ -13,6 +13,7 @@ import {isAbsolute,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {cacheOf,describe,diagnoseInstallation,guardCommand,guardFolder,guardHooks,installedVersions} from './lib/lobby-diagnose.mjs';
 import {release} from './lib/codex-handoff.mjs';
+import {setMark} from './lib/repository.mjs';
 import {registry,renewal} from './lib/personal-lobby.mjs';
 import {projectTrust} from './workbench-server.mjs';
 import {createInterface} from 'node:readline/promises';
@@ -83,20 +84,22 @@ function acceptedRegistry(home,members){
   return seen.some(r=>r.state)&&!seen.some(r=>r.broken);
 }
 export async function confirmRegistry(home,ask){
-  const now=renewal(home);
-  const shown={folder:now.folder,changed:now.changed,projects:now.projects};
+  const fresh=new Map(),now=renewal(home,fresh);
+  const shown={folder:now.folder,changed:now.changed,projects:now.projects,repositories:now.repositories};
   if(!now.changed.length){
     if(!acceptedRegistry(home,now.members))throw Error('The guard does not accept this registry. Check the selected lobby folder and its entries.');
     return {ok:true,applied:false,...shown,message:'The registry is already confirmed.'};
   }
   const accept='confirm '+now.members.length+' members';
-  const answer=await ask(JSON.stringify(shown,null,2)+'\nReview the changed files first. They decide which repositories a conversation can reach. Type "'+accept+'" to pin them, or press Enter to decline. ');
+  const answer=await ask(JSON.stringify(shown,null,2)+'\nReview the changes first. They decide which repositories a conversation can reach.'+
+    (now.marks.length?' This also writes the private file ia-repository into the Git folder of '+now.marks.length+' of them. Git does not commit or clone it.':'')+' Type "'+accept+'" to pin them, or press Enter to decline. ');
   if(answer!==accept)return {ok:true,applied:false,...shown,message:'Declined. No changes.'};
-  const again=renewal(home);
+  const again=renewal(home,fresh);
   if(again.before!==now.before||JSON.stringify(again.next)!==JSON.stringify(now.next))throw Error('The registry changed during the review. Run it again.');
   const backup=now.file+'.'+new Date().toISOString().replace(/[:.]/g,'-')+'.bak';
   copyFileSync(now.file,backup);
   const put=text=>{const temp=now.file+'.'+randomUUID();writeFileSync(temp,text,{flag:'wx',mode:0o600});renameSync(temp,now.file)};
+  for(const {root,id} of now.marks)setMark(root,id);
   put(JSON.stringify(now.next));
   // Use the guard's own check. A pin that it does not accept helps nobody.
   // A missing or untrusted folder is no fault of the registry. A broken entry is.
@@ -116,8 +119,8 @@ if(process.argv[1]&&pathToFileURL(realpathSync(process.argv[1])).href===import.m
     try{
       const real=realpathSync.native(home);
       if(!process.stdin.isTTY||!process.stdout.isTTY){
-        const {folder,changed,projects}=renewal(real);
-        process.stdout.write(JSON.stringify({ok:true,applied:false,folder,changed,projects,message:'Preview only. The owner runs this in their own terminal to confirm.'},null,2)+'\n');
+        const {folder,changed,projects,repositories}=renewal(real);
+        process.stdout.write(JSON.stringify({ok:true,applied:false,folder,changed,projects,repositories,message:'Preview only. The owner runs this in their own terminal to confirm.'},null,2)+'\n');
       }else{
         const tty=createInterface({input:process.stdin,output:process.stdout});
         try{process.stdout.write(JSON.stringify(await confirmRegistry(real,q=>tty.question(q)),null,2)+'\n')}finally{tty.close()}

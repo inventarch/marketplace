@@ -974,3 +974,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
     rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."
+
+@decision public-repository-identity
+  meaning
+    says "A repository in the Personal Lobby is known by a stable ID that its owner confirms. A path only finds a checkout. Each step takes its permissions from the selected destination."
+  work
+    title "Know a repository by its ID and take access from the destination"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "How can one conversation work in several repositories, their worktrees and repositories without IA?"
+    options ["A a confirmed ID, verified worktrees and ordinary repositories that the person names", "B exact folders only, as before", "C every repository adopts IA first"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The owner's typed confirmation writes a random ID to the private lobby pointer, under the hash of the checkout path, and to the repository's shared Git folder. Both must agree. A worktree inherits membership when it points to the registered repository and that repository lists it. Write access covers only the selected checkout. A repository confirmed with IA records stays managed when they break or disappear. A repository without IA that the person names gets the host's own permissions, with patches kept inside it and sign-in files refused by name. Its .ia records are context. Only text that Codex marks as typed by the person can choose another repository. A lobby without confirmed IDs keeps exact folders until its owner confirms once."
+    rationale "The owner asked for this on 2026-12-31. A path cannot tell a repository from another one put in its place, and exact folders hide valid worktrees. A file that an agent reads could name a destination, because the agent writes the objective and the label. The part of public-lobby-bootstrap that ended the exemption of a repository without IA after a redirect no longer applies once IDs are confirmed. A plugin cannot confine a full-access terminal, so the guide says so."
