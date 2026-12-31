@@ -126,6 +126,15 @@ function header(file){
 }
 // How a person starts a turn. A script or another agent starts it differently.
 const typed=/^(?:composer|queue|edit_user_message|remote_[a-z]+)$/;
+function typedTurn(meta,turn){
+  const a=turn.turn_attribution;
+  if(typed.test(a?.turn_trigger))return true;
+  // The terminal UI reports its own top-level input as "user". That
+  // label alone does not identify the speaker or the originating host.
+  return meta.source==='cli'&&meta.originator==='codex-tui'&&a?.turn_trigger==='user'&&
+    typeof turn.turn_id==='string'&&turn.turn_id.length>0&&a.turn_id===turn.turn_id&&
+    a.root_turn_id===turn.turn_id&&a.parent_turn_id===null&&a.initiating_agent_path===null;
+}
 
 // The conversation the person is typing in. A subagent follows its parent.
 export function conversation(home,id){
@@ -148,7 +157,7 @@ export function bypass(home,id){
     if(!turn)continue;
     const mine=held.filter(m=>m.turn===turn.turn_id);
     held=held.filter(m=>m.turn!==turn.turn_id);
-    if(!typed.test(turn.turn_attribution?.turn_trigger))continue;
+    if(!typedTurn(meta,turn))continue;
     for(const message of mine){
       latest??=message.turn;
       const wish=intent(message.text);
