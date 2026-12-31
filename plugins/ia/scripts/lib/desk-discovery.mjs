@@ -23,10 +23,23 @@ function binding(data,key){
 export function matchesKit(kits,required,installations){
   if(!required)return true;
   const key=lockedKitId(installations,required);
-  return kits?.some(id=>id===key||id.split('/').pop().replace(/-kit$/,'')===key);
+  if(!key||!kits?.length)return false;
+  if(kits.includes(key))return true;
+  // A short stage name must identify one installed kit, as in the host guard.
+  const match=one(installations.filter(({row})=>typeof row?.id==='string'&&row.id.split('/').pop().replace(/-kit$/,'')===key));
+  return !!match&&kits.includes(match.row.id);
 }
 
-export function methodState(data,person,method){
+// A review reader can satisfy its own published gate. It is never a
+// Knowledge method, and a general work binding is not a review reader.
+function reviewRoute(data,stage){
+  const route=data.reviewRead;
+  if(stage?.review&&stage.kit&&route?.kit&&!route.warning&&
+    (route.via==='exact'||route.via==='exact+precedence')&&route.capability==='review-read'&&
+    matchesKit([route.kit],stage.kit,data.installations))return route;
+}
+
+export function methodState(data,person,method,stage){
   if(!person)return {issue:'Owner unresolved',cause:'declaration'};
   if(!method)return {issue:'Method missing',cause:'capability'};
   const cap=methodFor(data.rows,person.agent.name,method);
@@ -36,11 +49,13 @@ export function methodState(data,person,method){
   const read=effects.includes('read')&&person.moves.includes('Observation');
   const write=effects.includes('local-write')&&person.moves.includes('Synthesis')&&hasCoverage(person.covers);
   if(!read&&!write)return {issue:effects.includes('local-write')?'No writable paths':'No permitted read or edit'};
-  const routes=[...(read?data.reads:[]),...(write?[data.write]:[])];
+  const review=read&&reviewRoute(data,stage);
+  const reads=review?[review]:data.reads;
+  const routes=[...(read?reads:[]),...(write?[data.write]:[])];
   const warnings=[...new Set(routes.map(r=>r.issue??r.warning).filter(Boolean))];
   const setupIssue=routes.every(r=>r.issue||r.warning)?warnings.join(' · '):undefined;
   if(!write)warnings.push('No writable paths');
-  return {cap,kits:routes.map(r=>r.kit).filter(Boolean),issue:routes.every(r=>r.issue)?warnings.join(' · '):undefined,setupIssue,warnings};
+  return {cap,review,kits:routes.map(r=>r.kit).filter(Boolean),issue:routes.every(r=>r.issue)?warnings.join(' · '):undefined,setupIssue,warnings};
 }
 
 // Admission supplies all records. Only the fixed declaration and binding files
@@ -56,6 +71,7 @@ export function discover(root,data){
   const resolve=key=>data.bindingError?{issue:data.bindingError}:binding(data,key);
   const reads=['knowledge.structure','knowledge.find'].map(resolve);
   data.reads=reads.every(r=>r.issue)?reads:reads.filter(r=>r.kit);
+  data.reviewRead=resolve('work.review-read');
   data.write=resolve('delivery.change');
   try{data.snapshot=project(ledger(root))}
   catch{data.invalidDesk='Lifecycle unavailable. Recheck the local ledger.'}

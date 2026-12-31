@@ -37,7 +37,7 @@
     },
     {
       "path": "plugins/ia/README.md",
-      "sha256": "ea395d30c44deaede20c254547cb679213ae42d1411d731533dbf17a429e6b9a"
+      "sha256": "290f53e4a10e6ed10463b11227ff02a84505d57e47fdedb24773da846b3aecf6"
     },
     {
       "path": "plugins/ia/agents/checker.md",
@@ -1497,7 +1497,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/desk-discovery.mjs",
-      "sha256": "41fe8cbe2c081f472bfe07d33d04ca1eb36f192606365f706818df312730f97c"
+      "sha256": "7f3894a2d497ecea740e4d58b8c281c965150b05411ba48018bf8e74520920d6"
     },
     {
       "path": "plugins/ia/scripts/lib/desk-engineering.mjs",
@@ -1509,7 +1509,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/desk-setup.mjs",
-      "sha256": "6eca0615e3177cc6a0d22a52245b4cac60700b5191b8ce02794a4194c940c4f7"
+      "sha256": "e4bbd93106cf0ea519b4601b7a886b05473eae4a6a96448f08271cb9d62143da"
     },
     {
       "path": "plugins/ia/scripts/lib/exit-evidence.mjs",
@@ -1641,7 +1641,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-position.mjs",
-      "sha256": "2408c177408fd3b08261ee4a8d2314a9dad44b86f7ecf58107f20ff1d0eb3f7e"
+      "sha256": "8b8a1b57faaa20b99e4c0c4bb567cb3e73b6ac308340379915a59a47b088c248"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-source.mjs",

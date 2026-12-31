@@ -1,4 +1,4 @@
-import {matchesKit} from './desk-discovery.mjs';
+import {matchesKit,methodState} from './desk-discovery.mjs';
 import {matchesStageDesk,refusalCause} from './desk-evidence.mjs';
 
 const words=s=>String(s??'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
@@ -9,12 +9,17 @@ function best(rows,score){
 }
 const choices=names=>'Multiple possible targets. Choose '+names.sort().slice(0,10).join(' or ')+'.';
 
-function selectDesk(data,matches,focus){
+function selectDesk(data,matches,focus,stage){
   if(matches.length>1)return {...focus,reason:choices(matches.map(d=>d.title+' ('+d.id+')'))};
   const [desk]=matches;
   if(!desk)return {...focus,reason:'No desk declared for the selected stage.'};
-  const state=data.allDesks?.get(desk.id);
+  const entry=data.allDesks?.get(desk.id);
+  const state=stage?.review&&entry?methodState(data,entry.person,data.primary.get(desk.id),stage):entry;
   if(state?.issue)return {...focus,reason:desk.title+' · '+state.issue,[refusalCause]:state.cause};
+  if(stage?.actor&&entry?.person&&entry.person.agent.name!==stage.actor)
+    return {...focus,reason:'The accepted participant differs from the declared owner.'};
+  if(stage&&state?.kits&&!matchesKit(state.kits,stage.kit,data.installations))
+    return {...focus,reason:'No eligible binding for the stage kit.'};
   const parent=data.edges.find(e=>e.to===desk.id&&e.predicate==='declares')?.from;
   const owner=data.edges.find(e=>e.from===desk.id&&e.predicate==='owner')?.to;
   return {...focus,desk:desk.title,deskId:desk.id,workspace:data.items.find(i=>i.id===parent)?.title,
@@ -61,15 +66,7 @@ export function route(data,objective,binding,snapshot){
     const focus={item:i.id,stage:s.id,reason:pinned?'Current stage of pinned item':named?'Current stage of requested item':objective?'Objective matches an available stage':'Observed method matches a required kit'};
     if(!data.desks)return {...focus,desk:s.desk};
     const matches=requested?[requested]:[...data.allDesks.values()].map(d=>d.desk).filter(d=>stageMatches(d,s));
-    if(matches.length===1){
-      const {kits,person,issue}=data.allDesks.get(matches[0].id);
-      if(issue)return selectDesk(data,matches,focus);
-      if(s.actor&&person&&person.agent.name!==s.actor)
-        return {...focus,reason:'The accepted participant differs from the declared owner.'};
-      if(kits&&!matchesKit(kits,s.kit,data.installations))
-        return {...focus,reason:'No eligible binding for the stage kit.'};
-    }
-    return selectDesk(data,matches,focus);
+    return selectDesk(data,matches,focus,s);
   }
   if(named)return {item:named.id,reason:'No available stage on this item'};
   const matches=best(desks,d=>{
