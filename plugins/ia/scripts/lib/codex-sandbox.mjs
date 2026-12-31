@@ -8,7 +8,7 @@ import {settings} from './codex-bypass.mjs';
 import {LOADED} from './lobby-contract.mjs';
 import {kept,outputs,shared} from './desk-files.mjs';
 import {codexProgram,program,programFolders,real,windows,within} from './codex-program.mjs';
-import {branches,deskBranches,gitFolder,gitText,headBranch,mainBranch} from './desk-git.mjs';
+import {branches,checkoutId,deskBranches,gitFolder,gitText,headBranch,mainBranch} from './desk-git.mjs';
 
 // The text of a command cannot show what it does. So the guard starts a desk's
 // command in Codex's own sandbox, with permissions made for this desk and this
@@ -24,8 +24,9 @@ const git=(root,...args)=>{
   if(run.status)throw Error('Git cannot read this checkout');
   return run.stdout;
 };
-// The guard keeps its own files for a desk here. No command can read them.
-export const stateFolder=(home,root,desk)=>join(home,'ia-guard','desks',digest(JSON.stringify([root,desk])).slice(0,12));
+// The guard keeps its own files for a desk in one checkout here. No command can
+// read them. The path of the checkout is no part of the name.
+export const stateFolder=(home,root,desk)=>join(home,'ia-guard','desks',digest(JSON.stringify([checkoutId(root),desk])).slice(0,12));
 
 const nodeFolder=()=>dirname(realpathSync.native(process.execPath));
 // Programs come from the person's own program folders. A tool often keeps its
@@ -199,7 +200,7 @@ export function plan({home,root,desk,covers,thread,around}){
   // Git makes short-lived lock files here, so the folder itself is open and
   // everything that has a name in it is closed again.
   set('write',common);
-  lock('hooks','config','config.lock','config.worktree','commondir','info','packed-refs','worktrees','modules','shallow',join('refs','remotes'),join('refs','tags'),join('refs','replace'));
+  lock('hooks','config','config.lock','config.worktree','commondir','ia-repository','info','packed-refs','worktrees','modules','shallow',join('refs','remotes'),join('refs','tags'),join('refs','replace'));
   if(tree){
     // The main checkout's own state belongs to whoever works there.
     lock(...readdirSync(common).filter(name=>name!=='objects'),...['HEAD','index','ORIG_HEAD','FETCH_HEAD','MERGE_HEAD','MERGE_MSG','CHERRY_PICK_HEAD','REVERT_HEAD','BISECT_LOG']
@@ -354,7 +355,7 @@ export function handOver(home,task){
   const id=randomUUID(),dir=join(home,'ia-guard','runs');
   mkdirSync(dir,{recursive:true,mode:0o700});
   for(const name of readdirSync(dir))try{if(Date.now()-lstatSync(join(dir,name)).mtimeMs>day)rmSync(join(dir,name),{force:true})}catch{ /* taken */ }
-  writeFileSync(join(dir,id+'.json'),JSON.stringify({...task,build:LOADED.build,at:Date.now()}),{flag:'wx',mode:0o600});
+  writeFileSync(join(dir,id+'.json'),JSON.stringify({...task,checkout:checkoutId(task.root),build:LOADED.build,at:Date.now()}),{flag:'wx',mode:0o600});
   return id;
 }
 export function takeOver(home,id){
@@ -363,7 +364,8 @@ export function takeOver(home,id){
   let task;
   try{task=JSON.parse(readFileSync(path,'utf8'))}catch{return}
   rmSync(path,{force:true});
-  return task.build===LOADED.build&&Date.now()-task.at<600000?task:undefined;
+  // Another checkout may lie at the path by now.
+  try{return task.build===LOADED.build&&Date.now()-task.at<600000&&task.checkout===checkoutId(task.root)?task:undefined}catch{return}
 }
 
 // Only a warning. These names say nothing about what the sandbox allows.

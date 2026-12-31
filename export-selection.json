@@ -33,7 +33,7 @@
     },
     {
       "path": "plugins/ia/CODEX.md",
-      "sha256": "2967ba7e36b1796aaff811280c61d344ec1f691bbb7e0a9a8bc720167582cd6c"
+      "sha256": "6048c275e667357ee1d192b6ca473d16035790695bcd3e8b1edae6bc1bba0499"
     },
     {
       "path": "plugins/ia/README.md",
@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-publish.mjs",
-      "sha256": "4e679d9c90bbfcade6dc84d3e2ee9c50b52b8dbf28517c3252a6fa8cbc2d4430"
+      "sha256": "d0fed065afed81db3d41a4c748bb6673b589da900d456fc295f4eefdb44a0a9c"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1501,7 +1501,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-sandbox.mjs",
-      "sha256": "41146abd18bfd8e29bde4801b7394bcb4b8ac4bd734ab005a392dc2812715305"
+      "sha256": "c622e421fc7d075b6be14c369c8118a906e044013b697b2d42eb52ed18930e98"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-shell.mjs",
@@ -1529,7 +1529,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/desk-git.mjs",
-      "sha256": "b68469ec2ceac2c2dab9c8c113e694bf75225be55f2be73654067e8295522ef6"
+      "sha256": "a255f2ad04013e9465bc29fd082972bb6919e647d0f178012fdc675fe845a0de"
     },
     {
       "path": "plugins/ia/scripts/lib/desk-setup.mjs",

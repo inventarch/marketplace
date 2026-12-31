@@ -69,7 +69,9 @@ function github(root){
 export async function publish({home,thread,root,covers,title,body,draft=false,hub=github(root)}){
   const git=program('git',root);
   if(!git)refuse('This needs Git on this computer.');
-  const {common,tree}=gitFolder(root),repo=origin(root);
+  let at;
+  try{at=gitFolder(root)}catch(error){refuse('Nothing was pushed: '+error.message+'.')}
+  const {common,tree}=at,repo=origin(root);
   if(!repo)refuse('The origin of this checkout is not one plain GitHub address.');
   const branch=headBranch(tree??common);
   if(!branch)refuse('This checkout is on no branch. Make one with git switch -c.');

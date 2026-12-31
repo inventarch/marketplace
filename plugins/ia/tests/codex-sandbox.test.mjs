@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,linkSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,linkSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -64,6 +64,42 @@ test('the permissions come from the checkout and the desk',t=>{
   assert.throws(()=>plan({home,root:tree,desk,covers:[['../x/']],thread:id}),/covers no file/);
   git(root,'config','remote.origin.url','https://someone:word@example.com/a.git');
   assert.throws(()=>plan({home,root:tree,desk,covers,thread:id}),/hold a sign-in/);
+});
+
+test('a desk keeps its rights when its worktree moves, and nothing at an old path inherits them',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),id=thread(),around={open:[],shut:[]};
+  const mine=(place,name)=>deskBranches(home,id,place)(name);
+  noteBranches(home,id,tree);
+  git(tree,'branch','desk/later');
+  const before=stateFolder(home,tree,desk),moved=join(dirname(tree),'elsewhere','work');
+  mkdirSync(dirname(moved));
+  git(root,'worktree','move',tree,moved);
+  noteBranches(home,id,moved);
+  assert.deepEqual([mine(moved,'desk/later'),mine(moved,'colleague'),stateFolder(home,moved,desk)],[true,false,before]);
+  assert.equal(plan({home,root:moved,desk,covers,thread:id,around}).files.get(join(moved,'apps')),'write');
+  // Another worktree at the old path, under the same name, and another repository there.
+  git(root,'worktree','add','-q','-b','desk/second',tree);
+  assert.equal(mine(tree,'desk/later'),false);
+  assert.notEqual(stateFolder(home,tree,desk),before);
+  noteBranches(home,id,tree);
+  assert.deepEqual([mine(tree,'desk/second'),mine(tree,'desk/later')],[true,false]);
+  git(root,'worktree','remove','--force',tree);
+  const other=checkout(t).root;
+  git(other,'branch','desk/later');
+  renameSync(other,tree);
+  assert.deepEqual([mine(tree,'desk/later'),mine(tree,'main')],[false,false]);
+});
+
+test('a folder that its repository does not list opens nothing there',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),id=thread(),around={open:[],shut:[]};
+  const open=place=>plan({home,root:place,desk,covers,thread:id,around}).files.size;
+  const copy=join(dirname(tree),'copy'),foreign=join(dirname(tree),'foreign');
+  cpSync(tree,copy,{recursive:true});
+  assert.throws(()=>open(copy),/does not list this worktree/);
+  put(foreign,'apps/a.js','x');
+  put(foreign,'.git','gitdir: '+join(root,'.git')+'\n');
+  assert.throws(()=>open(foreign),/does not list this worktree/);
+  assert.ok(open(tree)&&open(root));
 });
 
 test('folders above the project open only where a tool lists them, and what lies in them stays closed',t=>{
@@ -227,12 +263,12 @@ test('the guard hands a command to the sandbox, and the runner uses it once',asy
 });
 
 test('a hand-over is for one run, one build and a short time',t=>{
-  const home=sandbox(t,'codex-'),id=handOver(home,{command:'x'}),path=id=>join(home,'ia-guard','runs',id+'.json');
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=handOver(home,{root,command:'x'}),path=id=>join(home,'ia-guard','runs',id+'.json');
   assert.equal(takeOver(home,'../'+id),undefined);
   assert.equal(takeOver(home,id).command,'x');
   assert.equal(takeOver(home,id),undefined);
-  for(const change of [{at:Date.now()-700000},{build:'other'}]){
-    const late=handOver(home,{command:'x'});
+  for(const change of [{at:Date.now()-700000},{build:'other'},{checkout:'another one at this path'}]){
+    const late=handOver(home,{root,command:'x'});
     writeFileSync(path(late),JSON.stringify({...JSON.parse(readFileSync(path(late),'utf8')),...change}));
     assert.equal(takeOver(home,late),undefined);
   }

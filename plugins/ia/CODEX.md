@@ -57,6 +57,8 @@ A command can:
 - change the files that a patch of this desk could change, build output that Git ignores (`dist`, `build`, `coverage`, `.nx` and similar) and a home folder of its own inside the Git folder;
 - commit on the branch that the conversation started on, or on a new one.
 
+The permissions belong to the checkout itself, not to its path. A worktree can lie anywhere and can move: it must point to its repository, and the repository must list it. A copy of a worktree, or a folder whose `.git` file names another repository, gets no sandbox. A different repository or worktree at an old path starts with nothing: no branch of the conversation, no earlier test of the sandbox.
+
 It cannot reach the internet, other repositories, the person's home folder or any sign-in. Of the environment it gets only a short list of system variables. It cannot change other branches, tags, Git's settings or hooks, installed packages, or the reserved names that a patch cannot change. A file with such a name that a command makes in the desk's folders is moved to `ia-guard/desks` in the Codex home and reported.
 
 Before a desk's first command, and once a day, the guard tests the sandbox: it tries to read closed files, to write outside the desk, to use the sign-ins of `gh` and the system, and to reach the internet. If one of these works, if Codex is missing, or if Codex already runs the conversation in a sandbox of its own, the two kinds of command above remain, and the refusal names the gap.
@@ -67,6 +69,7 @@ Files whose names suggest a secret, such as `.env`, are named as a warning. They
 
 Limits to know:
 
+- **Only a desk's commands are confined.** A terminal that the person opens, a conversation after "Skip IA" and one in a repository without IA have whatever access Codex and the system give them. With full access, that is everything.
 - The sandbox adds one to three seconds to each command.
 - On Windows, a command cannot make links or start the tools of Git Bash. So Git hooks do not run, `git clone` of a local folder fails, and commands run in Windows PowerShell or an installed PowerShell 7, not the Store edition. esbuild cannot follow the links that pnpm makes. The checks of the pull request cover these.
 - A command cannot install packages. The person does that.
