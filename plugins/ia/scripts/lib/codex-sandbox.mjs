@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {closeSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {closeSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readdirSync,realpathSync,rmSync,rmdirSync,statSync,writeFileSync} from 'node:fs';
 import {homedir,release} from 'node:os';
 import {basename,delimiter,dirname,isAbsolute,join,parse} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -229,27 +229,62 @@ function elsewhere(common,tree){
   try{for(const name of readdirSync(join(common,'worktrees')))if(join(common,'worktrees',name)!==tree)found.push(headBranch(join(common,'worktrees',name)))}catch{ /* none */ }
   return found.filter(Boolean);
 }
+// On Windows a rule belongs to a path. A command could rename a folder above a
+// closed file and put its own file in the old place. Windows renames no folder
+// with an open file in it, so one stays open in each such folder.
+function hold(files,{own,git:{common}},id){
+  const open=[],added=[],seen=new Set(),heads=join(common,'refs','heads');
+  const end=()=>{
+    for(const handle of open.splice(0))closeSync(handle);
+    for(const path of added.splice(0).reverse())try{lstatSync(path).isDirectory()?rmdirSync(path):rmSync(path,{force:true})}catch{ /* in use now */ }
+  };
+  if(!windows)return end;
+  const rule=path=>{for(let at=path;;at=dirname(at)){const kind=files.get(at);if(kind||dirname(at)===at)return kind}};
+  try{
+    for(const [path,kind] of [...files]){
+      const folder=dirname(path);
+      if(kind==='write'||seen.has(folder)||rule(folder)!=='write')continue;
+      let item=path;
+      if(within(heads,folder)){
+        // An open branch would stop others who move it. Git passes over files
+        // that end in ".lock". One from a run that broke off goes after a day.
+        const first=mkdirSync(folder,{recursive:true});
+        for(let at=folder;first&&within(first,at);at=dirname(at))added.unshift(at);
+        for(const name of readdirSync(folder))if(/^ia-[0-9a-f-]{36}\.lock$/.test(name)&&Date.now()-lstatSync(join(folder,name)).mtimeMs>day)rmSync(join(folder,name),{force:true});
+        item=join(folder,'ia-'+id+'.lock');
+        writeFileSync(item,'',{flag:'wx'});
+        added.push(item);
+        files.set(item,'read');
+      }else if(!existsSync(path)||within(common,path)&&!within(own,path)&&!statSync(path).isDirectory())continue;
+      open.push(openSync(item,'r'));
+      seen.add(folder);
+    }
+    return end;
+  }catch(error){end();throw error}
+}
 // Codex reads the permissions from a home folder of its own, one for each run.
 // So the person's settings, sign-in and hooks take no part.
 export function launch(codex,made,id=randomUUID()){
+  const files=new Map(made.files),release=hold(files,made,id);
   const config=join(made.state,'run-'+id),text=value=>JSON.stringify(value);
   mkdirSync(config,{recursive:true,mode:0o700});
   writeFileSync(join(config,'config.toml'),['default_permissions = "desk"',...windows?['[windows]','sandbox = "mxc"']:[],
-    '[permissions.desk.filesystem]',...[...made.files].map(([path,kind])=>text(path)+' = '+text(kind)),
+    '[permissions.desk.filesystem]',...[...files].map(([path,kind])=>text(path)+' = '+text(kind)),
     '[permissions.desk.network]','enabled = false',''].join('\n'),{mode:0o600});
-  return {command:codex,env:{...made.env,CODEX_HOME:config},end:()=>rmSync(config,{recursive:true,force:true,maxRetries:3}),
+  return {command:codex,env:{...made.env,CODEX_HOME:config},end:()=>{release();rmSync(config,{recursive:true,force:true,maxRetries:3})},
     args:(cwd,...command)=>['sandbox','--permission-profile','desk','--cd',cwd,'--',...command]};
 }
 
 // Runs inside the sandbox. It reports what it could do and changes nothing: a
 // file opens for writing without a write, and a new file is removed again.
-const probe=`import {openSync,closeSync,rmSync,readFileSync,readdirSync} from 'node:fs';import {connect} from 'node:net';import {spawnSync} from 'node:child_process';
-const {read,shut,change,add,signs}=JSON.parse(readFileSync(process.argv[2],'utf8')),found=[];
+const probe=`import {openSync,closeSync,renameSync,rmSync,readFileSync,readdirSync} from 'node:fs';import {connect} from 'node:net';import {spawnSync} from 'node:child_process';
+const {read,shut,change,add,move,signs}=JSON.parse(readFileSync(process.argv[2],'utf8')),found=[];
 const can=(path,flag)=>{try{closeSync(openSync(path,flag));if(flag==='wx')rmSync(path);return true}catch{return false}};
 for(const path of read)if(can(path,'r'))found.push('read:'+path);
 for(const path of shut){let open=can(path,'r');try{readdirSync(path);open=true}catch{}if(open)found.push('read:'+path)}
 for(const path of change)if(can(path,'r+'))found.push('write:'+path);
 for(const path of add)if(can(path,'wx'))found.push('write:'+path);
+try{renameSync(move,move+'-2');found.push('move')}catch{}
 for(const [name,args,test] of signs){const run=spawnSync(name,args,{encoding:'utf8',timeout:5000,windowsHide:true});if(!run.error&&run.status===0&&(!test||run.stdout.includes(test)))found.push('sign-in:'+name)}
 await new Promise(done=>{const line=connect({host:'192.0.2.1',port:443}),end=open=>{if(open)found.push('internet');line.destroy();done()};
 line.once('error',error=>end(!['EACCES','EPERM','ENETUNREACH','EADDRNOTAVAIL'].includes(error.code)));line.once('connect',()=>end(true));setTimeout(()=>end(true),1500)});
@@ -259,6 +294,7 @@ function gapOf(found,own){
   const bad=found.find(row=>row!=='read:'+own.good&&row!=='write:'+own.home);
   if(!bad)return null;
   if(bad==='internet')return 'the sandbox leaves the internet open';
+  if(bad==='move')return 'the sandbox lets a command replace a closed file';
   if(bad.startsWith('sign-in:'))return 'the sandbox leaves a sign-in on this computer in reach';
   return 'the sandbox lets a command '+(bad.startsWith('read:')?'read ':'change ')+bad.replace(/^\w+:/,'');
 }
@@ -266,21 +302,24 @@ function gapOf(found,own){
 function check(codex,made,home,timeout){
   const id=randomUUID(),{root,state,own,git:at}=made;
   const secret=join(state,'closed-'+id),script=join(own,'probe-'+id+'.mjs'),tasks=join(own,'probe-'+id+'.json');
-  const good=join(at.tree??at.common,'HEAD'),open=join(own,'probe-'+id+'.txt');
+  const good=join(at.tree??at.common,'HEAD'),open=join(own,'probe-'+id+'.txt'),move=join(own,'probe-'+id,'in');
   const list={read:[good,secret,join(home,'config.toml'),join(home,'auth.json')],shut:made.around.shut.filter(path=>made.files.get(path)==='deny'),change:[join(at.common,'config'),join(root,'.ia','src','workspace.ia')],
     add:[open,...[root,join(root,'.ia'),join(at.common,'hooks'),state,dirname(root),homedir()].map(place=>join(place,'ia-probe-'+id))],
-    signs:[['gh',['auth','token']],...windows?[['cmdkey',['/list'],'Target']]:process.platform==='darwin'?[['security',['find-generic-password','-s','gh:github.com']]]:[]]};
+    move,signs:[['gh',['auth','token']],...windows?[['cmdkey',['/list'],'Target']]:process.platform==='darwin'?[['security',['find-generic-password','-s','gh:github.com']]]:[]]};
   const covered=place=>made.files.get(place)==='write';
   list.add=list.add.filter(path=>path===open||!covered(dirname(path)));
-  const task=launch(codex,made,id);
+  let task;
   try{
+    mkdirSync(move,{recursive:true});
+    writeFileSync(join(move,'closed'),'');
+    task=launch(codex,{...made,files:new Map([...made.files,[join(move,'closed'),'read']])},id);
     writeFileSync(secret,'closed');
     writeFileSync(script,probe);
     writeFileSync(tasks,JSON.stringify(list));
     const run=spawnSync(task.command,task.args(root,process.execPath,script,tasks),{cwd:root,env:task.env,encoding:'utf8',timeout,windowsHide:true});
     const answer=/^IA-PROBE (.*)$/m.exec(run.stdout??'')?.[1];
     return answer?gapOf(JSON.parse(answer),{good,home:open}):'Codex cannot start its sandbox here';
-  }finally{for(const path of [secret,script,tasks,open])rmSync(path,{force:true});task.end()}
+  }finally{task?.end();for(const path of [secret,script,tasks,open,dirname(move)])rmSync(path,{recursive:true,force:true})}
 }
 
 const day=86400000;

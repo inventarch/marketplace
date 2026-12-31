@@ -100,6 +100,8 @@ export async function publish({home,thread,root,covers,title,body,draft=false,hu
     // only makes the list of commits longer.
     const from=(await local('for-each-ref','--format=%(objectname)','refs/remotes/origin/'+base)).trim();
     if(!from)refuse('This checkout has no copy of the main branch '+base+'. The person fetches it once.');
+    // GitHub confirms that copy, so a changed one cannot hide a commit.
+    if(from!==main&&!['ahead','identical'].includes((await api('repos/'+repo+'/compare/'+from+'...'+encodeURIComponent(base))).status))refuse('The copy of '+base+' here is not part of '+base+' on GitHub. The person fetches it again.');
     const outside=strays(root,from,head,covers);
     if(outside.length)refuse('These files are outside the desk: '+outside.slice(0,20).join(', ')+(outside.length>20?' and '+(outside.length-20)+' more':'')+'.');
     if(head===main||!(await local('rev-list','--max-count=1',head,'^'+from)).trim())refuse('This branch has no commit of its own.');

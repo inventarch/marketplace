@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {appendFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {origin,publish} from '../scripts/lib/codex-publish.mjs';
@@ -21,6 +22,8 @@ function project(t){
   git(root,'branch','colleague');
   git(root,'remote','set-url','origin','https://github.com/example/app.git');
   const hub={address:repo=>{assert.equal(repo,'example/app');return there},helper:'',async api(path,data){
+    const [,from]=/\/compare\/([0-9a-f]+)\.\.\.main$/.exec(path)??[];
+    if(from)return {status:spawnSync('git',['merge-base','--is-ancestor',from,'main'],{cwd:there}).status?'diverged':'ahead'};
     if(!data)return path==='repos/example/app'?{default_branch:'main'}:pulls.filter(pull=>decodeURIComponent(path).endsWith('?state=open&head=example:'+pull.head));
     sent.push(data.method+' '+path);
     if(data.method==='PATCH')return Object.assign(pulls.find(pull=>path.endsWith('/'+pull.number)),data.fields);
@@ -79,6 +82,18 @@ test('nothing outside the desk, the repository or the branch is published',async
   await refused(/on no branch/);
   assert.equal(pulls.length,0);
   assert.throws(()=>on('desk/change'));
+  // A copy of main that holds the change would hide it.
+  git(root,'switch','-q','-c','desk/hidden','main');
+  commit('web/b.txt','3');
+  const old=git(root,'rev-parse','origin/main');
+  git(root,'update-ref','refs/remotes/origin/main','HEAD');
+  commit('apps/a.txt');
+  await refused(/not part of main on GitHub/);
+  git(root,'update-ref','refs/remotes/origin/main',old);
+  git(root,'switch','-q','main');
+  // Main moved on since the last fetch.
+  const hub=join(root,'..','hub.git');
+  git(hub,'update-ref','refs/heads/main',git(hub,'-c','user.name=T','-c','user.email=t@example.com','commit-tree','-p','main','-m','Later','main^{tree}'));
   // A name that is taken on GitHub, and history that was rewritten.
   git(root,'switch','-q','-c','taken');
   commit('apps/a.txt');

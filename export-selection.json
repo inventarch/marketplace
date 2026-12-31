@@ -1489,7 +1489,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-publish.mjs",
-      "sha256": "ace224400008b1f9e8562ca566b7ad75327c4f175a3ae088cec9817bd17c60c8"
+      "sha256": "4e679d9c90bbfcade6dc84d3e2ee9c50b52b8dbf28517c3252a6fa8cbc2d4430"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-recovery.mjs",
@@ -1501,7 +1501,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/codex-sandbox.mjs",
-      "sha256": "2bbfa77c6f5ecd49020cc83b1d3131140f6f5c561db4718a96330f9fb62826b2"
+      "sha256": "41146abd18bfd8e29bde4801b7394bcb4b8ac4bd734ab005a392dc2812715305"
     },
     {
       "path": "plugins/ia/scripts/lib/codex-shell.mjs",

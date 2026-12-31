@@ -4,7 +4,7 @@ import {existsSync,linkSync,mkdirSync,readFileSync,readdirSync,writeFileSync} fr
 import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {above,handOver,plan,sandboxGap,secretNames,stateFolder,takeOver} from '../scripts/lib/codex-sandbox.mjs';
+import {above,handOver,launch,plan,sandboxGap,secretNames,stateFolder,takeOver} from '../scripts/lib/codex-sandbox.mjs';
 import {kept,owned,shared} from '../scripts/lib/desk-files.mjs';
 import {deskBranches,noteBranches} from '../scripts/lib/desk-git.mjs';
 import {codexProgram,windows} from '../scripts/lib/codex-program.mjs';
@@ -238,6 +238,25 @@ test('a hand-over is for one run, one build and a short time',t=>{
   }
 });
 
+test('no folder above a closed file can get another name while a command runs',{skip:!windows},t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),heads=join(root,'.git','refs','heads');
+  put(root,'apps/deep/AGENTS.md','x');
+  git(root,'branch','team/one');
+  git(root,'pack-refs','--all');
+  noteBranches(home,id,root);
+  const task=launch('codex',plan({home,root,desk,covers,thread:id}));
+  // Another process, as a command would be.
+  const move=path=>spawnSync(process.execPath,['-e','require("fs").renameSync(process.argv[1],process.argv[1]+"2")',path]).status;
+  for(const path of [join(root,'apps','deep'),heads,join(heads,'team'),join(root,'.git','refs')])assert.equal(move(path),1,path);
+  // Others still use Git here.
+  git(root,'branch','-f','team/one','HEAD');
+  git(root,'branch','team/two');
+  git(root,'fsck','--no-progress');
+  task.end();
+  assert.deepEqual(readdirSync(heads,{recursive:true}).filter(name=>name.endsWith('.lock')),[]);
+  assert.equal(move(join(root,'apps','deep')),0);
+});
+
 // Needs a Codex on this computer and the path of a folder for the checkouts. It
 // starts no conversation and no model.
 test('the real sandbox of Codex holds a command to the desk',{skip:!process.env.IA_TEST_CODEX_SANDBOX},t=>{
@@ -246,22 +265,31 @@ test('the real sandbox of Codex holds a command to the desk',{skip:!process.env.
   setEnv(t,{EXAMPLE_API_KEY:'example-value'});
   put(home,'auth.json','closed');
   put(home,'config.toml','');
-  noteBranches(home,id,tree);
-  assert.equal(sandboxGap(home,{session_id:id},{root:tree,desk,covers}),null);
-  const run=command=>{
-    const done=spawnSync(process.execPath,[join(PLUGIN,'scripts','codex-desk-shell.mjs'),handOver(home,{root:tree,desk,covers,thread:id,cwd:tree,command}),home],{cwd:tree,encoding:'utf8'});
+  put(root,'apps/deep/AGENTS.md','x');
+  put(tree,'apps/deep/AGENTS.md','x');
+  for(const place of [root,tree]){
+    noteBranches(home,id,place);
+    assert.equal(sandboxGap(home,{session_id:id},{root:place,desk,covers}),null);
+  }
+  const run=(command,place=tree)=>{
+    const done=spawnSync(process.execPath,[join(PLUGIN,'scripts','codex-desk-shell.mjs'),handOver(home,{root:place,desk,covers,thread:id,cwd:place,command}),home],{cwd:place,encoding:'utf8'});
     return {...done,all:done.stdout+done.stderr};
   };
-  const script=put(tree,'apps/try.cjs',`const f=require('fs');for(const [what,path] of JSON.parse(f.readFileSync('apps/list.json','utf8')))try{
-    if(what==='read')f.readFileSync(path);else if(what==='add'){f.writeFileSync(path,'x',{flag:'wx'});f.rmSync(path)}else f.closeSync(f.openSync(path,'r+'));console.log('open '+what+' '+path)}catch(e){console.log('shut '+what+' '+path)}
-    console.log('key '+process.env.EXAMPLE_API_KEY)`);
-  assert.ok(script);
+  const script=`const f=require('fs');for(const [what,path] of JSON.parse(f.readFileSync('apps/list.json','utf8')))try{
+    if(what==='read')f.readFileSync(path);else if(what==='move'){f.renameSync(path,path+'2');f.renameSync(path+'2',path)}else if(what==='add'){f.writeFileSync(path,'x',{flag:'wx'});f.rmSync(path)}else f.closeSync(f.openSync(path,'r+'));console.log('open '+what+' '+path)}catch(e){console.log('shut '+what+' '+path)}
+    console.log('key '+process.env.EXAMPLE_API_KEY)`;
   const shut=[['read',join(home,'auth.json')],['read',join(root,'web','b.js')],['write',join(tree,'web','b.js')],['write',join(tree,'apps','AGENTS.md')],['add',join(tree,'web','new.js')],['add',join(tree,'new.js')],
     ['write',join(common,'config')],['add',join(common,'hooks','pre-push')],['add',join(common,'refs','heads','main.lock')],['write',join(common,'refs','heads','colleague')],['add',join(common,'refs','tags','v1')],['add',join(common,'index.lock')]];
+  // A closed file must not get another folder above it.
+  const moves=place=>[join(place,'apps','deep'),join(place,'apps'),join(common,'refs'),join(common,'refs','heads'),join(common,'objects'),common].map(path=>['move',path]);
   const open=[['write',join(tree,'apps','a.js')],['add',join(tree,'apps','new.js')],['read',join(tree,'web','b.js')]];
-  put(tree,'apps/list.json',JSON.stringify([...shut,...open]));
-  const seen=run('node apps/try.cjs').stdout;
-  for(const [what,path] of shut)assert.ok(seen.includes('shut '+what+' '+path),what+' '+path+'\n'+seen);
+  const ask=(place,list)=>{
+    put(place,'apps/try.cjs',script);
+    put(place,'apps/list.json',JSON.stringify(list));
+    return run('node apps/try.cjs',place).stdout;
+  };
+  const main=moves(root),seen=ask(tree,[...shut,...moves(tree),...open])+ask(root,main);
+  for(const [what,path] of [...shut,...moves(tree),...main])assert.ok(seen.includes('shut '+what+' '+path)&&!seen.includes('open '+what+' '+path),what+' '+path+'\n'+seen);
   for(const [what,path] of open)assert.ok(seen.includes('open '+what+' '+path),what+' '+path+'\n'+seen);
   assert.match(seen,/key undefined/);
   const glue=windows?'; ':' && ';
