@@ -169,7 +169,7 @@ test('stale registrations, failed handoffs and repeat visits cannot lend another
   assert.equal(await denied(read('two')),true);
   r.begin('chat','Reader').commit(answer);
   assert.equal(current(home,'chat',selection),false);
-  writeFileSync(join(b,'package.json'),JSON.stringify({dependencies:{'@inventarch/cli':'3.13.1'}}));
+  writeFileSync(join(b,'package.json'),JSON.stringify({dependencies:{'@inventarch/cli':'3.11.1'}}));
   assert.equal(await denied(read('two')),true);
 });
 
