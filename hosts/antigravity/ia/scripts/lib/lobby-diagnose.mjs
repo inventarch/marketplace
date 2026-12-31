@@ -12,7 +12,7 @@ import {hasCoverage} from './desk-evidence.mjs';
 import {registry} from './personal-lobby.mjs';
 import {readHandoff} from './codex-handoff.mjs';
 import {buildAt,CODES,CONTRACT,enrolled,LOADED,LobbyError,PLUGIN,versionAt} from './lobby-contract.mjs';
-import {PINNED} from './cli.mjs';
+import {DOOR_VERSION} from './cli.mjs';
 
 const GUARD=/(?:^|[\\/"'\s])codex-pre-tool\.mjs(?=["'\s]|$)/;
 const RELEASE=/[\\/]inventarch[\\/]ia[\\/](\d+\.\d+\.\d+)[\\/]scripts[\\/]codex-pre-tool\.mjs$/;
@@ -97,7 +97,7 @@ export function diagnoseInstallation(home,plugin=PLUGIN){
 }
 function runtime(home,selection){
   if(!selection||selection.kind==='preview')return null;
-  const version=selection.version??PINNED;
+  const version=selection.version??DOOR_VERSION;
   const from=pinnedDoor(home,{...selection,version})?'operator-pinned copy':
     temporaryDoor(home,{...selection,version})?'registry, with a verified temporary copy':'registry';
   return {package:'@inventarch/mcp-door@'+version,selectedBy:selection.kind==='source'?'language source release':'workspace pin or plugin default',from};
