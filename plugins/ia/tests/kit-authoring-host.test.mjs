@@ -249,11 +249,12 @@ test('the manifest names the runner, the disabled plugins and the session limits
 });
 
 test('the per-session timeout is configurable, defaults to 600 and a bad value is refused', () => {
-  const configured = world(c => { c.sessionTimeoutSeconds = 1; }, { behavior: ['sleep: TRIGGER 0 ', 'sleep: TRIGGER 0 '] });
+  // Between the 5 s that the stub sleeps and what a session needs to start on a busy computer.
+  const configured = world(c => { c.sessionTimeoutSeconds = 3; }, { behavior: ['sleep: TRIGGER 0 ', 'sleep: TRIGGER 0 '] });
   try {
     const ran = configured.run();
     assert.equal(ran.status, 1);
-    assert.equal(JSON.parse(readFileSync(join(configured.out, 'manifest.json'), 'utf8')).session.timeoutSeconds, 1);
+    assert.equal(JSON.parse(readFileSync(join(configured.out, 'manifest.json'), 'utf8')).session.timeoutSeconds, 3);
     const results = JSON.parse(readFileSync(join(configured.out, 'results.json'), 'utf8'));
     assert.equal(results.complete, false);
     assert.equal(results.incomplete, 2, 'only the two sleeping sessions time out');
