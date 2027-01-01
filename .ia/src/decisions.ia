@@ -1102,3 +1102,19 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The guard replaces each command that is not a plain read with a program that starts it in Codex's own sandbox. The permissions come from the desk and the checkout and are made again for each command. They belong to the checkout's own Git folder, not to its path, and a worktree counts only when its repository lists it. A command can change the files that a patch of the desk could change, ignored build output and the conversation's own branch. It has no internet, no sign-in and only listed environment variables. The guard tests the sandbox before the first command and once a day, and names the first gap. The tool ia_lobby_publish runs in the IA server. It takes the repository, branch and commit from the checkout, refuses the main branch, a branch of someone else, rewritten history and any file outside the desk, pushes and opens the pull request, and never merges. It needs the effect external-write. File names that suggest a secret give a warning and decide nothing. Without the sandbox one plain read or an exact declared command remains."
     rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. Option B would leave most conversations with the list, because Codex often runs with full access, and it would not know the desk's files. The owner chose A on 2026-12-31: build, test and commit without a list, permissions made for each worktree, the same file limits for commands and patches, and a push that never shows its sign-in to the shell. Option D would leave keys and other repositories open."
+
+@decision public-language-source-kits
+  meaning
+    says "Let the repository that authors the IA language run the kits this plugin carries without installing them, and refuse an install there with the reason."
+  work
+    title "Run bundled kits in the language source repository without a lock"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How does the repository that authors the IA language run a bound method, when installing any kit brings a packaged language that conflicts with the systems it authors?"
+    options ["A run a bound kit from the plugin's own copy, only in a repository known by its records to author the language and only while it has no lock", "B leave every method refused there", "C drop the lock requirement for every repository"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A resolve.mjs, check.mjs and kit.mjs bind accept a bound kit without a lock row when the workspace is the language source (package name @inventarch/workspace and private, the language-workspace record, the kernel-kind schema, no distribution lock) and the kit is carried by the plugin with bytes that match its recorded release. A kit from the IA home never qualifies. kit.mjs add and bind --install refuse IA-CORE-LANGUAGE-SOURCE there before anything is packed or written, and refusals name only commands that can work."
+    rationale "The lock proves which kit bytes run. Here the installed plugin and the kit's recorded release prove it instead, and a task pin still retains exact bytes. Every other repository keeps the lock rule. The IA door has its own copy of the guard in inventarch/ia and needs the same rule there before ia_method answers."

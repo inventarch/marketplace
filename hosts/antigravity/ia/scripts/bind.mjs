@@ -22,7 +22,8 @@
 // <repo> defaults to the IA workspace at or above the working folder. Every
 // command prints one JSON value. Exit 0, 1 on a refusal, 2 on bad usage.
 import { ENTRIES, readBindings, writeBindings } from './lib/binding.mjs';
-import { canonicalKitId, findKit, hostedKitPin, installRemedy, KitError, kitBindings, kitInstallation, packageCarries, publicKitsPackage, readLock } from './lib/kit.mjs';
+import { bundledForSource, canonicalKitId, findKit, hostedKitPin, installRemedy, KitError, kitBindings, kitInstallation, packageCarries, publicKitsPackage, readLock } from './lib/kit.mjs';
+import { isLanguageSource } from './lib/workbench-source.mjs';
 import { findWorkspace, parseArgs, printJson, refuse, UsageError } from './lib/workspace.mjs';
 
 const USAGE = 'usage: bind.mjs show [<repo>] | set <key> <kit> <capability> [<repo>] [--add] [--profile <name>] | default <entry> <kit> <capability> [<repo>] [--profile <name>] | precedence <kit...> [--root <repo>] | recommend <kit> [<repo>] [--apply] | check [<repo>] [--strict] [--allow-local <publisher>]\n';
@@ -70,13 +71,17 @@ function checkBindings(root, { strict, allowed }) {
     } else if (local) {
       Object.assign(row, { state: carries(id) ? 'installed' : 'proprietary-installed-locally', version: local.version });
       if (row.state === 'proprietary-installed-locally') row.allowed = publisher !== null && allowed.has(publisher);
+    } else if (bundledForSource(root, id)) {
+      Object.assign(row, { state: 'bundled', version: findKit(id).latest.version });
+    } else if (isLanguageSource(root)) {
+      row.remedy = installRemedy(id, process.env, root);
     } else {
       row.remedy = packageCarries(id) ? installRemedy(id, process.env, root) : `pin it as hosted (ia install --hosted ${id}@<version> --archive <sha256> --manifest <sha256>) or bind the key to a kit this repository installs`;
     }
     return row;
   });
   const failing = kits.filter(k => k.state === 'no-route' || (strict && k.state === 'proprietary-installed-locally' && !k.allowed)).map(k => k.kit);
-  const counts = Object.fromEntries(['installed', 'hosted', 'proprietary-installed-locally', 'no-route'].map(state => [state, kits.filter(k => k.state === state).length]));
+  const counts = Object.fromEntries(['installed', 'bundled', 'hosted', 'proprietary-installed-locally', 'no-route'].map(state => [state, kits.filter(k => k.state === state).length]));
   return { root, path: data?.path ?? null, lock: lock !== undefined, strict, allowLocal: [...allowed].sort(), kits, counts, failing, ok: failing.length === 0 };
 }
 
@@ -98,6 +103,7 @@ try {
     if (rest.length < 3) throw new UsageError(USAGE.trim());
     const [key, kit, capability, repo] = rest;
     const root = workspace(repo);
+    if (isLanguageSource(root) && !bundledForSource(root, kit)) throw new KitError(`kit ${kit} could not run here: ${installRemedy(kit, process.env, root)}`, 'IA-CORE-LANGUAGE-SOURCE', { kit });
     const data = readBindings(root) ?? { bindings: {}, precedence: [], defaults: {} };
     const binding = { kit, capability, ...(options.profile ? { profile: options.profile } : {}) };
     if (command === 'default') {
@@ -125,6 +131,8 @@ try {
     if (rest.length < 1) throw new UsageError(USAGE.trim());
     const kit = findKit(rest[0]);
     const { recommend, unbound, undeclared } = kitBindings(kit);
+    const given = findWorkspace(rest[1] ?? process.cwd());
+    if (options.apply && given && isLanguageSource(given) && !bundledForSource(given, kit.id)) throw new KitError(`kit ${kit.id} could not run here: ${installRemedy(kit.id, process.env, given)}`, 'IA-CORE-LANGUAGE-SOURCE', { kit: kit.id });
     const root = options.apply ? workspace(rest[1]) : findWorkspace(rest[1] ?? process.cwd());
     const data = root ? readBindings(root) ?? { bindings: {}, precedence: [], defaults: {} } : null;
     const added = [], already = [], kept = [];

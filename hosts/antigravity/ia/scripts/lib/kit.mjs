@@ -33,6 +33,7 @@ import { PINNED, resolveCli, runIa } from './cli.mjs';
 import { kitRecordNames } from './records.mjs';
 import { checkFile, checkIndex, checkRows, compareVersions, expandDocument, isVersion, FORMAT as RELEASES_FORMAT } from './releases.mjs';
 import { iaHome } from './home.mjs';
+import { isLanguageSource } from './workbench-source.mjs';
 
 export const DEFAULT_KITS_DIR = fileURLToPath(new URL('../../config/kits/', import.meta.url));
 // IA_CORE_KITS_DIR points the plugin at another kit folder (the tests build
@@ -667,6 +668,23 @@ export function hostedKitPin(lock, id) {
   return pin;
 }
 
+// The kit this plugin carries under the id, when root is the IA language source and the kit's bytes are its recorded
+// release; else null. That repository can hold no lock (lib/workbench-source.mjs isLanguageSource), so a kit it binds
+// runs from the plugin's own copy (decision public-language-source-kits). A copy in the IA home never answers.
+export function bundledForSource(root, kitId) {
+  if (!root || !isLanguageSource(root)) return null;
+  try {
+    const id = canonicalKitId(kitId);
+    const kit = folderKits(kitsDir()).find(k => k.id === id);
+    return kit?.latest && kit.version === kit.latest.version && sourcesDigest(kit.dir) === kit.latest.sources ? kit : null;
+  } catch { return null; }
+}
+
+// Refuses an install into the IA language source before anything is packed, written or run.
+export function refuseSourceInstall(root, kitId) {
+  if (isLanguageSource(root)) throw new KitError(`kit ${kitId} cannot be installed here: ${installRemedy(kitId, process.env, root)}`, 'IA-CORE-LANGUAGE-SOURCE', { kit: kitId });
+}
+
 // Presence: a repository-bound method runs a kit only while the repository's own lock
 // installs it. Any row naming the kit counts, at any version and archive: a task pin
 // runs its own retained bytes, which may be older than the version the lock now
@@ -679,7 +697,7 @@ export function requireKitInstalled(root, kit) {
   const lock = readLock(root);
   const pin = hostedKitPin(lock, id);
   if (pin) throw new KitError(`kit ${id} ${pin.version} is hosted; use the authenticated InventArch service to run it`, 'IA-CORE-KIT-HOSTED', { kit: id });
-  if (!lockedKitRows(lock).some(({ row }) => row.id === id)) throw new KitError(`kit ${id} is bound by this repository but its lock does not install it; ${installRemedy(id, process.env, root)}, then resolve again`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: id });
+  if (!lockedKitRows(lock).some(({ row }) => row.id === id) && !bundledForSource(root, id)) throw new KitError(`kit ${id} is bound by this repository but its lock does not install it; ${installRemedy(id, process.env, root)}, then resolve again`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: id });
 }
 
 // The public-kits package the core installs the kits it carries from (decision
@@ -727,6 +745,9 @@ export function installRoute(kitId, root = null, env = process.env) {
 
 // How to install a kit a repository needs, in words. Never throws.
 export function installRemedy(kitId, env = process.env, root = null) {
+  if (root && isLanguageSource(root)) return bundledForSource(root, kitId)
+    ? `this repository authors the IA language, so it installs no kit and runs the plugin's own copy: run kit.mjs bind ${kitId} --apply`
+    : 'this repository authors the IA language, so it installs no kit and runs only the kits this plugin carries (kit.mjs list, origin plugin): bind one of those, or continue without a method';
   const pkg = publicKitsPackage(env);
   if (pkg && installRoute(kitId, root, env) === 'package') return `run kit.mjs bind ${kitId} --install --apply (or ia install --package ${pkg.spec} --apply --yes)`;
   return `run kit.mjs add ${kitId} --apply (or ia install ${kitId})`;
@@ -746,6 +767,7 @@ const LANGUAGE_ID = 'inventarch/language';
 export function installForBind(root, kit, { apply = false, cli, env = process.env, installTimeoutMs } = {}) {
   const id = canonicalKitId(kit.id);
   if (kitInstallation(root, id) !== null) return { kit: id, already: true, route: 'installed', added: [], commands: [], applied: false };
+  refuseSourceInstall(root, id);
   const pkg = publicKitsPackage(env);
   if (!pkg || !packageKitIds(env).has(id)) {
     const release = kit.latest;
@@ -927,6 +949,7 @@ function repairRetainedBase(root, lock, language, cli, noChange, dry) {
 export function adopt(target, kit, { cli, dry = false, installTimeoutMs } = {}) {
   const root = resolve(target);
   if (!existsSync(join(root, '.ia', 'src'))) throw new KitError(`${root} is not an IA workspace (no .ia/src). Initialise it first: ia init --host none --apply --yes`);
+  refuseSourceInstall(root, kit.id);
   const release = kit.latest;
   if (!release) throw new KitError(`this plugin build carries no release of ${kit.id}`);
   const resolved = cli ?? resolveCli(root);

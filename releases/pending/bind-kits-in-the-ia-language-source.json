@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Bind kits in the IA language source repository",
+  "summary": "The repository that authors the IA language can now bind a kit the plugin carries without installing it. Installing a kit there always failed, and the plugin now says so before it writes anything. A refusal for a missing method also names commands that install the kit they bind. The IA door still refuses a bound kit in that repository until its own release admits it.",
+  "plugins": [
+    "ia"
+  ]
+}
