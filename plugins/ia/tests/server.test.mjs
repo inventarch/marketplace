@@ -32,7 +32,7 @@ test('the manifest offers exactly the servers the scripts know, Staging by defau
   assert.deepEqual(server.options, Object.values(SERVERS));
   assert.equal(server.default, DEFAULT_SERVER);
   assert.equal(DEFAULT_SERVER, SERVERS.staging);
-  assert.equal(json(join(plugin, '.codex-mcp.json')).mcpServers.inventarch.url, `${DEFAULT_SERVER}/mcp`);
+  assert.deepEqual(Object.keys(json(join(plugin, '.codex-mcp.json')).mcpServers), ['ia'], 'Codex defers Office Connect');
   assert.equal(json(join(plugin, '.mcp.json')).mcpServers.inventarch.url, '${user_config.server}/mcp');
 });
 
