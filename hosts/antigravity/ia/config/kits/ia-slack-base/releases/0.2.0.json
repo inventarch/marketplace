@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-slack-base-kit",
   "version": "0.2.0",
-  "archive": "f5a9ac7702a127da3f405311e51b3c12c0c3eeaf1df20cb7ff9631b08823cbc5",
+  "archive": "93feacec93fd1990b77227d090b1063419eeaf6839da4cf376eb8929215410c4",
   "records": [
     {
       "system": "slack-system",

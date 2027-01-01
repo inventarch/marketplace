@@ -31,7 +31,7 @@
       Learning means "Plan repo-law-check and record any missing prerequisites."
     act
       primary Decision
-      Attention means "Inspect the lane register with node <kit>/scripts/repo-law.mjs lanes --json from the target checkout and read its repository policy."
+      Attention means "Inspect the lane register with node <kit>/scripts/repo-law.mjs lanes --json from the target checkout and read its repository policy. For REPO-LAW-NOT-SET-UP, report the missing register and leave setup to the owner."
       Inference means "Identify holds, unconfirmed work and gaps between local and CI checks."
       Decision means "Return proposed remedies only. Never run setup, start, finish, sweep, commit or push."
       Learning means "Preserve the current worktree and name the owner responsible for each hold."
@@ -39,5 +39,5 @@
       primary Learning
       Attention means "Run the declared offline checks where authorized: repo-law-check. Report unavailable checks as unevaluated."
       Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
-      Decision means "Use @template ia-repo-law-git-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Decision means "Read its headings with ia inspect template-system/template/template/ia-repo-law-git-result --json. Use @template ia-repo-law-git-result for the local review result. Leave unresolved items visible and withhold dependent actions."
       Learning means "Return the input revision, evidence, outstanding questions and next responsible role."
