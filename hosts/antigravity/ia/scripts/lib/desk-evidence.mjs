@@ -18,7 +18,20 @@ export function participant(rows,workspace,owner){
   const mandates=rows.filter(r=>r.discriminator==='mandate'&&
     one(refs(r,'authority','participant','agent'))===owner&&refs(r,'authority','scope','workspace').includes(workspace));
   const moves=texts(mandates[0],'authority','moves').filter(move=>mandates.every(m=>texts(m,'authority','moves').includes(move)));
-  return {agent,mandates,moves,covers:mandates.map(m=>texts(m,'authority','covers'))};
+  // An explicit allowlist can restrict the host shell. An omitted list grants
+  // no IA moves but says nothing about the host's existing permissions.
+  const shellRestrictions=mandates.filter(m=>m.sections.some(s=>s.name==='authority'&&s.fields.some(f=>f.key==='moves'))&&
+    !texts(m,'authority','moves').includes('Execution')).map(m=>m.identity);
+  return {agent,mandates,moves,shellRestrictions,covers:mandates.map(m=>texts(m,'authority','covers'))};
+}
+
+export function workspaceSteward(rows,workspace){
+  const owner=one(refs(workspace,'composition','steward','agent'));
+  if(owner)return participant(rows,workspace.name,owner);
+}
+export function shellPolicy(steward,person){
+  const shellRestrictions=[...new Set([...(steward?.shellRestrictions??[]),...person.shellRestrictions])];
+  return {hostShell:!shellRestrictions.length,shellRestrictions};
 }
 
 export function methodFor(rows,owner,method){
@@ -33,10 +46,11 @@ export function methodFor(rows,owner,method){
 
 // Intersect directory prefixes and literal files, just as the guard does.
 // A possible overlap does not authorize any particular path.
-export function hasCoverage(groups){
-  if(!groups?.length||groups.some(group=>!group.length))return false;
+export function coverage(groups){
+  if(!groups?.length||groups.some(group=>!group.length))return [];
   const includes=(prefix,path)=>prefix.endsWith('/')?path.startsWith(prefix):prefix===path;
-  return groups.flat().some(path=>!/[\\:*?"<>|\x00-\x1f]/.test(path)&&
+  return [...new Set(groups.flat())].filter(path=>!/[\\:*?"<>|\x00-\x1f]/.test(path)&&
     path.replace(/\/$/,'').split('/').every(p=>p&&p!=='.'&&p!=='..'&&!/[. ]$/.test(p))&&
     groups.every(group=>group.some(prefix=>includes(prefix,path))));
 }
+export const hasCoverage=groups=>coverage(groups).length>0;

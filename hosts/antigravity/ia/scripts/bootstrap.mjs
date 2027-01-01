@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {privateDesk} from './lib/private-desk.mjs';
 // The SessionStart bootstrap (startup|resume|compact, decision public-core-hooks):
 // never blocks, never fetches, and writes nothing but the kit registry that matches
 // the person's Server option, and only when it does not match yet (lib/server.mjs
@@ -183,7 +184,16 @@ export function context(root, env = process.env, extras = []) {
   const resolveLine = resolveInstruction(plugin, reserved, LIMIT);
   const tail = [BOOTSTRAP_SENTENCE, BOOTSTRAP_MARKER, resolveLine].join('\n');
   const room = Math.max(0, LIMIT - tail.length - 1 - noticeCost);
-  const optional = extras.filter(Boolean).join('\n');
+  let optional = extras.filter(Boolean).join('\n');
+  // Leave pins and the reserved bootstrap tail intact. Never deliver a
+  // truncated preference that could change its meaning.
+  const personal = privateDesk(root, env);
+  if (personal) {
+    const available = room - optional.length - 2 - PUBLIC_PATH.length - 420;
+    const extra = personal.instructions.length <= available ? personal.instructions :
+      'Private desk guidance did not fit. Preserve the current task and workspace rules.';
+    if (extra.length <= available) optional = [optional, extra].filter(Boolean).join('\n');
+  }
   const tailing = optional ? optional.length + 1 : 0;
   let head = lines.join('\n');
   if (bound) {

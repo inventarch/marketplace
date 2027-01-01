@@ -33,12 +33,6 @@ The plugin ships the account connector as a second MCP server, `inventarch`, poi
 - Gemini CLI and Google Antigravity cannot sign in yet: the service admits Claude Code and Codex, and neither of these two is on its list.
 - In Codex, use `codex mcp list` to check for a separately configured account connection. Run `codex mcp login inventarch` only for a server you chose. The plugin defers Office Connect.
 
-  ```toml
-  [mcp_servers.inventarch]
-  url = "https://api.staging.inventarch.com/mcp"
-  enabled = false
-  ```
-
 - The session start shows a one-line pointer to the sign-in, at most once per session, and never blocks ([Hooks, handlers and kit trust](hooks-and-trust.md#the-session-bootstrap)).
 
 ### Choose the server

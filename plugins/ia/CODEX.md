@@ -52,6 +52,8 @@ Until the owner has run `--confirm-registry` once with this release, folders are
 
 **A full-access terminal is not confined by this plugin.** The guard sees where a command starts and what its text says, not what it does. Only the host's sandbox limits which files a command reaches.
 
+Trusted workbench startup loads the user's private desk. The host receives personal guidance from `private-desk/AGENT.md` in the IA home when present. This does not select a repository, take a seat, authorize work or override the person's instructions. Keep the guidance private. See [the private desk](README.md#the-private-desk).
+
 In a repository with IA records the guard never allows a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only and has no shell.
 
 With a desk, reads, covered patches and two kinds of shell command are possible. Resolve `delivery.change` first, then send one plain command at a time:
@@ -70,6 +72,10 @@ The door normally prefers the bundled kit, then the newest version in the IA hom
 A rule of the method that applies only sometimes counts as in force, and the guard names it at each step. A step is still refused when its method requires check evidence, because the guard cannot record any. A patch under `.ia/src` ends the session: call `ia_open_explorer`, `ia_session` and `ia_method` again.
 
 `ia init` grants nothing, so a new workspace is read-only under the guard. Its owner binds `delivery.change` explicitly to an engineering method, then runs `node scripts/desk.mjs --engineering` in their own terminal. It shows the desk, its mandate, paths and commands, and saves them only after a typed approval.
+
+The workspace steward, the focused participant and the current chat seat can each narrow this. When one of their mandates lists `authority.moves` without `Execution`, declared commands stay refused. Taking a desk never adds a command, and its release or expiry removes only the seat's own limit. Inspect `authorization.localShell` (`verified`, `restricted`, or `host` in a language-only repository) and `authorization.shellRestrictions` with `ia_lobby_diagnose`.
+
+Follow any bound knowledge method suggested for a record search. A suggestion grants no authority.
 
 A destination without IA is preview only and gets no session. Nothing here initializes a workspace, installs a kit, binds a method or changes an assignment.
 

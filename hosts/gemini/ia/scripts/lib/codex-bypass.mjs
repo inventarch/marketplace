@@ -157,7 +157,7 @@ export function bypass(home,id){
     if(!turn)continue;
     const mine=held.filter(m=>m.turn===turn.turn_id);
     held=held.filter(m=>m.turn!==turn.turn_id);
-    if(!typed.test(turn.turn_attribution?.turn_trigger))continue;
+    if(!typedTurn(meta,turn))continue;
     for(const message of mine){
       latest??=message.turn;
       const wish=intent(message.text);

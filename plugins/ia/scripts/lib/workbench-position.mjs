@@ -15,7 +15,7 @@ function selectDesk(data,matches,focus,stage){
   if(!desk)return {...focus,reason:'No desk declared for the selected stage.'};
   const entry=data.allDesks?.get(desk.id);
   const state=stage?.review&&entry?methodState(data,entry.person,data.primary.get(desk.id),stage):entry;
-  if(state?.issue)return {...focus,reason:desk.title+' · '+state.issue,[refusalCause]:state.cause};
+  if(state?.issue)return {...focus,pendingDesk:desk.id,reason:desk.title+' · '+state.issue,[refusalCause]:state.cause};
   if(stage?.actor&&entry?.person&&entry.person.agent.name!==stage.actor)
     return {...focus,reason:'The accepted participant differs from the declared owner.'};
   if(stage&&state?.kits&&!matchesKit(state.kits,stage.kit,data.installations))
@@ -86,7 +86,7 @@ export function route(data,objective,binding,snapshot){
   const meant=desks.filter(d=>d.id!==data.defaultDesk&&(contains(d.title)||contains(d.id.split('/').at(-1))));
   if(fallback.length&&meant.length)return {reason:choices([...fallback,...meant].map(d=>d.title+' ('+d.id+')'))};
   if(fallback.length)return selectDesk(data,fallback,{reason:'Default desk of this workspace'});
-  return {reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
+  return {idle:true,reason:objective?'No unique desk for this objective':'Exploring · no confirmed task'};
 }
 
 export function position(data,objective,binding){

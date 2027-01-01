@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Recognize typed IA opt-outs in the interactive Codex CLI",
+  "summary": "Honor Skip IA and Resume IA from user-authored top-level terminal turns. Keep scripted runs, tool output and agent turns outside this rule.",
+  "plugins": [
+    "ia"
+  ]
+}
