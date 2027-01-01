@@ -8,7 +8,7 @@ import {settings} from './codex-bypass.mjs';
 import {LOADED} from './lobby-contract.mjs';
 import {kept,outputs,shared} from './desk-files.mjs';
 import {codexProgram,program,programFolders,real,windows,within} from './codex-program.mjs';
-import {branches,checkoutId,deskBranches,gitFolder,gitText,headBranch,mainBranch} from './desk-git.mjs';
+import {branches,checkoutId,deskBranchPolicy,gitFolder,gitText,headBranch,mainBranch} from './desk-git.mjs';
 
 // The text of a command cannot show what it does. So the guard starts a desk's
 // command in Codex's own sandbox, with permissions made for this desk and this
@@ -210,12 +210,15 @@ export function plan({home,root,desk,covers,thread,around}){
     set('read',...['commondir','gitdir','config.worktree','locked'].map(name=>join(tree,name)));
   }
   lock(join('objects','pack'),join('objects','info'));
-  // Every branch that this conversation did not start on or make.
-  const mine=deskBranches(home,thread,root),base=mainBranch(common);
-  const others=branches(common).filter(name=>name===base||!mine(name));
-  const first=[base,...elsewhere(common,tree)];
-  others.sort((a,b)=>first.includes(b)-first.includes(a));
-  lock(...[...others.slice(0,300),...first.filter(name=>others.includes(name)).map(name=>name+'.lock')].map(name=>join('refs','heads',...name.split('/'))));
+  // Protect the base and all checked-out peer refs and locks, even when
+  // there are more branches than the limit for other read-only refs.
+  const {mine,foreign}=deskBranchPolicy(home,thread,root),base=mainBranch(common);
+  const active=[],other=[];
+  for(const name of branches(common)){
+    if(name===base||foreign.has(name))active.push(name,name+'.lock');
+    else if(!mine(name))other.push(name);
+  }
+  lock(...[...active,...other.slice(0,300)].map(name=>join('refs','heads',...name.split('/'))));
   for(const name of readdirSync(place))if(/^ia-[0-9a-f]{8}$/.test(name))set('read',join(place,name));
   set('write',own);
   return {state,own,root,entries,files,around,shell:run,git:at,env:environment(root,own,path,user),branch:headBranch(tree??common),base};
@@ -223,12 +226,6 @@ export function plan({home,root,desk,covers,thread,around}){
 function ignoredHere(root,names){
   const run=spawnSync(program('git',root),['check-ignore','--stdin'],{cwd:root,input:names.map(name=>name+'/').join('\n'),encoding:'utf8',timeout:15000,windowsHide:true});
   return run.stdout.split(/\r?\n/).filter(Boolean).map(name=>name.replace(/\/$/,''));
-}
-// The branches that other checkouts of this repository are on.
-function elsewhere(common,tree){
-  const found=tree?[headBranch(common)]:[];
-  try{for(const name of readdirSync(join(common,'worktrees')))if(join(common,'worktrees',name)!==tree)found.push(headBranch(join(common,'worktrees',name)))}catch{ /* none */ }
-  return found.filter(Boolean);
 }
 // On Windows a rule belongs to a path. A command could rename a folder above a
 // closed file and put its own file in the old place. Windows renames no folder

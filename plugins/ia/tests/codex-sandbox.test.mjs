@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,existsSync,linkSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,linkSync,mkdirSync,mkdtempSync,rmSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -64,6 +64,20 @@ test('the permissions come from the checkout and the desk',t=>{
   assert.throws(()=>plan({home,root:tree,desk,covers:[['../x/']],thread:id}),/covers no file/);
   git(root,'config','remote.origin.url','https://someone:word@example.com/a.git');
   assert.throws(()=>plan({home,root:tree,desk,covers,thread:id}),/hold a sign-in/);
+});
+
+test('a branch checked out by another worktree stays outside the desk even when created later',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),one=thread(),two=thread();
+  noteBranches(home,one,root);
+  noteBranches(home,two,tree);
+  git(tree,'switch','-c','later');
+  assert.equal(deskBranches(home,one,root)('later'),false);
+  assert.equal(deskBranches(home,two,tree)('later'),true);
+  onlyPath(t);
+  const {files}=plan({home,root,desk,covers,thread:one,around:{open:[],shut:[]}});
+  const heads=join(root,'.git','refs','heads');
+  assert.equal(files.get(join(heads,'later')),'read');
+  assert.equal(files.get(join(heads,'later.lock')),'read');
 });
 
 test('a desk keeps its rights when its worktree moves, and nothing at an old path inherits them',t=>{
@@ -211,8 +225,10 @@ test('the sandbox replaces the list of commands, not the mandate, the stage or t
   assert.match(publish({...out,stage:{actor:'e',status:'accept'}}),/IA-LOBBY-ASSIGNMENT/);
 });
 
-test('the guard hands a command to the sandbox, and the runner uses it once',async t=>{
-  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),kitRoot=sandbox(t,'kit-');
+for(const cross of [false,true])test('the guard hands a command to the sandbox, and the runner uses it once'+(cross?' across volumes':''),{skip:cross&&!process.env.IA_TEST_DESK_CHECKOUT_PARENT},async t=>{
+  const parent=cross?mkdtempSync(join(process.env.IA_TEST_DESK_CHECKOUT_PARENT,'ia-cross-volume-')):undefined;
+  if(parent)t.after(()=>rmSync(parent,{recursive:true,force:true,maxRetries:3}));
+  const {root}=checkout(t,parent),home=sandbox(t,'codex-'),id=thread(),kitRoot=sandbox(t,'kit-');
   standIn(t);
   put(root,'sandbox.js',behave([]));
   put(home,'ia-guard/enabled');
@@ -248,8 +264,10 @@ test('the guard hands a command to the sandbox, and the runner uses it once',asy
   // A patch could not add this file, so a command cannot either.
   assert.equal(existsSync(join(root,'apps','n','CLAUDE.md')),false);
   assert.match(first.stderr,/Moved apps\/n\/CLAUDE\.md to /);
-  const aside=join(stateFolder(home,root,desk),'set-aside');
-  assert.equal(readFileSync(join(aside,readdirSync(aside)[0],'apps','n','CLAUDE.md'),'utf8'),'x');
+  assert.equal(first.status,0,first.stderr);
+  const aside=cross?join(parent,readdirSync(parent).find(n=>n.startsWith('.ia-desk-set-aside-'))):join(stateFolder(home,root,desk),'set-aside');
+  const saved=cross?aside:join(aside,readdirSync(aside)[0]);
+  assert.equal(readFileSync(join(saved,'apps','n','CLAUDE.md'),'utf8'),'x');
   const second=start();
   assert.equal(second.status,1);
   assert.match(second.stderr,/was used before/);

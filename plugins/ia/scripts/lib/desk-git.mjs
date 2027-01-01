@@ -65,10 +65,22 @@ export function noteBranches(home,thread,root){
   mkdirSync(dirname(path),{recursive:true,mode:0o700});
   writeFileSync(path,JSON.stringify({start:headBranch(tree??common)??null,others:branches(common),published:[]}),{flag:'wx',mode:0o600});
 }
-export function deskBranches(home,thread,root){
+// A peer can check out a new branch after the initial snapshot. Read the
+// current inventory for each permission plan and publish request.
+export function deskBranchPolicy(home,thread,root){
   const note=saved(home,thread,root);
-  return name=>!!note&&(name===note.start||!note.others.includes(name));
+  const {common,tree}=gitFolder(root),foreign=new Set();
+  if(tree)foreign.add(headBranch(common));
+  const peers=join(common,'worktrees');
+  if(existsSync(peers))for(const entry of readdirSync(peers)){
+    const other=join(peers,entry);
+    if(other!==tree)foreign.add(headBranch(other));
+  }
+  foreign.delete(undefined);
+  const mine=name=>!!note&&!foreign.has(name)&&(name===note.start||!note.others.includes(name));
+  return {foreign,mine};
 }
+export const deskBranches=(home,thread,root)=>deskBranchPolicy(home,thread,root).mine;
 export const startedOn=(home,thread,root,name)=>saved(home,thread,root)?.start===name;
 export const published=(home,thread,root,name)=>!!saved(home,thread,root)?.published.includes(name);
 export function notePublished(home,thread,root,name){

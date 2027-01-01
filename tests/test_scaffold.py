@@ -541,18 +541,24 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_sensitive_bytes_in_plugin_tests_refuse(self):
-        for secret in ('C:' + '\\Users\\someone\\x', 'ghp_' + 'y' * 30, 'sk-ant-' + 'z' * 20):
-            with self.subTest(secret=secret[:6]):
+        # These synthetic examples exercise the file scanner. No account or
+        # environment values are used, including in the subtest labels.
+        samples = {'local path': 'C:' + '\\Users\\someone\\x', 'classic token': 'ghp_' + 'y' * 30,
+                   'API key': 'sk-ant-' + 'z' * 20}
+        for case, sample in samples.items():
+            with self.subTest(case=case):
                 self.tearDown(); self.setUp()
-                self.plant('plugins/ia/tests/leak.test.mjs', secret + '\n')
+                self.plant('plugins/ia/tests/leak.test.mjs', sample + '\n')
                 with self.assertRaisesRegex(ValueError, 'sensitive bytes in plugin tests'):
                     validate(self.root)
 
     def test_wider_secret_patterns_refuse_in_shipped_bytes(self):
-        for secret in ('github_pat_' + 'a' * 30, 'AKIA' + 'B' * 16, 'npm_' + 'c' * 36, '/home/someone/x', '/c/Users/x'):
-            with self.subTest(secret=secret[:6]):
+        samples = {'fine-grained token': 'github_pat_' + 'a' * 30, 'access key': 'AKIA' + 'B' * 16,
+                   'registry token': 'npm_' + 'c' * 36, 'home path': '/home/someone/x', 'drive path': '/c/Users/x'}
+        for case, sample in samples.items():
+            with self.subTest(case=case):
                 self.tearDown(); self.setUp()
-                self.plant('plugins/ia/skills/work/references/leak.md', secret + '\n')
+                self.plant('plugins/ia/skills/work/references/leak.md', sample + '\n')
                 self.rehash()
                 with self.assertRaisesRegex(ValueError, 'sensitive bytes'):
                     validate(self.root)
