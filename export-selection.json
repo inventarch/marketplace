@@ -13,7 +13,7 @@
     },
     {
       "path": "plugins/ia/.claude-plugin/plugin.json",
-      "sha256": "f2622c84623a7d0b45300822cff156bded9f39428c2540514b6b0589bfdfa0b9"
+      "sha256": "d4c704e4d897670c0b4e118dfdb4ee753967c099f4e4408c19d527579c217082"
     },
     {
       "path": "plugins/ia/.codex-mcp.json",
@@ -1365,7 +1365,7 @@
     },
     {
       "path": "plugins/ia/scripts/bootstrap.mjs",
-      "sha256": "5e2852b061aa1380838d0412cd92d9dcb19ccea6b837df350a8dbdededa674f5"
+      "sha256": "ece5f2d6d8bfd9937db442a502d9e5f3058678e20ca8f355ba665645c619e723"
     },
     {
       "path": "plugins/ia/scripts/ceiling.mjs",
@@ -1625,7 +1625,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/server.mjs",
-      "sha256": "3ee8fec4c303771a27466cf2327786221ba52f0a2d6effe5f6e3baef67a62c79"
+      "sha256": "dba0d2cc0501b5a64706dc19713e4cdeedb5fbcd1f26e8eed94468cc280ba28f"
     },
     {
       "path": "plugins/ia/scripts/lib/temporary-door.mjs",
@@ -1713,7 +1713,7 @@
     },
     {
       "path": "plugins/ia/skills/init/SKILL.md",
-      "sha256": "9ef0c7b9f7680a26962a6e5ffa8c121022fd7bde0438acd0ac4c66cbbf47b9a7"
+      "sha256": "9fc55128d51427b20952085492168bcfd4af51a6b2eb1e6985663c0a9b2d5215"
     },
     {
       "path": "plugins/ia/skills/knowledge/SKILL.md",

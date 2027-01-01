@@ -3,18 +3,18 @@
 // The person picks it in Claude Code, in the plugin's Server option
 // (/plugin configure ia@inventarch, or /config). The option's values are the
 // origins below, and .mcp.json puts the chosen one in the account connector's
-// address. The other hosts have no such option and use Production.
+// address. The other hosts have no such option and use DEFAULT_SERVER.
 //
 // Claude Code gives hooks the choice as CLAUDE_PLUGIN_OPTION_SERVER, and only
-// once the person has picked: a default is not passed. Scripts that are not
+// once the person has picked; saving the dialog as it opens is a pick too. Scripts that are not
 // hooks read the same choice from the user's settings file, inside Claude Code only.
 //
-// syncRegistry keeps the kit registry on the same server. The IA CLI reads
-// <its user config folder>/registries.json, so Staging and Local write their
-// address there, under "inventarch". Production writes nothing: it removes what
-// this file wrote before, and the CLI's built-in registry applies again. What was
-// written is recorded in <IA home>/server-registry.json, and an address the
-// person set is never replaced. IA_REGISTRY, --registry and a workspace's own
+// syncRegistry keeps the kit registry on the same server, for now only for Local:
+// no kits are published on Staging yet. The IA CLI reads <its user config
+// folder>/registries.json, so Local writes its address there, under "inventarch".
+// The others write nothing: they remove what this file wrote before, and the
+// CLI's built-in registry applies again. What was written is recorded in
+// <IA home>/server-registry.json, and an address the person set is never replaced. IA_REGISTRY, --registry and a workspace's own
 // .ia/registries.json still win, by the CLI's own order.
 import { randomUUID } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -27,11 +27,18 @@ export const SERVERS = Object.freeze({
   staging: 'https://api.staging.inventarch.com',
   local: 'https://api.localhost',
 });
-export const DEFAULT_SERVER = SERVERS.production;
+// Staging until Production runs (decision public-staging-default). Going back is this line, its copies in
+// plugin.json, .codex-mcp.json, tools/validate.py and tools/build-host-plugins.mjs, the tests and the documents;
+// then regenerate the host bundles and the export selection.
+export const DEFAULT_SERVER = SERVERS.staging;
 export const mcpUrl = origin => `${origin}/mcp`;
 export const registryUrl = origin => `${origin}/registry`;
 
 export const CLAUDE_SESSION_ENVS = Object.freeze(['CLAUDE_PID', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT']);
+
+// The servers that kits come from when picked; with any other, the CLI's built-in registry applies. Staging joins once
+// kits are published there. Saving the option's dialog counts as a pick, so the default must not be here before that.
+const MOVES_REGISTRY = Object.freeze([SERVERS.local]);
 
 const PLUGIN = 'ia@inventarch';
 const FORMAT = 'ia.registries.v1';
@@ -46,7 +53,7 @@ export function isServerMcpUrl(url) {
   return Object.values(SERVERS).some(origin => mcpUrl(origin) === given);
 }
 
-// The chosen server's origin; Production when nothing, or nothing known, is chosen, and in every other host.
+// The chosen server's origin; DEFAULT_SERVER when nothing, or nothing known, is chosen, and in every other host.
 export function chosenServer({ env = process.env, home = homedir() } = {}) {
   if (env.CLAUDE_PLUGIN_OPTION_SERVER) return known(env.CLAUDE_PLUGIN_OPTION_SERVER) ?? DEFAULT_SERVER;
   if (!CLAUDE_SESSION_ENVS.some(name => env[name])) return DEFAULT_SERVER;
@@ -105,9 +112,9 @@ export function syncRegistry({ env = process.env, home = homedir(), platform = p
   let file = 'registries.json';
   try {
     const origin = known(env.CLAUDE_PLUGIN_OPTION_SERVER) ?? DEFAULT_SERVER;
-    const wanted = origin === DEFAULT_SERVER ? null : registryUrl(origin);
+    const wanted = MOVES_REGISTRY.includes(origin) ? registryUrl(origin) : null;
     const record = join(iaHome(env, home), 'server-registry.json');
-    // The usual case, Production with nothing written before, touches no other file.
+    // The usual case, nothing wanted and nothing written before, touches no other file.
     if (!wanted && read(record) === null) return null;
     file = userRegistriesFile({ env, home, platform });
     const ours = recorded(record, file);

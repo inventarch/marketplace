@@ -2,7 +2,7 @@
   "format": "inventarch-marketplace.release-note.v1",
   "bump": "patch",
   "title": "Connect to InventArch on inventarch.com",
-  "summary": "The account connector moves to https://api.inventarch.com/mcp. Remove any manual entry for the previous address and add the new one only if your host does not bundle it. Sign in again through /mcp or codex mcp login inventarch.",
+  "summary": "The account connector moves to inventarch.com, for now to https://api.staging.inventarch.com/mcp. Remove any manual entry for the previous address and add the new one only if your host does not bundle it. Sign in again through /mcp or codex mcp login inventarch.",
   "plugins": [
     "ia"
   ]

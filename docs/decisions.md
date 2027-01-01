@@ -180,3 +180,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | Choice | Standing | Record |
 |---|---|---|
 | **Limit additional trust to two pinned check releases.** Review the `flicent` entries in `checkOnly` for ordinary declared checks in workspaces that explicitly bind and install the matching release. The active list remains `inventarch` alone. A separate operator decision and plugin release are required before activation under `public-kit-trust`. | Proposed for operator review | `public-check-only-publishers` |
+
+## Default service during rollout
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Use Staging as the default server until Production runs.** Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Google Antigravity and Gemini CLI, and in `scripts/workspace-setup.mjs`. This replaces the default and the registry rule that public-server-choice names. Codex continues to defer Office Connect under public-defer-codex-connector. The kit registry moves only for Local: with Production and Staging the CLI's built-in registry applies, because no kits are published on Staging yet and saving the option's dialog as it opens counts as picking the default. When Production runs, one change makes it the default again and supersedes this record. | Proposed for maintainer review | `public-staging-default` |

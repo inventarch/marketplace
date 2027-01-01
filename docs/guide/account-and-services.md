@@ -20,22 +20,22 @@ flowchart LR
   classDef red fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-Everything on this page is optional. The ten public kits require no account. Even when signed out, Codex contacts `https://api.inventarch.com/mcp` when a thread starts and sends the client name and version to initialize the bundled connector. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
+Everything on this page is optional. The ten public kits require no account. Codex starts only the local door. An account connector in Codex requires separate configuration. An InventArch account adds licensed kits; an operator-bound design service adds hosted UX and design work; delegation hands one step to another model's CLI.
 
 ## The InventArch account connector
 
 When upgrading from `api.inventarch.dev`, remove any manually configured copy of the old account server before using the bundled connector. Sign in again after the address changes.
 
-The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.inventarch.com/mcp` unless you [choose another server](#choose-the-server). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
+The plugin ships the account connector as a second MCP server, `inventarch`, pointing at `https://api.staging.inventarch.com/mcp` unless you [choose another server](#choose-the-server). The host runs the OAuth sign-in and keeps the token. The plugin ships no secret and stores no token.
 
 - Sign in through `/mcp` in Claude Code, or `claude mcp login plugin:ia:inventarch`.
 - If the sign-in page says "This program cannot be connected", your computer still holds the client ID of an earlier plugin version. Run `claude mcp logout plugin:ia:inventarch` and sign in again.
 - Gemini CLI and Google Antigravity cannot sign in yet: the service admits Claude Code and Codex, and neither of these two is on its list.
-- In Codex run `codex mcp login inventarch`. To disable the bundled server, add or update the following table in `~/.codex/config.toml`. Include the URL even when disabled. Restart Codex and confirm that `codex mcp list` shows `inventarch` as disabled. Remove this override to use the bundled settings again.
+- In Codex, use `codex mcp list` to check for a separately configured account connection. Run `codex mcp login inventarch` only for a server you chose. The plugin defers Office Connect.
 
   ```toml
   [mcp_servers.inventarch]
-  url = "https://api.inventarch.com/mcp"
+  url = "https://api.staging.inventarch.com/mcp"
   enabled = false
   ```
 
@@ -47,18 +47,27 @@ In Claude Code, run `/plugin configure ia@inventarch` (or open `/config`) and se
 
 | Server | Address | Use it for |
 | --- | --- | --- |
-| Production (default) | `https://api.inventarch.com` | Everyday work |
-| Staging | `https://api.staging.inventarch.com` | Trying a change before its release |
+| Production | `https://api.inventarch.com` | Everyday work, once it runs |
+| Staging (default for now) | `https://api.staging.inventarch.com` | Your account and connecting projects, for now. It has no kits yet |
 | Local | `https://api.localhost` | A server running on your own computer |
 
-Restart Claude Code, then sign in again: a sign-in belongs to one server.
+Production does not run yet, so Staging is the default. Leave the option as it is unless you have a reason to change it.
 
-Your choice also sets where the IA CLI gets InventArch kits, except for Production: its kits still come from `api.inventarch.dev`, the address built into the CLI, while your account is on `api.inventarch.com`. At the next session start the plugin writes the Staging or Local address to your user `registries.json`, tells you, and leaves your other entries alone. Going back to Production removes it. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
+An account is by invitation: InventArch starts each organization, and its owner invites people. Without one you cannot sign in on any server, and the public kits that come with the plugin work without it.
+
+When Production becomes the default, sign in and connect your projects again. Two choices of your own do not move with it, so change them yourself:
+
+- A server you saved in the **Server** option, also when you saved Staging as it was shown.
+- An `inventarch` server you added to Codex by hand with `codex mcp add`.
+
+Restart Claude Code after a change, then sign in again: a sign-in belongs to one server.
+
+Local also sets where the IA CLI gets InventArch kits: at the next session start the plugin writes its address to your user `registries.json`, tells you, and leaves your other entries alone. Picking another server removes it. With Production and Staging, kits come from `api.inventarch.dev`, the address built into the CLI. If you set an `inventarch` address there yourself, the plugin keeps yours and says so. `IA_REGISTRY`, `--registry` and a workspace's `.ia/registries.json` still win over your choice.
 
 - The option needs Claude Code 2.1.271 or later. An older version cannot load the plugin.
 - For Local, your computer must resolve `api.localhost` and trust its certificate.
-- In Codex, Google Antigravity and Gemini CLI the account connector always uses Production. The registry file belongs to you, not to one host, so `ia` reads your Staging or Local address in all of them.
-- Before you uninstall the plugin, go back to Production and start a session once. Otherwise the Staging or Local address stays in your `registries.json`.
+- In Google Antigravity and Gemini CLI the account connector always uses the default server. The registry file belongs to you, not to one host, so `ia` reads your Local address in all of them.
+- If you picked Local, pick another server and start a session once before you uninstall the plugin. Otherwise the Local address stays in your `registries.json`.
 - Connecting a project to your organization uses the same server. `--environment` on the setup command chooses another for one run.
 - A project that was connected through the previous service (`api.inventarch.dev`) must be connected again: ask your agent to connect it to your organization. The previous connection and its `org-` ID do not carry over, so until then the setup reports no connection.
 

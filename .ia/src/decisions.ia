@@ -1053,3 +1053,21 @@
     decider "Operator"
     choice "Proposed only. Require membership in the plugin publisher list and an exact match against its checkOnly restrictions for version, sources, archive and manifest. Require a workspace binding and one matching local installation. Exclude handlers, on-write commands and qualified execution. Keep the current publisher list until a separate operator decision and plugin release."
     rationale "A publisher controls its own release index. Additional independent pins limit the code eligible for checks. Neither a proposed restriction nor a local setting grants execution."
+
+@decision public-staging-default
+  meaning
+    says "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces the default and the registry rule that public-server-choice names. Codex continues to defer Office Connect under public-defer-codex-connector. The kit registry moves only for Local: with Production and Staging the CLI's built-in registry applies, because no kits are published on Staging yet and saving the option's dialog as it opens counts as picking the default. When Production runs, one change makes it the default again and supersedes this record."
+  work
+    title "Use Staging as the default server until Production runs"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "Which server does the plugin use by default while Production does not run?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces the default and the registry rule that public-server-choice names. Codex continues to defer Office Connect under public-defer-codex-connector. The kit registry moves only for Local: with Production and Staging the CLI's built-in registry applies, because no kits are published on Staging yet and saving the option's dialog as it opens counts as picking the default. When Production runs, one change makes it the default again and supersedes this record."
+    rationale "New installs take main, and api.inventarch.com had no deployment on 2026-12-30, so a new user could not sign in or connect a project. Pointing that name at Staging in DNS does not help: Staging holds no certificate for it, does not route it, and names itself by its own address at sign-in. Limits: a project connected and a sign-in made now belong to Staging, so people do both again when the default returns. A server saved in the option, or added to Codex by hand, stays on Staging until the person changes it. Sign-in is by invitation on every server. Options considered: (1) Leave Production as the default; (2) Undo the Server option; (3) Point api.inventarch.com at Staging; (4) Make Staging the default for now. Chosen: (4)."
+  relationships
+    cites @decision public-server-choice
+    cites @decision public-codex-account-connector
