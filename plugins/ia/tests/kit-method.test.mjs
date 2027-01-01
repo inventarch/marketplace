@@ -408,7 +408,8 @@ test('the recorded release is 0.11.0 and lists the source records, with the sour
 // ids, other kits and repositories, foundation records other than the public
 // ceiling, governed-run machinery, closed licences and pull request numbers.
 test('the kit carries no private content', () => {
-  const deny = /private-|\bia-method-(?!kit\b|steward\b|distribution\b|coverage\b)|\b(?!ia-method-kit\b)ia-[a-z]+(?:-[a-z]+)*-kit\b|inventarch\/(?!ia-method-kit\b|language\b|cli\b|marketplace\.git\b|tests\/)|inventarch-[a-z]|(?<!provisional-)foundation-(?!area-(?:authority|composition|contracts|evidence|failure|identity|operations|outcome|ownership|sequencing|state|surfaces|trust|vocabulary)\b)[a-z]|opal-|\bledger|Proprietary|UNLICENSED|PR #\d+/i;
+  const deny = /private-|\bia-method-(?!kit\b|steward\b|distribution\b|coverage\b|plan-result(?![a-z0-9-]))|\b(?!ia-method-kit\b)ia-[a-z]+(?:-[a-z]+)*-kit\b|inventarch\/(?!ia-method-kit\b|language\b|cli\b|marketplace\.git\b|tests\/)|inventarch-[a-z]|(?<!provisional-)foundation-(?!area-(?:authority|composition|contracts|evidence|failure|identity|operations|outcome|ownership|sequencing|state|surfaces|trust|vocabulary)\b)[a-z]|opal-|\bledger|Proprietary|UNLICENSED|PR #\d+/i;
+  assert.match('@template ia-method-plan-result-private', deny);
   for (const file of walk(KIT).filter(f => !relative(KIT, f).startsWith('releases'))) {
     const lines = readFileSync(file, 'utf8').split('\n');
     for (const [i, line] of lines.entries()) assert.doesNotMatch(line, deny, `${relative(KIT, file)}:${i + 1}`);
