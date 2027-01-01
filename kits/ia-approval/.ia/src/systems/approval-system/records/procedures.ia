@@ -19,7 +19,7 @@
   cognition
     orient
       primary Attention
-      Attention means "Use ia inspect <identity> --json for permitted record fields. Read the authorized target roster, applicable rules, docket and proposed subject revision. Never read signing secrets."
+      Attention means "Use ia inspect <identity> --json for permitted record fields. Read the authorized target roster, applicable rules, docket and proposed subject revision. Apply approval-piece-recognition and approval-seal-asking-list. Never read signing secrets."
       Inference means "Compare target and proposed revisions only with an authorized differential check. The declared single-workspace check cannot establish ratification against the target. Trust only target rules and enrolled public keys."
       Decision means "Stop for unknown target, ambiguous classification or missing trusted roster. Do not accept a new key from the change itself."
       Learning means "Note pending human merge and last-approver safeguards."
@@ -39,5 +39,5 @@
       primary Learning
       Attention means "Run the declared offline checks where authorized: approval-check-validate, check-seal. For revision comparison, separately authorize node <kit>/scripts/check-seal.mjs --repo <clone> --target <target> --head <head> --cli <pinned-cli> --json. Report comparison as unevaluated without this evidence."
       Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
-      Decision means "Use @template ia-approval-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Decision means "Read its headings with ia inspect template-system/template/template/ia-approval-result --json. Use @template ia-approval-result for the local review result. Leave unresolved items visible and withhold dependent actions."
       Learning means "Return the input revision, evidence, outstanding questions and next responsible role."

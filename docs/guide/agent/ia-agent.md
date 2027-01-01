@@ -59,13 +59,13 @@ The JSON report identifies preset and version, root, nine kits, required checks,
 
 The digest uses SHA-256 over the JSON serialization of the report inputs, exact sidecar byte digest, lock, task location and pin, binding data and proposed binding serialization. It is local to this implementation and workspace. The CLI returns preview, refused, unchanged or applied. Thrown errors use the normal error envelope. Exit status 0 indicates success, 1 a refusal and 2 invalid usage.
 
-A binding containing unsupported extension fields is refused before normalization can discard private metadata. Only apply with a matching digest can add routes. Acquire the workspace preset lock, recompute the plan and compare again. Write the existing format-1 bindings sidecar with the guarded binding writer and verify normalized readback. Release the preset lock on exit. A duplicate apply from a new preview reports unchanged. The operation never deletes a route or changes an installed release. Every optional kit now recommends at least one exact route. Only added routes persist. The selection list and required-check list apply to the current invocation.
+A binding containing unsupported extension fields is refused before normalization can discard private metadata. Only apply with a matching digest can add routes. All CLI writers use the same workspace lock at `.ia/.ia-bindings.lock`. Recompute the preset and compare it under the lock. If recovery cannot establish that an earlier writer ended, stop and ask the workspace owner to inspect the lock and verify the saved bindings before retrying. Write the existing format-1 bindings sidecar with the guarded binding writer and verify normalized readback. Release the binding lock after writing. A duplicate apply from a new preview reports unchanged. The operation never deletes a route or changes an installed release. Every optional kit now recommends at least one exact route. Only added routes persist. The selection list and required-check list apply to the current invocation.
 
 The writer protects against changes observed since reading. It updates the file in place. It cannot exclude a non-cooperating editor racing the final write or guarantee power-loss recovery. Keep a private backup before applying. On a late failure inspect the sidecar and compare with that snapshot before a separately authorized restore. Reopen the workspace and preview again.
 
 ## Release identity and compatibility
 
-The short names are lookup names over the original immutable releases. The published identity is inventarch/ plus the published folder plus -kit. Existing full IDs and old folders continue working. An ambiguous short name requires the explicit ID. The preset cannot accept a replacement identity alongside the original. The language-only dependency rule and system IDs stay unchanged.
+The short names are lookup names over the original immutable releases. The published identity is inventarch/ plus the published folder plus -kit. Existing full IDs and old folders continue working. An exact folder takes priority over a short name. Use the full public ID when a private folder uses the same name. The preset cannot accept a replacement identity alongside the original. The language-only dependency rule and system IDs stay unchanged.
 
 A future rename of archive identities requires a separate release migration. Inventory ID, folder, workspace, distribution, indexes, source references, vendor bytes, locks, bindings, pins, handler and checker identities. Build a signed-off translation by source and target digest. Check availability and compare behaviour on clean, pinned and private installations. Preserve published history. Do not run two identities for one system. Stage the entire selection, validate and switch atomically, or retain the old selection when atomic replacement is unavailable. On interruption recover and verify the last known snapshot. This command does not perform that migration.
 
@@ -93,7 +93,7 @@ Supply this thread.
 {"provider":"slack","team_id":"W","channel_id":"C","thread_ts":"1","messages":[{"ts":"1","user":"A","text":"Review the release notes."},{"ts":"2","thread_ts":"1","user":"B","text":"Which version?"}]}
 ```
 
-For Teams, change the policy provider to `teams` and supply the corresponding tenant, channel, root, identities and approved link. This example reuses the synthetic IDs.
+For Teams links, only groupId, tenantId, createdTime and parentMessageId are admitted as query fields. Tenant and parent IDs must match the thread. For Teams, change the policy provider to `teams` and supply the corresponding tenant, channel, root, identities and approved link. This example reuses the synthetic IDs.
 
 ```json
 {"provider":"teams","tenantId":"W","channelId":"C","rootId":"1","messages":[{"id":"1","from":{"user":{"id":"A"}},"body":{"contentType":"text","content":"Review the release notes."}}]}
