@@ -127,14 +127,14 @@
 
 @spec marketplace-releases
   meaning
-    says "How a plugin is released: the pending release notes a pull request adds, the changesets a release records, the operator-started release pull request that folds the notes into the next version, the release workflow that tags a merged release, and the checks that hold them."
+    says "How a plugin is released: the pending release notes a pull request adds, the changesets a release records, the Release workflow that stamps a qualified main commit with the next version on the stable branch and tags it, and the checks that hold them."
     answers "How does a change to a plugin become a released, tagged version?"
   work
     title "Releases"
     status draft
     owner "InventArch maintainers"
     source "releases/README.md"
-    covers ["releases/", ".github/workflows/release-pr.yml", ".github/workflows/release.yml"]
+    covers ["releases/", ".github/workflows/release.yml"]
 
 @spec publication-identity-screening
   meaning

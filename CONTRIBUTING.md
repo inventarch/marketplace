@@ -64,7 +64,7 @@ node --test "tests/*.test.mjs" "plugins/*/tests/*.test.mjs"
 
 ## Release notes
 
-A pull request never edits a plugin's version, `CHANGELOG.md`, `sources.lock.json` `pluginVersion` or `releases/changesets/` by hand. The release pull request writes them; see [releases/README.md](releases/README.md).
+A pull request never edits a plugin's version, `CHANGELOG.md`, `sources.lock.json` `pluginVersion` or `releases/changesets/` by hand. The Release workflow writes them on the `stable` branch after your change is merged and Gates passes; see [releases/README.md](releases/README.md).
 
 - If your change touches a file the `ia` plugin ships (anything under `plugins/ia/` except its `tests/`), add a release note:
 

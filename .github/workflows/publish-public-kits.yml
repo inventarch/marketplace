@@ -1,14 +1,21 @@
-# Publishes @inventarch/public-kits (decision public-kits-package, docs/public-kits-package.md). Only an operator starts
-# it, by hand: there is no other trigger. It checks the package against its sources, refuses a version npm already has,
-# builds the package with the pinned CLI (every archive must be its kit's recorded release), and publishes it with npm
-# provenance through OIDC trusted publishing: no token is stored or passed. The job runs in the npm environment, which
-# GitHub deploys only from main; npm trusts this workflow only in that environment, so a copy of this file edited on
-# another branch cannot publish. Nobody is asked again: a started run publishes. tests/test_gates.py holds its shape.
+# Publishes @inventarch/public-kits (decisions public-kits-package and public-automatic-releases,
+# docs/public-kits-package.md). The Release workflow dispatches it when a release names a version npm does not have; an
+# operator may too. It checks the package against its sources, refuses a version npm already has, builds the package with
+# the pinned CLI (every archive must be its kit's recorded release), publishes it with npm provenance through OIDC
+# trusted publishing (no token is stored or passed), and then dispatches the release that waited for it. Given the tag of an
+# earlier plugin release, it publishes that release's package instead and dispatches nothing. The publish job runs in the
+# npm environment, which GitHub deploys only from main; npm trusts this workflow only in that environment, so a copy of
+# this file edited on another branch cannot publish. Nobody is asked again: a started run publishes. tests/test_gates.py
+# holds its shape.
 name: Publish public kits
 
 on:
   workflow_dispatch:
     inputs:
+      sha:
+        description: The main commit a release qualified; its package must be the one published here
+        required: false
+        type: string
       tag:
         description: A release tag (ia-v1.10.2) whose kits package npm never received; empty publishes main's
         required: false
@@ -30,6 +37,8 @@ jobs:
       name: npm
       url: https://www.npmjs.com/package/@inventarch/public-kits
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Publish only from main
         shell: bash
@@ -45,10 +54,25 @@ jobs:
         shell: bash
         env:
           TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha }}
         run: |
           if [ -n "$TAG" ]; then
+            [ -z "$SHA" ] || { echo "name a tag or a sha, not both" >&2; exit 1; }
             [[ "$TAG" =~ ^ia-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be a plugin release tag such as ia-v1.10.2" >&2; exit 1; }
             git merge-base --is-ancestor HEAD origin/main || { echo "$TAG is not on main" >&2; exit 1; }
+          fi
+      # npm records this run's own commit as the package's source, so without a tag the package is built from it. When
+      # main has changed the package since the release asked, this refuses, and the release of the newer commit asks again.
+      - name: Refuse a package other than the one the release qualified
+        shell: bash
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [ -n "$SHA" ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full commit id" >&2; exit 1; }
+            git merge-base --is-ancestor "$SHA" origin/main || { echo "$SHA is not on main" >&2; exit 1; }
+            git diff --quiet "$SHA" HEAD -- packages/public-kits kits plugins/ia/config/kits LICENSE NOTICE || {
+              echo "main has changed the package since $SHA; the next release asks for the new one" >&2; exit 1; }
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -71,6 +95,7 @@ jobs:
         shell: bash
         run: npm install --prefix "$RUNNER_TEMP/npm-cli" --no-save --package-lock=false --ignore-scripts npm@12.2.0 && echo "$RUNNER_TEMP/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Refuse a version npm already has
+        id: version
         shell: bash
         env:
           TAG: ${{ inputs.tag }}
@@ -82,6 +107,7 @@ jobs:
             printf '%s\n' "$found" >&2; exit 1
           fi
           echo "@inventarch/public-kits@${version} is not published yet"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
       - name: Build the package (each archive is its kit's recorded release)
         run: node tools/kit.mjs package --build
       - name: The built package matches its sources
@@ -96,3 +122,30 @@ jobs:
           NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || '' }}
         run: npm publish --provenance --access public
         working-directory: packages/public-kits
+
+  # Its own job, so the write token and the npm identity are never in one place.
+  release:
+    name: Release what waited for this package
+    needs: publish
+    # No release waits for the package of an earlier one.
+    if: ${{ !inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    steps:
+      # npm can take minutes to show a new version, and the release checks for it.
+      - name: Wait until npm serves the version
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          for _ in $(seq 60); do
+            if curl -fsS -o /dev/null "https://registry.npmjs.org/@inventarch/public-kits/$VERSION"; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::npm does not serve @inventarch/public-kits@$VERSION after 15 minutes; dispatch Release once it does."
+          exit 1
+      - name: Dispatch the Release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main

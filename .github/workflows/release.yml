@@ -1,20 +1,16 @@
-# Tag a new changeset at its merge, or recover it at an explicitly qualified main ancestor.
+# Automatic plugin releases (decision public-automatic-releases, releases/README.md). When Gates passes on a push to
+# main, this takes the newest main commit that passed, stamps it with the version its new release notes ask for, commits
+# it to the `stable` branch on top of the last release, and pushes that branch and the tag together. Consumers install
+# from stable, so they receive released bytes and nothing else. Nobody starts it; an operator may dispatch it to retry,
+# and a rerun does only what is missing. tests/test_gates.py holds its shape.
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [Gates]
+    types: [completed]
     branches: [main]
-    paths: ['releases/changesets/**']
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Recorded tag to recover, such as ia-v1.8.0'
-        type: string
-        required: false
-      release_sha:
-        description: 'Full main commit SHA to qualify (defaults to this main commit)'
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -25,72 +21,152 @@ concurrency:
 
 jobs:
   release:
-    name: Tag the recorded releases
-    if: github.ref == 'refs/heads/main'
+    name: Release the newest qualified main commit
+    # A pull request from a fork whose branch is called main is not a push to this repository's main.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 20
+    # GitHub deploys this environment only from main. It holds the one key the stable ruleset lets update the branch.
+    environment: release
     permissions:
       contents: write
-      actions: read
+      actions: write
     env:
-      RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
+      # The last release made before stable existed; it only seeds the first automatic one.
+      SEED: ia-v1.10.2
     steps:
+      - name: Refuse to run without the release key
+        env:
+          HAS_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo "::error::The release environment has no RELEASE_DEPLOY_KEY (releases/README.md, One-time setup)."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           fetch-depth: 0
+          # Only the push step holds a credential that can write to the repository.
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.22.0'
-      - name: Select matching releases from main history
-        id: due
+      # Node and Python built-ins only: no dependency install runs beside this write token.
+      - name: Finish an earlier release that has its tag but no GitHub release
         shell: bash
-        env:
-          REQUESTED_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          tags="$(node tools/release-target.mjs plan "$GITHUB_SHA" "$RELEASE_SHA" "$REQUESTED_TAG")"
-          echo "tags=${tags//$'\n'/ }" >> "$GITHUB_OUTPUT"
-      - name: Wait for Gates on the selected main commit
-        if: steps.due.outputs.tags != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 110); do
-            state="$(node tools/release-target.mjs gates "$RELEASE_SHA")"
-            case "$state" in
-              success) echo "All release gates passed on $RELEASE_SHA"; exit 0 ;;
-              failed) echo "::error::Gates failed or required jobs were absent on $RELEASE_SHA"; exit 1 ;;
-            esac
-            sleep 60
-          done
-          echo "::error::Gates did not pass on $RELEASE_SHA in time"
-          exit 1
-      - name: Create immutable tags and publish the recorded GitHub releases
-        if: steps.due.outputs.tags != ''
+          if git show-ref --verify --quiet refs/remotes/origin/stable; then
+            for tag in $(git tag --points-at refs/remotes/origin/stable); do
+              # Any other tag someone put there is not a release.
+              git show "$tag:releases/changesets/${tag%-v*}-${tag##*-v}.json" > "$RUNNER_TEMP/changeset.json" 2>/dev/null || continue
+              if ! gh release view "$tag" >/dev/null 2>&1; then
+                node tools/release.mjs notes "$RUNNER_TEMP/changeset.json" > "$RUNNER_TEMP/notes.md"
+                gh release create "$tag" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/notes.md"
+              fi
+            done
+          fi
+      - name: Take the newest main commit that passed every gate
+        id: target
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAGS: ${{ steps.due.outputs.tags }}
+        run: |
+          set -euo pipefail
+          base="$SEED"
+          if git show-ref --verify --quiet refs/remotes/origin/stable; then base=refs/remotes/origin/stable; fi
+          sha="$(node tools/release-target.mjs select "$base" origin/main)"
+          if [ -z "$sha" ]; then echo "No main commit after the last release has passed Gates."; exit 0; fi
+          git switch --quiet --detach "$sha"
+          node tools/release.mjs plan --base "$base" | tee "$RUNNER_TEMP/plan.json"
+          action="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).action' "$RUNNER_TEMP/plan.json")"
+          printf 'base=%s\nsha=%s\naction=%s\n' "$base" "$sha" "$action" >> "$GITHUB_OUTPUT"
+      - name: Check that everything the release names exists
+        id: ready
+        if: steps.target.outputs.action == 'release'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node tools/release-target.mjs ready | tee "$RUNNER_TEMP/ready.json"
+          field() { node -p 'const r = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); const v = r[process.argv[2]]; Array.isArray(v) ? v.join("; ") : v' "$RUNNER_TEMP/ready.json" "$1"; }
+          echo "ready=$(field ready)" >> "$GITHUB_OUTPUT"
+          if [ "$(field publishKits)" = true ]; then
+            waiting="$(gh run list --workflow publish-public-kits.yml --limit 20 --json status --jq '[.[] | select(.status != "completed")] | length')"
+            if [ "$waiting" = 0 ]; then gh workflow run publish-public-kits.yml --ref main -f "sha=$SHA"; fi
+            echo "::notice::The release waits for @inventarch/public-kits; publishing it starts the release again."
+          elif [ "$(field ready)" != true ]; then
+            echo "::error::Not released: $(field blocked)"
+            exit 1
+          fi
+      - name: Stamp, check and commit the release
+        id: commit
+        if: steps.ready.outputs.ready == 'true'
+        shell: bash
+        env:
+          BASE: ${{ steps.target.outputs.base }}
+          SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node tools/release.mjs stamp --base "$BASE" > "$RUNNER_TEMP/stamped.json"
+          python tools/selection.py --write
+          git add -A
+          tree="$(git write-tree)"
+          title="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).title' "$RUNNER_TEMP/stamped.json")"
+          parents=(-p "$SHA")
+          if [ "$BASE" != "$SEED" ]; then parents=(-p "$BASE" -p "$SHA"); fi
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit="$(git commit-tree "$tree" "${parents[@]}" -m "Release $title")"
+          git reset --quiet --hard "$commit"
+          # Gates passed on the main commit; these hold the stamped files to the same rules.
+          python tools/validate.py
+          python tools/selection.py --check
+          python tools/consistency.py
+          node tools/release.mjs check
+          tags="$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).releases.map(r => r.tag).join(" ")' "$RUNNER_TEMP/stamped.json")"
+          for tag in $tags; do node tools/release.mjs show "$tag" > "$RUNNER_TEMP/$tag.md"; done
+          printf 'commit=%s\ntags=%s\n' "$commit" "$tags" >> "$GITHUB_OUTPUT"
+      # No repository code runs beside the key. The workflow token cannot do this push: GitHub refuses it a commit that
+      # carries changed workflow files, and the stable ruleset refuses everyone but a deploy key.
+      - name: Push stable and its tags together
+        if: steps.commit.outputs.commit != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+          TAGS: ${{ steps.commit.outputs.tags }}
+        run: |
+          set -euo pipefail
+          keys="$(mktemp -d)"
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077; printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$keys/key")
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$keys/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $keys/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
+          refs=("$COMMIT:refs/heads/stable")
+          for tag in $TAGS; do refs+=("$COMMIT:refs/tags/$tag"); done
+          # Atomic and never forced: both arrive or neither does, and stable only moves forward.
+          git push --atomic "git@github.com:$GITHUB_REPOSITORY.git" "${refs[@]}"
+      - name: Publish the GitHub releases
+        if: steps.commit.outputs.commit != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ steps.commit.outputs.tags }}
         run: |
           set -euo pipefail
           for tag in $TAGS; do
-            node tools/release.mjs show "$tag" > "$RUNNER_TEMP/$tag.md"
-            # Creation never moves an existing ref. A retry after ref creation can finish the release.
-            if ! git show-ref --verify --quiet "refs/tags/$tag"; then
-              if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$RELEASE_SHA" >/dev/null; then
-                existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)"
-                test "$existing" = "$RELEASE_SHA"
-              fi
-            fi
-            if draft="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
-              if [ "$draft" != false ]; then
-                echo "::error::An unpublished release already exists for $tag"
-                exit 1
-              fi
-            else
-              gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/$tag.md"
-            fi
+            gh release create "$tag" --verify-tag --title "${tag%-v*} ${tag##*-v}" --notes-file "$RUNNER_TEMP/$tag.md"
           done

@@ -262,12 +262,12 @@ class ConsistencyTests(unittest.TestCase):
 
     # Version bumps against a base (git).
 
-    def test_shipped_change_needs_a_version_bump(self):
+    def test_shipped_change_needs_a_release_note(self):
         self.init_history()
         self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
         self.rehash()
         self.assertProblem(r'ia: shipped bytes changed since HEAD but no new release note names it', base='HEAD')
-        self.bump('ia', next_patch(self.version('ia')))
+        self.note('a-shipped-change')
         self.assertEqual(check(self.root, base='HEAD'), [])
 
     def note(self, name, plugins=('ia',), bump='patch'):
@@ -276,7 +276,7 @@ class ConsistencyTests(unittest.TestCase):
             'summary': 'What a user sees.', 'plugins': list(plugins)}, indent=2) + '\n')
 
     def test_a_new_release_note_stands_in_for_the_bump(self):
-        # decision public-release-notes: the release pull request bumps; an ordinary one adds a note.
+        # decision public-automatic-releases: the Release workflow bumps; a pull request adds a note.
         self.init_history()
         self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
         self.rehash()
@@ -289,8 +289,21 @@ class ConsistencyTests(unittest.TestCase):
         self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
         self.rehash()
         self.assertProblem(r'ia: shipped bytes changed since HEAD but no new release note names it', base='HEAD')
+        # A release may already have used that note, so rewording it describes this change to nobody.
         self.edit('releases/pending/an-earlier-change.json', 'What a user sees.', 'What a user sees, and this change too.')
-        self.assertEqual(check(self.root, base='HEAD'), [])
+        self.assertProblem(r'ia: shipped bytes changed since HEAD but no new release note names it', base='HEAD')
+
+    def test_a_new_note_may_not_repeat_a_released_one(self):
+        used = json.loads(next((self.root / 'releases/changesets').glob('*.json')).read_text(encoding='utf-8'))['notes'][0]
+        self.init_history()
+        self.note(used['id'])
+        self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
+        self.rehash()
+        self.assertProblem(re.escape(used['id']) + r'\.json: a release already used the note', base='HEAD')
+        (self.root / f"releases/pending/{used['id']}.json").rename(self.root / 'releases/pending/renamed.json')
+        self.edit('releases/pending/renamed.json', '"A shipped change"', json.dumps(used['title']))
+        self.edit('releases/pending/renamed.json', '"What a user sees."', json.dumps(used['summary']))
+        self.assertProblem(r'renamed\.json: a release already used the note ' + re.escape(used['id']), base='HEAD')
 
     def test_a_note_for_another_plugin_does_not_count(self):
         self.init_history()
@@ -305,13 +318,16 @@ class ConsistencyTests(unittest.TestCase):
         test_file.write_text(test_file.read_text(encoding='utf-8') + '\n// a test-only change\n', encoding='utf-8', newline='\n')
         self.assertEqual(check(self.root, base='HEAD'), [])
 
-    def test_version_must_rise(self):
+    def test_versions_and_the_changelog_are_left_to_the_release(self):
         self.init_history()
         self.write(PLUGIN_FILE, self.text(PLUGIN_FILE) + '\nA shipped change.\n')
         self.rehash()
         current = self.version('ia')
-        self.bump('ia', '0.9.0')
-        self.assertProblem(rf'ia: version 0\.9\.0 is not above {re.escape(current)}', base='HEAD')
+        self.note('a-shipped-change')
+        raised = next_patch(current)
+        self.bump('ia', raised)
+        self.assertProblem(rf'ia: version {re.escape(raised)} was {re.escape(current)} at HEAD', base='HEAD')
+        self.assertProblem(r'plugins/ia/CHANGELOG\.md: changed since HEAD', base='HEAD')
 
     def test_release_ranks_above_its_pre_release(self):
         from consistency import semver

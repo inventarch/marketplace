@@ -1,17 +1,23 @@
 #!/usr/bin/env node
-// Release notes and plugin releases (decision public-release-notes). A pull request that changes a plugin's shipped
-// bytes adds a note under releases/pending/ instead of bumping the plugin; the release pull request, which only an
-// operator starts (.github/workflows/release-pr.yml), folds the pending notes into each plugin's next version.
+// Release notes and automatic plugin releases (decision public-automatic-releases). A pull request that changes a
+// plugin's shipped bytes adds a note under releases/pending/ and never edits a version. When Gates passes on main, the
+// Release workflow (.github/workflows/release.yml) stamps that commit with the next version and commits it to the
+// `stable` branch. That branch holds the state: a note is used once a changeset there records its id for the plugin, and
+// the stable commit's last parent is the main commit it released. Main never records a used note.
 //   node tools/release.mjs note --plugin <name> --bump <patch|minor|major|none> --title <t> --summary <s> [--id <id>]
-//   node tools/release.mjs check                                    every pending note and changeset is well formed
-//   node tools/release.mjs version [--write] [--pr-body <file>]     the next version of each plugin with notes
-//   node tools/release.mjs list                                     the tag of every recorded changeset, one per line
-//   node tools/release.mjs show <tag>                               one changeset as release notes
-// version --write bumps both manifests, sources.lock.json pluginVersion and the CHANGELOG, records
-// releases/changesets/<plugin>-<version>.json and removes the notes it consumed; run python tools/selection.py --write
-// after it. A note with bump none satisfies the consistency check but never starts a release. Built-ins only: the
-// release workflow runs this with a write token and no dependency install. Exit 0 on success, 1 on a refusal, 2 on
-// bad usage.
+//   node tools/release.mjs check                         every pending note and changeset is well formed
+//   node tools/release.mjs plan --base <ref>             the release this commit would make after <ref>
+//   node tools/release.mjs stamp --base <ref>            write that release into the working tree
+//   node tools/release.mjs prune --base <ref>            remove the notes <ref> already released
+//   node tools/release.mjs show <tag>                    one changeset as release notes
+//   node tools/release.mjs notes <changeset file>        the same, for a changeset read from another commit
+// <ref> is the last release: `stable`, or a <plugin>-v<version> tag before stable exists. stamp raises both manifests,
+// the Codex launcher, sources.lock.json pluginVersion and the CHANGELOG, carries the changesets and CHANGELOG of <ref>
+// forward, records releases/changesets/<plugin>-<version>.json and releases/latest.json, and removes the notes; run
+// python tools/selection.py --write after it. A note with bump none satisfies the consistency check but never starts a
+// release. Built-ins only: the workflow runs this with a write token and no dependency install. Exit 0 on success, 1 on
+// a refusal, 2 on bad usage.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,18 +26,20 @@ import { buildHostPlugins } from './build-host-plugins.mjs';
 export const NOTE_FORMAT = 'inventarch-marketplace.release-note.v1';
 export const CHANGESET_FORMAT = 'inventarch-marketplace.changeset.v1';
 const BUMPS = ['none', 'patch', 'minor', 'major'];
+export const LATEST_FORMAT = 'inventarch-marketplace.latest.v1';
 const PENDING = 'releases/pending';
 const CHANGESETS = 'releases/changesets';
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FOOTER = '<img src="https://inventarch.com/mark.svg" width="18" height="18" alt="InventArch" /> **Authored by InventArch · admin@inventarch.dev**';
 
 const USAGE = `usage:
   node tools/release.mjs note --plugin <name> --bump <patch|minor|major|none> --title <t> --summary <s> [--id <id>]
   node tools/release.mjs check
-  node tools/release.mjs version [--write] [--pr-body <file>]
-  node tools/release.mjs list
+  node tools/release.mjs plan --base <ref>
+  node tools/release.mjs stamp --base <ref>
+  node tools/release.mjs prune --base <ref>
   node tools/release.mjs show <plugin>-v<version>
+  node tools/release.mjs notes <changeset file>
 `;
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -117,18 +125,48 @@ export function bumpVersion(version, bump) {
   return `${major}.${minor}.${patch + 1}`;
 }
 
-// The release each plugin with a note that bumps would get; plugins whose notes are all bump none stay unreleased.
-export function plan(root) {
-  const pending = readPending(root);
+// What <ref> released: its files, and the main commit they were made from. A stable commit's last parent is that commit;
+// a tag made before stable existed names it directly.
+export function lastRelease(root, ref) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  const commit = git('rev-parse', '--verify', `${ref}^{commit}`).trim();
+  const list = dir => git('ls-tree', '-r', '--name-only', commit, '--', dir).split('\n').filter(Boolean);
+  const show = rel => git('show', `${commit}:${rel}`);
+  const stamped = list('releases/latest.json').length > 0;
+  const source = stamped ? git('rev-list', '--parents', '-n', '1', commit).trim().split(' ').at(-1) : commit;
+  if (stamped && source === commit) throw new Error(`${ref} is a stamped release without the main commit it released`);
+  return { commit, source, list, show };
+}
+
+// Which notes a release up to <ref> used for a plugin, by id: a later edit of a used note releases nothing.
+function usedNotes(last) {
+  const used = new Set();
+  for (const file of last.list(CHANGESETS)) {
+    const { plugin, notes } = JSON.parse(last.show(file));
+    for (const { id } of notes) used.add(`${plugin}/${id}`);
+  }
+  return (id, plugin) => used.has(`${plugin}/${id}`);
+}
+
+// The version a plugin was last released with; one that <ref> does not hold yet starts from its own.
+function previousVersion(root, last, plugin) {
+  const rel = manifestOf(plugin);
+  return last.list(rel).length ? JSON.parse(last.show(rel)).version : readJson(root, rel).version;
+}
+
+// The release each plugin with a fresh note that bumps would get; plugins whose notes are all bump none stay unreleased.
+export function plan(root, last) {
+  const used = usedNotes(last);
+  const fresh = readPending(root).filter(p => p.note.plugins.some(plugin => !used(p.id, plugin)));
   const releases = [];
   for (const plugin of plugins(root)) {
-    const notes = pending.filter(p => p.note.plugins.includes(plugin));
+    const notes = fresh.filter(p => p.note.plugins.includes(plugin) && !used(p.id, plugin));
     const bump = notes.reduce((top, p) => (BUMPS.indexOf(p.note.bump) > BUMPS.indexOf(top) ? p.note.bump : top), 'none');
     if (bump === 'none') continue;
-    const previous = readJson(root, `plugins/${plugin}/.claude-plugin/plugin.json`).version;
+    const previous = previousVersion(root, last, plugin);
     releases.push({ plugin, previous, version: bumpVersion(previous, bump), bump, notes });
   }
-  return { action: releases.length ? 'release' : 'none', pending: pending.length, releases };
+  return { action: releases.length ? 'release' : 'none', pending: fresh.length, releases };
 }
 
 const sentence = text => (/[.!?]$/.test(text) ? text : `${text}.`);
@@ -152,59 +190,67 @@ export function releaseNotes(changeset) {
   return `${changeset.plugin} ${changeset.version} (${changeset.bump}, from ${changeset.previous}).\n\n${items.join('\n')}\n`;
 }
 
-function setVersion(root, rel, from, to) {
+const manifestOf = plugin => `plugins/${plugin}/.claude-plugin/plugin.json`;
+
+function setVersion(root, rel, to) {
+  const from = readJson(root, rel).version;
   const text = readFileSync(join(root, rel), 'utf8');
-  const next = text.replace(`"version": "${from}"`, `"version": "${to}"`);
-  if (next === text) throw new Error(`${rel}: no "version": "${from}" to raise`);
-  writeText(root, rel, next);
+  if (!text.includes(`"version": "${from}"`)) throw new Error(`${rel}: no "version": "${from}" to replace`);
+  writeText(root, rel, text.replace(`"version": "${from}"`, `"version": "${to}"`));
 }
 
-export function apply(root, result) {
-  for (const release of result.releases) {
-    const { plugin, previous, version } = release;
-    for (const host of ['.claude-plugin', '.codex-plugin']) setVersion(root, `plugins/${plugin}/${host}/plugin.json`, previous, version);
-    const launcher = `plugins/${plugin}/.codex-mcp.json`;
-    if (plugin === 'ia' && existsSync(join(root, launcher))) {
-      const spec = JSON.parse(readFileSync(join(root, launcher), 'utf8'));
-      const args = spec.mcpServers.ia.args;
-      if (args[0] === '-e') {
-        if (args[2] !== previous) throw new Error('Launcher cache version drift');
-        args[2] = version;
-        writeText(root, launcher, jsonText(spec));
-      }
+function setPluginVersion(root, plugin, version) {
+  const current = readJson(root, manifestOf(plugin)).version;
+  for (const host of ['.claude-plugin', '.codex-plugin']) setVersion(root, `plugins/${plugin}/${host}/plugin.json`, version);
+  const launcher = `plugins/${plugin}/.codex-mcp.json`;
+  if (plugin === 'ia' && existsSync(join(root, launcher))) {
+    const spec = readJson(root, launcher);
+    const args = spec.mcpServers.ia.args;
+    if (args[0] === '-e') {
+      if (args[2] !== current) throw new Error('Launcher cache version drift');
+      args[2] = version;
+      writeText(root, launcher, jsonText(spec));
     }
-    const lock = readFileSync(join(root, 'sources.lock.json'), 'utf8');
-    const pinned = new RegExp(`("pluginVersion": \\{[^}]*"${plugin}": ")${previous.replaceAll('.', '\\.')}"`);
-    if (!pinned.test(lock)) throw new Error(`sources.lock.json: pluginVersion ${plugin} is not ${previous}`);
-    writeText(root, 'sources.lock.json', lock.replace(pinned, `$1${version}"`));
+  }
+  const lock = readFileSync(join(root, 'sources.lock.json'), 'utf8');
+  const pinned = new RegExp(`("pluginVersion": \\{[^}]*"${plugin}": ")${current.replaceAll('.', '\\.')}"`);
+  if (!pinned.test(lock)) throw new Error(`sources.lock.json: pluginVersion ${plugin} is not ${current}`);
+  writeText(root, 'sources.lock.json', lock.replace(pinned, `$1${version}"`));
+}
+
+// The newest released version of everything a consumer may hold, for the update notice.
+export function latest(root) {
+  const released = readJson(root, 'sources.lock.json').released;
+  const publicKits = 'packages/public-kits/package.json';
+  const kits = existsSync(join(root, publicKits)) ? readJson(root, publicKits) : null;
+  return {
+    format: LATEST_FORMAT,
+    plugins: Object.fromEntries(plugins(root).map(p => [p, readJson(root, manifestOf(p)).version])),
+    cli: released.cli, door: released.cli,
+    ...(kits ? { publicKits: kits.version, kits: Object.fromEntries(kits.ia.kits.map(k => [k.id, k.version])) } : {}),
+  };
+}
+
+export function stamp(root, last, result) {
+  const released = new Map(result.releases.map(r => [r.plugin, r]));
+  mkdirSync(join(root, CHANGESETS), { recursive: true });
+  for (const file of last.list(CHANGESETS)) writeText(root, file, last.show(file));
+  for (const plugin of plugins(root)) {
+    const release = released.get(plugin);
+    // A plugin with nothing to release keeps the version it was last released with.
+    const version = release?.version ?? previousVersion(root, last, plugin);
+    setPluginVersion(root, plugin, version);
     const changelog = `plugins/${plugin}/CHANGELOG.md`;
-    const text = readFileSync(join(root, changelog), 'utf8');
+    const text = last.list(changelog).length ? last.show(changelog) : readFileSync(join(root, changelog), 'utf8');
+    if (!release) { writeText(root, changelog, text); continue; }
     const at = text.indexOf('\n## ');
     if (!text.startsWith('# Changelog\n') || at < 0) throw new Error(`${changelog}: expected "# Changelog" and an earlier entry`);
     writeText(root, changelog, `${text.slice(0, at + 1)}${changelogEntry(release)}\n${text.slice(at + 1)}`);
-    mkdirSync(join(root, CHANGESETS), { recursive: true });
     writeText(root, `${CHANGESETS}/${plugin}-${version}.json`, jsonText(changesetFor(release)));
   }
-  const consumed = new Set(result.releases.flatMap(r => r.notes.map(n => n.file)));
-  for (const file of consumed) rmSync(join(root, file));
+  for (const { file } of readPending(root)) rmSync(join(root, file));
+  writeText(root, 'releases/latest.json', jsonText(latest(root)));
   if (existsSync(join(root, 'hosts'))) buildHostPlugins(root, { write: true });
-}
-
-export function prBody(result) {
-  const parts = result.releases.map(r => `## ${r.plugin} ${r.version}\n\n${releaseNotes(changesetFor(r))}`);
-  return [
-    'Folds the pending release notes into the next plugin versions (decision `public-release-notes`). Review the changelog text like any other change, then merge with a merge commit: the merge records the release, and the Release workflow tags it once Gates passes on main.',
-    ...parts,
-    FOOTER,
-    '',
-  ].join('\n\n');
-}
-
-export function tags(root) {
-  return files(root, CHANGESETS).map(file => {
-    const changeset = readJson(root, `${CHANGESETS}/${file}`);
-    return `${changeset.plugin}-v${changeset.version}`;
-  });
 }
 
 function slugId(title) {
@@ -216,7 +262,6 @@ function options(rest, allowed) {
   for (let i = 0; i < rest.length; i++) {
     const key = rest[i];
     if (!key.startsWith('--') || !allowed.includes(key.slice(2))) return null;
-    if (key === '--write') { found.write = true; continue; }
     if (i + 1 >= rest.length) return null;
     found[key.slice(2)] = rest[++i];
   }
@@ -247,23 +292,26 @@ export function main(argv, root = fileURLToPath(new URL('../', import.meta.url))
     out(`release notes: ${readPending(root).length} pending, ${files(root, CHANGESETS).length} changesets, all well formed\n`);
     return 0;
   }
-  if (verb === 'version') {
-    const o = options(rest, ['write', 'pr-body']);
-    if (!o) { err(USAGE); return 2; }
+  if (['plan', 'stamp', 'prune'].includes(verb)) {
+    const o = options(rest, ['base']);
+    if (!o?.base) { err(USAGE); return 2; }
     const problems = check(root);
     if (problems.length) return refuse(problems);
-    const result = plan(root);
-    if (o.write && result.action === 'release') apply(root, result);
-    if (o['pr-body'] && result.action === 'release') writeFileSync(o['pr-body'], prBody(result), 'utf8');
+    const last = lastRelease(root, o.base);
+    if (verb === 'prune') {
+      const used = usedNotes(last);
+      const released = readPending(root).filter(p => p.note.plugins.every(plugin => used(p.id, plugin)));
+      for (const { file } of released) rmSync(join(root, file));
+      out(jsonText({ removed: released.map(p => p.file) }));
+      return 0;
+    }
+    const result = plan(root, last);
+    if (verb === 'stamp' && result.action === 'release') stamp(root, last, result);
     out(jsonText({
-      action: result.action, pending: result.pending, written: Boolean(o.write && result.action === 'release'),
+      action: result.action, pending: result.pending, stamped: verb === 'stamp' && result.action === 'release',
       title: result.releases.map(r => `${r.plugin} ${r.version}`).join(', '),
-      releases: result.releases.map(r => ({ plugin: r.plugin, previous: r.previous, version: r.version, bump: r.bump, notes: r.notes.map(n => n.id) })),
+      releases: result.releases.map(r => ({ plugin: r.plugin, tag: `${r.plugin}-v${r.version}`, previous: r.previous, version: r.version, bump: r.bump, notes: r.notes.map(n => n.id) })),
     }));
-    return 0;
-  }
-  if (verb === 'list' && rest.length === 0) {
-    for (const tag of tags(root)) out(`${tag}\n`);
     return 0;
   }
   if (verb === 'show' && rest.length === 1) {
@@ -271,6 +319,10 @@ export function main(argv, root = fileURLToPath(new URL('../', import.meta.url))
     const file = match && `${CHANGESETS}/${match[1]}-${match[2]}.json`;
     if (!file || !existsSync(join(root, file))) return refuse([`no changeset for ${rest[0]}`]);
     out(releaseNotes(readJson(root, file)));
+    return 0;
+  }
+  if (verb === 'notes' && rest.length === 1) {
+    out(releaseNotes(JSON.parse(readFileSync(rest[0], 'utf8'))));
     return 0;
   }
   err(USAGE);

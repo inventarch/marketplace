@@ -1,46 +1,87 @@
+// Which main commit a release may take, and whether everything it names is there (decision public-automatic-releases).
+//   node tools/release-target.mjs select <base ref> <main ref>   the newest main commit after the last release whose push
+//                                                                passed every gate, or nothing
+//   node tools/release-target.mjs ready                          what the checked-out release still lacks, as JSON
+// Built-ins only, as tools/release.mjs. Exit 0 with an answer, 1 on a refusal.
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lastRelease, plugins } from './release.mjs';
 
 const fullSha = /^[0-9a-f]{40}$/;
-const tagPattern = /^([a-z0-9-]+)-v(\d+\.\d+\.\d+)$/;
+const REGISTRY = 'https://registry.npmjs.org';
+const MAX_CANDIDATES = 30;
 
-export function planTags(root, head, target, requestedTag) {
-  if (!fullSha.test(head) || !fullSha.test(target)) throw new Error('Supply full commit SHAs');
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
+// Main's first-parent commits after the last released one, newest first. A release never goes back: a main that does not
+// contain the last released commit is refused.
+export function candidates(root, base, head) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const { source } = lastRelease(root, base);
   const history = git('rev-list', '--first-parent', head).split('\n');
-  const targetIndex = history.indexOf(target);
-  if (targetIndex < 0) throw new Error('The target must be in the main first-parent history');
+  const at = history.indexOf(source);
+  if (at < 0) throw new Error(`The last released commit ${source} is not on ${head}`);
+  return history.slice(0, at);
+}
 
-  const records = git('ls-tree', '-r', '--name-only', target, '--', 'releases/changesets').split('\n').map(path => path.replace(/^releases\/changesets\//, ''));
-  const releaseTags = records.filter(file => file.endsWith('.json')).map(file => file.replace(/-(\d+\.\d+\.\d+)\.json$/, '-v$1'));
-  if (requestedTag && (!tagPattern.test(requestedTag) || !releaseTags.includes(requestedTag))) {
-    throw new Error('The requested release record is absent from the target');
+export async function select(root, base, head, api) {
+  for (const sha of candidates(root, base, head).slice(0, MAX_CANDIDATES)) if (await gateState(sha, api) === 'success') return sha;
+  return null;
+}
+
+// The npm versions and sign-in endpoints the plugins name. `packages` a workflow can publish are told apart from the rest.
+export function requirements(root) {
+  const json = rel => JSON.parse(readFileSync(join(root, rel), 'utf8'));
+  const cli = json('sources.lock.json').released.cli;
+  const kits = json('plugins/ia/config/public-kits.json');
+  const endpoints = new Set();
+  for (const plugin of plugins(root)) {
+    let servers = {};
+    try { servers = json(`plugins/${plugin}/.mcp.json`).mcpServers; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    // An address may name a plugin option (${user_config.<option>}). Its default is what a person who chose nothing uses.
+    const option = (_, name) => {
+      const value = json(`plugins/${plugin}/.claude-plugin/plugin.json`).userConfig?.[name]?.default;
+      if (typeof value !== 'string') throw new Error(`plugins/${plugin} names the option ${name} in an address, but gives it no default`);
+      return value;
+    };
+    for (const server of Object.values(servers)) if (server.type === 'http') endpoints.add(server.url.replace(/\$\{user_config\.(\w+)\}/g, option));
   }
-  const planned = [];
-  for (const tag of requestedTag ? [requestedTag] : releaseTags) {
-    const match = tag.match(tagPattern);
-    if (!match) throw new Error('Invalid release record ' + tag);
-    const [, plugin, version] = match;
-    const record = 'releases/changesets/' + plugin + '-' + version + '.json';
-    const origin = git('log', '--first-parent', '--diff-filter=A', '--format=%H', target, '--', record).split('\n');
-    if (origin.length !== 1 || !fullSha.test(origin[0])) throw new Error('Cannot identify the recorded release for ' + tag);
-    if (!requestedTag && origin[0] !== target) continue;
-    if (git('tag', '--list', tag) === tag && git('rev-parse', 'refs/tags/' + tag + '^{commit}') !== target) {
-      throw new Error('Existing tag points to another commit: ' + tag);
-    }
-    if (git('diff', '--name-only', target, head, '--', record)) throw new Error('The recorded changeset has changed');
-    const changeset = JSON.parse(git('show', target + ':' + record));
-    if (changeset.plugin !== plugin || changeset.version !== version) throw new Error('Release identity differs for ' + tag);
-    // Compare tracked content and modes as well as the claim. This catches a stale selection file,
-    // additions and deletions. Plugin tests are excluded by the catalogue's shipping selection.
-    const differing = git('diff', '--name-only', '--no-renames', origin[0], target, '--', record,
-      'export-selection.json', 'sources.lock.json', '.agents/plugins', '.claude-plugin', 'plugins', 'hosts',
-      ':(exclude,glob)plugins/*/tests/**');
-    if (differing) throw new Error('Shipped files or the release record differ from ' + origin[0] + ': ' + differing);
-    planned.push(tag);
+  return { packages: [['@inventarch/cli', cli], ['@inventarch/mcp-door', cli], [kits.package, kits.version]], publicKits: kits.package, endpoints: [...endpoints] };
+}
+
+const INITIALIZE = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'release-check', version: '1' } } });
+
+async function attempt(call, accept, wait) {
+  let last = 'no answer';
+  for (let i = 0; i < 3; i++) {
+    if (i) await wait(i * 2000);
+    try {
+      const { status } = await call();
+      if (accept(status)) return null;
+      last = `HTTP ${status}`;
+      if (status === 404) return last;
+    } catch (error) { last = error.cause?.code ?? error.name; }
   }
-  return planned;
+  return last;
+}
+
+// An MCP endpoint is live when it answers initialize: 200, or 401 when it asks for a sign-in. A page that loads is not enough.
+export async function ready(root, { fetchImpl = fetch, wait = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
+  const needs = requirements(root);
+  const blocked = [];
+  let publishKits = false;
+  await Promise.all([
+    ...needs.packages.map(async ([name, version]) => {
+      const why = await attempt(() => fetchImpl(`${REGISTRY}/${name}/${version}`, { signal: AbortSignal.timeout(15_000) }), s => s === 200, wait);
+      if (why === 'HTTP 404' && name === needs.publicKits) publishKits = true;
+      else if (why) blocked.push(`${name}@${version} is not on npm (${why})`);
+    }),
+    ...needs.endpoints.map(async url => {
+      const why = await attempt(() => fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: INITIALIZE, redirect: 'manual', signal: AbortSignal.timeout(15_000) }), s => s === 200 || s === 401, wait);
+      if (why) blocked.push(`${url} does not answer as an MCP server (${why})`);
+    }),
+  ]);
+  return { ready: !blocked.length && !publishKits, publishKits: publishKits && !blocked.length, blocked: blocked.sort() };
 }
 
 export function qualifiedJobs(jobs) {
@@ -66,16 +107,17 @@ export async function gateState(target, api) {
 
 async function main() {
   const [mode, ...args] = process.argv.slice(2);
-  if (mode === 'plan' && args.length === 3) {
-    for (const tag of planTags(process.cwd(), ...args)) console.log(tag);
+  const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/' + process.env.GITHUB_REPOSITORY + '/' + path], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }));
+  if (mode === 'select' && args.length === 2) {
+    const sha = await select(process.cwd(), args[0], args[1], api);
+    if (sha) console.log(sha);
     return;
   }
-  if (mode === 'gates' && args.length === 1) {
-    const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/' + process.env.GITHUB_REPOSITORY + '/' + path], { encoding: 'utf8' }));
-    console.log(await gateState(args[0], api));
+  if (mode === 'ready' && args.length === 0) {
+    console.log(JSON.stringify(await ready(process.cwd())));
     return;
   }
-  throw new Error('usage: release-target.mjs plan <main-sha> <target-sha> <optional-tag> | gates <target-sha>');
+  throw new Error('usage: release-target.mjs select <base ref> <main ref> | ready');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

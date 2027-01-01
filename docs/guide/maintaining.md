@@ -110,7 +110,7 @@ Two host checks stay local because they need the hosts installed: `claude plugin
 
 ## Releasing a plugin version
 
-Nobody bumps a plugin version by hand. A pull request that changes a shipped file adds a release note, and an operator-started workflow folds the notes into the next version.
+Nobody bumps a plugin version by hand, and nobody starts a release. A pull request that changes a shipped file adds a release note. After it merges and Gates passes on `main`, the Release workflow stamps the next version onto the `stable` branch and tags it.
 
 <details>
 <summary>🔍 Show the detailed diagram</summary>
@@ -118,23 +118,23 @@ Nobody bumps a plugin version by hand. A pull request that changes a shipped fil
 ```mermaid
 sequenceDiagram
   actor Contributor
-  actor Operator
   participant Main as main
-  participant RPR as Release pull request workflow
-  participant Next as release/next PR
+  participant Gates
   participant Rel as Release workflow
+  participant Npm as npm
+  participant Stable as stable
 
   Contributor->>Main: PR with a change + releases/pending/id.json<br/>(node tools/release.mjs note)
-  Operator->>RPR: dispatch from main
-  RPR->>RPR: release.mjs version --write<br/>(manifests, sources.lock.json, CHANGELOG,<br/>changeset, host bundles, notes removed)
-  RPR->>Next: open or update the PR, dispatch Gates
-  Operator->>Main: merge release/next with a merge commit
-  Main->>Rel: push that adds releases/changesets/**
-  Rel->>Rel: wait for Gates on that commit
-  Rel->>Rel: tag plugin-vversion, create the GitHub release
+  Main->>Gates: push (Ubuntu, Windows, macOS)
+  Gates->>Rel: passed
+  Rel->>Rel: newest main commit that passed Gates,<br/>notes no release has used
+  Rel->>Npm: do the versions the plugin names exist?
+  Rel->>Rel: release.mjs stamp, selection.py --write, static checks
+  Rel->>Stable: commit and plugin-vversion tag, in one push
+  Rel->>Rel: create the GitHub release
 ```
 
-<sub>📎 Sources: [releases/README.md](../../releases/README.md), `.github/workflows/release-pr.yml`, `.github/workflows/release.yml` (triggered by `releases/changesets/**` on `main`) and `tools/release.mjs` (which calls `buildHostPlugins`). Claude Code and Codex install the catalogue from `main`, so users get a merged release the next time they update the plugin. Publishing `@inventarch/public-kits` is a separate workflow only an operator dispatches ([docs/public-kits-package.md](../public-kits-package.md)).</sub>
+<sub>📎 Sources: [releases/README.md](../../releases/README.md), `.github/workflows/release.yml`, `tools/release.mjs` and `tools/release-target.mjs`. When npm lacks the `@inventarch/public-kits` version the plugin names, the Release workflow starts `.github/workflows/publish-public-kits.yml`, which starts the release again once it has published ([docs/public-kits-package.md](../public-kits-package.md)).</sub>
 
 </details>
 

@@ -4,41 +4,81 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { gateState, planTags, qualifiedJobs } from '../tools/release-target.mjs';
+import { candidates, gateState, qualifiedJobs, ready, requirements, select } from '../tools/release-target.mjs';
 
-test('delayed recovery uses the corrected ancestor and refuses different shipped bytes under the same version', t => {
+function repository(t) {
   const root = mkdtempSync(join(tmpdir(), 'release-target-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args], { encoding: 'utf8' }).trim();
-  git('init', '--quiet');
-  git('config', 'core.autocrlf', 'false');
-  const write = (file, content) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), content); };
-  const commit = name => { git('add', '.'); git('commit', '--quiet', '-m', name); return git('rev-parse', 'HEAD'); };
-  const tag = 'ia-v1.8.0';
-  write('plugins/ia/tool.mjs', 'version one\n');
-  const before = commit('before release');
-  write('releases/changesets/ia-1.8.0.json', JSON.stringify({plugin:'ia',version:'1.8.0'}));
-  write('export-selection.json', JSON.stringify({files:[{path:'plugins/ia/tool.mjs'}]}));
-  const released = commit('record release');
-  write('plugins/ia/tests/fixture.mjs', 'correct test setup\n');
-  const fixed = commit('qualify identical release contents');
-  write('plugins/ia/tool.mjs', 'unreleased change\n');
-  const later = commit('change shipped bytes without changing the old selection file');
-  assert.deepEqual(planTags(root, later, fixed, tag), [tag]);
-  assert.deepEqual(planTags(root, later, released, ''), [tag]);
-  assert.deepEqual(planTags(root, later, later, ''), []);
-  assert.throws(() => planTags(root, later, later, tag), /shipp/i);
-  assert.throws(() => planTags(root, later, before, tag), /precede|absent|record/i);
-  git('checkout', '--quiet', '--detach', released);
-  write('only-on-side', 'branch\n');
-  const side = commit('side branch');
-  assert.throws(() => planTags(root, later, side, tag), /first.parent/i);
-  git('tag', tag, released);
-  assert.throws(() => planTags(root, later, fixed, tag), /Existing tag/);
-  assert.deepEqual(planTags(root, later, released, tag), [tag]);
-  assert.equal(git('rev-parse', 'refs/tags/'+tag), released);
-  assert.deepEqual(planTags(root, later, released, ''), [tag], 'retry can finish a release after the tag was created');
-  assert.deepEqual(planTags(root, later, later, ''), [], 'old tags do not become due on unrelated pushes');
+  const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '--quiet', '--initial-branch=main');
+  const commit = name => { git('add', '.'); git('commit', '--quiet', '--allow-empty', '-m', name); return git('rev-parse', 'HEAD'); };
+  return { root, git, commit };
+}
+const write = (root, file, content) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), typeof content === 'string' ? content : JSON.stringify(content)); };
+const passed = ['ubuntu-latest', 'windows-latest', 'macos-latest'].flatMap(os =>
+  ['Gates', 'Native verified'].map(check => ({ name: `${check} (${os})`, status: 'completed', conclusion: 'success' })));
+
+test('select takes the newest qualified main commit, and never one at or before the last release', async t => {
+  const { root, git, commit } = repository(t);
+  commit('one');
+  git('tag', 'ia-v1.0.0');
+  const two = commit('two'), three = commit('three'), four = commit('four');
+  const api = ok => async path => {
+    const sha = path.match(/head_sha=([0-9a-f]{40})/)?.[1];
+    if (!sha) return { jobs: passed, total_count: passed.length };
+    return { workflow_runs: [{ head_sha: sha, head_branch: 'main', event: 'push', status: 'completed', conclusion: ok.includes(sha) ? 'success' : 'failure', id: 1, run_attempt: 1 }] };
+  };
+  assert.deepEqual(candidates(root, 'ia-v1.0.0', 'main'), [four, three, two]);
+  assert.equal(await select(root, 'ia-v1.0.0', 'main', api([two, three])), three);
+  assert.equal(await select(root, 'ia-v1.0.0', 'main', api([])), null);
+  // stable holds a stamped commit whose last parent is the main commit it released.
+  write(root, 'releases/latest.json', '{}');
+  git('add', '.');
+  git('branch', 'stable', git('commit-tree', git('write-tree'), '-p', git('rev-parse', 'ia-v1.0.0'), '-p', three, '-m', 'Release'));
+  assert.deepEqual(candidates(root, 'stable', 'main'), [four]);
+  assert.equal(await select(root, 'stable', 'main', api([two, three])), null);
+  git('checkout', '--quiet', '--force', '-b', 'side', two);
+  assert.throws(() => candidates(root, 'stable', 'side'), /is not on side/);
+});
+
+test('ready names what a release lacks, and asks for a publish only when that is all it lacks', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'release-ready-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, '.claude-plugin/marketplace.json', { plugins: [{ name: 'ia' }] });
+  write(root, 'sources.lock.json', { released: { cli: '3.0.0' } });
+  write(root, 'plugins/ia/config/public-kits.json', { package: '@inventarch/public-kits', version: '2.0.0' });
+  write(root, 'plugins/ia/.mcp.json', { mcpServers: { ia: { command: 'node' }, account: { type: 'http', url: 'https://api.example.invalid/mcp' } } });
+  assert.deepEqual(requirements(root).endpoints, ['https://api.example.invalid/mcp']);
+  // An address that comes from a plugin option is checked at the option's default.
+  write(root, 'plugins/ia/.mcp.json', { mcpServers: { account: { type: 'http', url: '${user_config.server}/mcp' } } });
+  write(root, 'plugins/ia/.claude-plugin/plugin.json', { version: '1.0.0', userConfig: { server: { type: 'string', default: 'https://api.example.invalid' } } });
+  assert.deepEqual(requirements(root).endpoints, ['https://api.example.invalid/mcp']);
+  write(root, 'plugins/ia/.claude-plugin/plugin.json', { version: '1.0.0', userConfig: { server: { type: 'string' } } });
+  assert.throws(() => requirements(root), /gives it no default/);
+  write(root, 'plugins/ia/.mcp.json', { mcpServers: { ia: { command: 'node' }, account: { type: 'http', url: 'https://api.example.invalid/mcp' } } });
+  const kits = 'https://registry.npmjs.org/@inventarch/public-kits/2.0.0';
+  const mcp = 'https://api.example.invalid/mcp';
+  const answer = async (statuses, calls = []) => ready(root, {
+    wait: async () => {},
+    fetchImpl: async (url, init) => {
+      calls.push(url);
+      if (url === mcp) assert.equal(JSON.parse(init.body).method, 'initialize');
+      const status = [statuses[url] ?? (url === mcp ? 401 : 200)].flat();
+      const next = status[Math.min(calls.filter(c => c === url).length, status.length) - 1];
+      if (next === 'down') throw new TypeError('fetch failed');
+      return { status: next };
+    },
+  });
+  assert.deepEqual(await answer({}), { ready: true, publishKits: false, blocked: [] });
+  assert.deepEqual(await answer({ [mcp]: ['down', 503, 200] }), { ready: true, publishKits: false, blocked: [] });
+  assert.deepEqual(await answer({ [kits]: 404 }), { ready: false, publishKits: true, blocked: [] });
+  const both = await answer({ [kits]: 404, [mcp]: 404 });
+  assert.equal(both.ready, false);
+  assert.equal(both.publishKits, false);
+  assert.match(both.blocked.join(), /api\.example\.invalid\/mcp does not answer as an MCP server \(HTTP 404\)/);
+  assert.equal((await answer({ [mcp]: 302 })).ready, false, 'a redirect to a page is not an MCP server');
+  // npm being unreachable is not the same as the version being absent, so nothing is published on that account.
+  assert.deepEqual((await answer({ [kits]: 503 })).publishKits, false);
 });
 
 test('an exact successful push still needs completed gates and native verification for all three platforms', () => {

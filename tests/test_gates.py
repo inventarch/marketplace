@@ -51,9 +51,12 @@ class GatesWorkflowTests(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding='utf-8')
 
-    def test_triggers_cover_pull_requests_main_pushes_and_the_release_dispatch(self):
-        # The release pull request workflow dispatches Gates on release/next (decision public-release-notes).
+    def test_triggers_cover_pull_requests_main_pushes_and_a_dispatch(self):
         self.assertIn("on:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n  workflow_dispatch:\n\npermissions:", self.text)
+
+    def test_a_running_main_push_is_never_cancelled(self):
+        # A release needs a finished run (decision public-automatic-releases).
+        self.assertIn("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", self.text)
 
     def test_event_selects_the_operating_systems(self):
         match = re.search(r"os: \$\{\{ github\.event_name == 'push' && fromJSON\('(\[.*?\])'\) \|\| fromJSON\('(\[.*?\])'\) \}\}", self.text)
@@ -99,17 +102,19 @@ class GatesWorkflowTests(unittest.TestCase):
 
 
 class PublishPublicKitsWorkflowTests(unittest.TestCase):
-    """The operator's publish step for @inventarch/public-kits (decision public-kits-package): dispatch only, from main,
+    """The publish step for @inventarch/public-kits (decision public-kits-package): dispatch only, from main,
     checked against its sources, refusing a published version, and published with provenance under OIDC, no token."""
 
     def setUp(self):
         self.text = (ROOT / '.github' / 'workflows' / 'publish-public-kits.yml').read_text(encoding='utf-8')
 
-    def test_only_an_operator_starts_it_from_main(self):
+    def test_only_a_dispatch_starts_it_from_main(self):
         on = self.text[self.text.index('\non:\n'):self.text.index('\npermissions:')]
-        self.assertRegex(on, r'^\non:\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: .+\n'
-                             r'        required: false\n        type: string\n$')
-        for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run', 'release:'):
+        inputs = ''.join(rf'      {name}:\n        description: .+\n        required: false\n        type: string\n'
+                         for name in ('sha', 'tag'))
+        self.assertRegex(on, r'^\non:\n  workflow_dispatch:\n    inputs:\n' + inputs + '$')
+        self.assertNotRegex(self.text, r'git (switch|checkout)')
+        for trigger in ('push:', 'pull_request', 'schedule:', 'workflow_run'):
             self.assertNotIn(trigger, self.text)
         self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
 
@@ -123,16 +128,24 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.assertNotIn('secrets.', self.text)
         self.assertNotIn('NODE_AUTH_TOKEN', self.text)
         self.assertNotIn('NPM_TOKEN', self.text)
-        runs = re.findall(r'^ +run: (.*)$', self.text, re.MULTILINE)
+        publish, release = self.text.split('\n  release:\n')
+        runs = re.findall(r'^ +run: (.*)$', publish, re.MULTILINE)
         self.assertEqual(runs[-1], 'npm publish --provenance --access public')
+        # What waited for the package is released from a second job, which has no npm identity.
+        self.assertIn('    needs: publish\n', release)
+        # The package of an earlier plugin release starts no release.
+        self.assertIn('    if: ${{ !inputs.tag }}\n', release)
+        self.assertIn('    permissions:\n      actions: write\n', release)
+        self.assertIn('gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main', release)
+        self.assertNotIn('actions: write', publish)
         self.assertEqual(sum(r.startswith('npm publish') for r in runs), 1)
 
     def test_checks_refuse_and_build_before_publishing(self):
         runs = re.findall(r'^ +run: (.*)$', self.text, re.MULTILINE)
-        order = ['|', 'npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
+        order = ['|', '|', 'npm ci --ignore-scripts', 'node tools/bundle-kits.mjs --check', 'node tools/kit.mjs index --check',
                  'node tools/kit.mjs package --check', '|', 'node tools/kit.mjs package --build',
                  'node tools/kit.mjs package --check --built', 'npm pack --dry-run --json',
-                 'npm publish --provenance --access public']
+                 'npm publish --provenance --access public', '|']
         self.assertEqual([r for r in runs if r in order], order)
         self.assertIn('is already published', self.text)
 
@@ -140,18 +153,21 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
         self.assertIn("ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}", self.text)
         # Unset without a tag: npm refuses to move `latest` back only while nobody names a tag.
         self.assertIn("NPM_CONFIG_TAG: ${{ inputs.tag && 'previous' || '' }}", self.text)
-        self.assertNotIn('${{', self.guard().split('run: |\n')[1])  # the input reaches a shell only through the environment
-        self.assertIn('        env:\n          TAG: ${{ inputs.tag }}\n        run: |\n', self.guard())
+        # The inputs reach a shell only through the environment.
+        self.assertIn('        env:\n          TAG: ${{ inputs.tag }}\n          SHA: ${{ inputs.sha }}\n        run: |\n', self.step(self.TAG_GUARD))
+        self.assertIn('        env:\n          SHA: ${{ inputs.sha }}\n        run: |\n', self.step(self.SHA_GUARD))
+        for name in (self.TAG_GUARD, self.SHA_GUARD):
+            self.assertNotIn('${{', self.step(name).split('run: |\n')[1])
 
-    def guard(self):
-        step = self.text.split('      - name: Accept only a plugin release that main contains\n')[1]
-        return re.split(r'(?m)^      - ', step)[0]
+    TAG_GUARD = 'Accept only a plugin release that main contains'
+    SHA_GUARD = 'Refuse a package other than the one the release qualified'
+
+    def step(self, name):
+        return re.split(r'(?m)^      - ', self.text.split(f'      - name: {name}\n')[1])[0]
 
     @unittest.skipUnless(BASH, 'the publish job runs on ubuntu-latest under bash')
-    def test_the_guard_accepts_only_a_release_tag_on_main(self):
+    def test_the_guards_accept_only_what_main_contains(self):
         with tempfile.TemporaryDirectory() as folder:
-            script = Path(folder) / 'guard.sh'
-            script.write_text(textwrap.dedent(self.guard().split('run: |\n')[1]), encoding='utf-8')
             root = Path(folder) / 'repo'
             root.mkdir()
 
@@ -159,20 +175,39 @@ class PublishPublicKitsWorkflowTests(unittest.TestCase):
                 return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
                                       cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
-            def accepts(tag):
+            def commit(file):
+                (root / file).parent.mkdir(parents=True, exist_ok=True)
+                (root / file).write_text(file, encoding='utf-8')
+                git('add', '.')
+                git('commit', '--quiet', '-m', file)
+                return git('rev-parse', 'HEAD')
+
+            def accepts(name, tag='', sha=''):
+                script = Path(folder) / 'guard.sh'
+                script.write_text(textwrap.dedent(self.step(name).split('run: |\n')[1]), encoding='utf-8')
                 done = subprocess.run(['bash', '--noprofile', '--norc', '-eo', 'pipefail', str(script)], cwd=root,
-                                      env={**os.environ, 'TAG': tag}, capture_output=True, text=True)
+                                      env={**os.environ, 'TAG': tag, 'SHA': sha}, capture_output=True, text=True)
                 return done.returncode == 0
 
             git('init', '--quiet')
-            git('commit', '--quiet', '--allow-empty', '-m', 'released')
-            git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-            self.assertTrue(accepts('ia-v1.10.2'))
-            self.assertTrue(accepts(''))
+            before = commit('packages/public-kits/package.json')
+            qualified = commit('kits/ia-kb/README.md')
+            main = commit('docs/unrelated.md')
+            git('update-ref', 'refs/remotes/origin/main', main)
+            self.assertTrue(accepts(self.TAG_GUARD, tag='ia-v1.10.2'))
+            self.assertTrue(accepts(self.TAG_GUARD))
+            self.assertTrue(accepts(self.TAG_GUARD, sha=main))
+            self.assertFalse(accepts(self.TAG_GUARD, tag='ia-v1.10.2', sha=main))
             for name in ('main', 'v1.10.2', 'ia-v1.10', 'ia-v1.10.2-rc.1', 'ia-v1.10.2;true', 'x\nia-v1.10.2'):
-                self.assertFalse(accepts(name), name)
-            git('commit', '--quiet', '--allow-empty', '-m', 'not on main')
-            self.assertFalse(accepts('ia-v1.10.2'))
+                self.assertFalse(accepts(self.TAG_GUARD, tag=name), name)
+            self.assertTrue(accepts(self.SHA_GUARD))
+            self.assertTrue(accepts(self.SHA_GUARD, sha=main))
+            self.assertTrue(accepts(self.SHA_GUARD, sha=qualified), 'main changed, but not the package')
+            self.assertFalse(accepts(self.SHA_GUARD, sha=before), 'main changed the package since')
+            self.assertFalse(accepts(self.SHA_GUARD, sha=main[:12]))
+            outside = commit('docs/not-on-main.md')
+            self.assertFalse(accepts(self.TAG_GUARD, tag='ia-v1.10.2'))
+            self.assertFalse(accepts(self.SHA_GUARD, sha=outside))
 
     def test_pins_its_tools(self):
         self.assertIn("node-version: '22.22.2'", self.text)
@@ -189,64 +224,57 @@ def pinned_actions(case, text):
     case.assertNotIn('continue-on-error', text)
 
 
-class ReleasePullRequestWorkflowTests(unittest.TestCase):
-    """The release pull request (decision public-release-notes): only an operator starts it, from main; it installs
-    nothing under its write token, folds the notes, records the selection and dispatches Gates on release/next."""
-
-    def setUp(self):
-        self.text = (ROOT / '.github' / 'workflows' / 'release-pr.yml').read_text(encoding='utf-8')
-
-    def test_only_an_operator_starts_it_from_main(self):
-        self.assertIn('on:\n  workflow_dispatch:\n\npermissions:\n  contents: read\n', self.text)
-        for trigger in ('push:', 'pull_request:', 'schedule:', 'workflow_run:', 'release:'):
-            self.assertNotIn(trigger, self.text)
-        self.assertIn('test "$GITHUB_REF" = refs/heads/main', self.text)
-
-    def test_writes_only_a_branch_and_a_pull_request(self):
-        self.assertIn('permissions:\n      contents: write\n      pull-requests: write\n      actions: write\n', self.text)
-        for absent in ('id-token:', 'secrets.', 'npm ci', 'npm install', 'git push origin main', 'gh pr merge', 'git tag'):
-            self.assertNotIn(absent, self.text)
-        self.assertIn('git push --force origin release/next', self.text)
-
-    def test_folds_records_and_dispatches_gates(self):
-        order = ['node tools/release.mjs version --write --pr-body', 'python tools/selection.py --write',
-                 'git push --force origin release/next', 'gh workflow run gates.yml --ref release/next']
-        self.assertEqual(sorted(order, key=self.text.index), order)
-        self.assertIn('Authored by InventArch', self.text)
-        self.assertIn("node-version: '22.22.0'", self.text)
-        pinned_actions(self, self.text)
-
-    def test_new_release_pull_requests_are_drafts_and_updates_preserve_readiness(self):
-        self.assertIn('gh pr create --draft --head release/next --base main', self.text)
-        self.assertEqual(self.text.count('gh pr create '), 1)
-        self.assertIn('gh pr edit "$number" --title', self.text)
-        self.assertNotIn('gh pr ready', self.text)
-
-
 class ReleaseWorkflowTests(unittest.TestCase):
-    """Tagging a merged release (decision public-release-notes): only for a changeset on main, only after Gates passed
-    on that exact commit, with a token that can write tags and releases and nothing else."""
+    """Automatic releases (decision public-automatic-releases): only a main push that passed Gates, or an operator,
+    starts one; it installs nothing beside its write token, never writes to main and never forces a ref."""
 
     def setUp(self):
         self.text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
 
-    def test_starts_on_a_recorded_changeset_or_a_dispatch_from_main(self):
-        self.assertIn("on:\n  push:\n    branches: [main]\n    paths: ['releases/changesets/**']\n  workflow_dispatch:\n", self.text)
-        for trigger in ('pull_request:', 'schedule:', 'workflow_run:'):
-            self.assertNotIn(trigger, self.text)
-        self.assertIn("if: github.ref == 'refs/heads/main'", self.text)
+    def test_starts_after_gates_on_main_or_by_dispatch(self):
+        self.assertIn('on:\n  workflow_run:\n    workflows: [Gates]\n    types: [completed]\n    branches: [main]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n', self.text)
+        self.assertTrue(WORKFLOW.read_text(encoding='utf-8').count('\nname: Gates\n') == 1, 'workflow_run names Gates by its name')
+        for condition in ("github.ref == 'refs/heads/main'", "workflow_run.event == 'push'", "workflow_run.conclusion == 'success'",
+                          'workflow_run.head_repository.full_name == github.repository'):
+            self.assertIn(condition, self.text)
+        self.assertIn('  group: release\n  cancel-in-progress: false\n', self.text)
 
-    def test_waits_for_gates_then_tags(self):
-        self.assertIn('permissions:\n      contents: write\n      actions: read\n', self.text)
-        for absent in ('id-token:', 'secrets.', 'npm publish', 'npm ci', '--force'):
+    def test_holds_only_the_rights_it_needs(self):
+        self.assertIn('    environment: release\n    permissions:\n      contents: write\n      actions: write\n', self.text)
+        for absent in ('id-token:', 'npm publish', 'npm ci', 'npm install', '--force', 'refs/heads/main"', 'gh pr '):
             self.assertNotIn(absent, self.text)
-        self.assertIn('node tools/release-target.mjs gates "$RELEASE_SHA"', self.text)
-        order = ['node tools/release-target.mjs plan', 'Wait for Gates', 'gh api --method POST', 'gh release create']
-        self.assertEqual(sorted(order, key=self.text.index), order)
-        self.assertIn('-f "sha=$RELEASE_SHA"', self.text)
-        self.assertIn('--verify-tag', self.text)
-        self.assertNotIn('git push', self.text)
+        self.assertEqual(set(re.findall(r'secrets\.(\w+)', self.text)), {'RELEASE_DEPLOY_KEY'})
+        self.assertEqual(self.text.count('git push'), 1)
+        self.assertIn('git push --atomic "git@github.com:$GITHUB_REPOSITORY.git" "${refs[@]}"', self.text)
+        self.assertIn('persist-credentials: false', self.text)
+        # The key's value reaches one step, which runs no repository code.
+        self.assertEqual(self.text.count('${{ secrets.RELEASE_DEPLOY_KEY }}'), 1)
+        push = self.text.split('      - name: Push stable and its tags together\n')[1].split('      - name: ')[0]
+        self.assertIn('${{ secrets.RELEASE_DEPLOY_KEY }}', push)
+        self.assertNotRegex(push, r'\b(node|python|npm) ')
         pinned_actions(self, self.text)
+
+    def test_checks_before_it_publishes(self):
+        order = ['Refuse to run without the release key', 'actions/checkout@', 'Finish an earlier release',
+                 'node tools/release-target.mjs select', 'node tools/release-target.mjs ready',
+                 'node tools/release.mjs stamp --base', 'python tools/selection.py --write', 'python tools/validate.py',
+                 'python tools/selection.py --check', 'python tools/consistency.py', 'node tools/release.mjs check',
+                 'node tools/release.mjs show', 'git push --atomic']
+        self.assertEqual(sorted(order, key=self.text.index), order)
+        # Values reach the shell through the environment, never spliced into a script.
+        for body in re.findall(r'run: \|\n((?: {10}.*\n|\n)+)', self.text):
+            self.assertNotIn('${{', body)
+
+    def test_only_deploy_keys_move_stable(self):
+        rules = json.loads((ROOT / '.github' / 'rulesets' / 'stable.json').read_text(encoding='utf-8'))
+        self.assertEqual(rules['conditions']['ref_name']['include'], ['refs/heads/stable'])
+        self.assertEqual([actor['actor_type'] for actor in rules['bypass_actors']], ['DeployKey'])
+        self.assertEqual({rule['type'] for rule in rules['rules']}, {'creation', 'update'})
+        # A bypass covers a whole ruleset, so what nobody may do is in one of its own.
+        history = json.loads((ROOT / '.github' / 'rulesets' / 'stable-history.json').read_text(encoding='utf-8'))
+        self.assertEqual(history['conditions'], rules['conditions'])
+        self.assertEqual(history['bypass_actors'], [])
+        self.assertEqual({rule['type'] for rule in history['rules']}, {'deletion', 'non_fast_forward'})
 
 
 def report_step(text):

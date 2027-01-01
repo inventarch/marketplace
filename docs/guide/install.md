@@ -88,7 +88,7 @@ The Claude Code plugin under `plugins/ia` is the source. The Antigravity and Gem
 ```mermaid
 flowchart TB
   Source["plugins/ia<br/>(the source)"]
-  Gen["tools/build-host-plugins.mjs<br/>(run by release.mjs version --write)"]
+  Gen["tools/build-host-plugins.mjs<br/>(run by release.mjs stamp)"]
   Source --> Gen
   Gen --> AGY["hosts/antigravity/ia"]
   Gen --> GEM["hosts/gemini/ia"]

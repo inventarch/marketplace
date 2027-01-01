@@ -3,7 +3,7 @@
 // and Gemini CLI (`hosts/gemini/ia`) from the canonical `plugins/ia` tree.
 //   node tools/build-host-plugins.mjs --write
 //   node tools/build-host-plugins.mjs --check
-// Uses Node built-ins only so `.github/workflows/release-pr.yml` (`tools/release.mjs version --write`)
+// Uses Node built-ins only so `.github/workflows/release.yml` (`tools/release.mjs stamp`)
 // can regenerate host bundles without `npm ci`.
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';

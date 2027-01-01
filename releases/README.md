@@ -2,14 +2,15 @@
 
 [![ia plugin](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Finventarch%2Fmarketplace%2Fmain%2Fplugins%2Fia%2F.claude-plugin%2Fplugin.json&query=%24.version&label=ia%20plugin)](../plugins/ia/CHANGELOG.md) [![Gates](https://github.com/inventarch/marketplace/actions/workflows/gates.yml/badge.svg?branch=main)](https://github.com/inventarch/marketplace/actions/workflows/gates.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](../LICENSE)
 
-> This folder holds the reviewed inputs to plugin releases: release notes waiting for the next version, and one changeset for each released version. The release tool writes nearly all of it. A contributor usually adds only a release note.
+> This folder holds the reviewed inputs to plugin releases: release notes, and one changeset for each released version. The release tool writes nearly all of it. A contributor usually adds only a release note.
 
 ## What is here
 
 | Path | Holds | Written by |
 | --- | --- | --- |
-| `pending/<id>.json` | Release notes not yet part of a version: a bump (`patch`, `minor`, `major` or `none`), a title, a summary and the plugins they describe. The folder exists only while notes are pending | `node tools/release.mjs note`, committed with your pull request |
-| `changesets/<plugin>-<version>.json` | The notes one release consumed, with the plugin, its previous version and the bump | `node tools/release.mjs version --write` on the release branch; never edited after its merge |
+| `pending/<id>.json` | Release notes: a bump (`patch`, `minor`, `major` or `none`), a title, a summary and the plugins they describe | `node tools/release.mjs note`, committed with your pull request |
+| `changesets/<plugin>-<version>.json` | The notes one release consumed, with the plugin, its previous version and the bump. `main` holds those up to 1.10.2; later ones are on `stable` | The Release workflow; never edited |
+| `latest.json` (on `stable` only) | The newest released version of each plugin, the CLI, the door and the public kits, for update notices | The Release workflow |
 
 A note looks like this:
 
@@ -27,20 +28,42 @@ Kit releases are recorded beside each kit (`kits/<kit>/releases.json` and `relea
 
 ## The release flow
 
+Releases are automatic (decision `public-automatic-releases`). Merging a pull request is the only human step.
+
 1. **Pull request.** A change to a file a plugin ships adds a release note. Changes outside the shipped files, such as tooling, workflows, tests and repository docs, need none.
-2. **Release pull request.** An operator runs the [Release pull request](../.github/workflows/release-pr.yml) workflow from `main`. It runs `node tools/release.mjs version --write`, which takes the highest bump among each plugin's pending notes, raises the version in both manifests and in `sources.lock.json`, adds the `CHANGELOG.md` entry, records the changeset and removes the notes it consumed. It then records the export selection and opens a draft pull request from `release/next` (or updates the existing pull request without changing its readiness), and dispatches [Gates](../.github/workflows/gates.yml) on it. Review its changelog text like any other change. Fix wording in the notes on `main` and run the workflow again; it replaces `release/next`.
-3. **Tag.** Merging that pull request, with a merge commit, adds the changeset to `main`, which starts the [Release](../.github/workflows/release.yml) workflow for that exact commit. It waits for Gates to pass on `main` there, then tags `<plugin>-v<version>` (for example `ia-v1.2.0`) and creates the GitHub release from the changeset. The tags ruleset keeps a tag from moving or being deleted.
+2. **Gates.** The merge runs [Gates](../.github/workflows/gates.yml) on `main` on Ubuntu, Windows and macOS. Merges that land while a run is going are tested together in the next one.
+3. **Release.** When Gates passes, the [Release](../.github/workflows/release.yml) workflow takes the newest `main` commit that passed and:
+   - finds the notes no release has used, by their ids, and stops if none asks for a bump;
+   - checks that every npm version and sign-in address the plugin names answers;
+   - stamps the next version, the `CHANGELOG.md` entry, the changeset and the host bundles, and checks the result;
+   - commits that to `stable`, on top of the last release, and pushes the branch and the `<plugin>-v<version>` tag in one step;
+   - creates the GitHub release.
 
-To recover a delayed release after main advances, dispatch **Release** from main with the recorded `release_tag` and the full `release_sha` of a main commit that passed the complete push matrix. The target must contain the same changeset, catalogue, selected plugin content, generated hosts and pins as the commit that introduced that version. A fixture-only qualification correction can therefore be selected. An unrelated later feature cannot be included in that tag. A dispatch without a tag processes the changesets first recorded at the target. An existing tag never moves. If a previous run created the correct tag but stopped before publishing its GitHub release, retry with that tag and its exact target SHA.
+`stable` only ever moves forward, and only this workflow's deploy key moves it. To withdraw a bad release, revert the change on `main` with a note; the revert is released as a higher version. A lower version would not reach people who already updated.
 
+`main` keeps the notes a release used, because the workflow never writes to `main`. The changesets on `stable` tell the used ones apart, so leaving them does no harm. Remove them in any pull request with `node tools/release.mjs prune --base origin/stable`.
 
-Claude Code and Codex install the catalogue from `main`, so users get a merged release when they next update the plugin. Publishing `@inventarch/public-kits` to npm stays a separate step that only an operator dispatches ([docs/public-kits-package.md](../docs/public-kits-package.md)).
+### When a release does not happen
+
+The workflow is red and says why, and `stable` has not moved. It tries again after the next Gates run; to retry sooner, dispatch **Release** from `main`. A run that stopped after the push and before the GitHub release is finished by the next one.
+
+When only the `@inventarch/public-kits` version is missing from npm, the workflow starts the [publish workflow](../.github/workflows/publish-public-kits.yml), which starts the release again when it is done. Nobody has to approve that publish. If a release is late, look for a failed **Publish public kits** run.
+
+### One-time setup
+
+An administrator does this once, before the first automatic release:
+
+1. Create the environment `release`, limited to the branch `main`.
+2. Create a deploy key with write access, and store its private half as the environment secret `RELEASE_DEPLOY_KEY`.
+3. Apply `.github/rulesets/stable.json`, which lets only deploy keys create or move `stable`, and `.github/rulesets/stable-history.json`, which lets nobody delete or rewrite it. Any deploy key with write access counts, so keep this one the only one.
+
+The catalogues still install from `main`, whose version no longer rises. Move them to `stable` as soon as the first automatic release has created it: until then, people who installed the plugin see no update.
 
 ## Rules for an ordinary pull request
 
 - Do not edit a plugin's version, `sources.lock.json` `pluginVersion`, `CHANGELOG.md` or `changesets/` by hand.
 - Add a note when you change a shipped file: `node tools/release.mjs note --plugin <name> --bump patch|minor|major|none --title "…" --summary "…"`. Pass `--id` to name the file yourself. A `none` note satisfies the check but never starts a release; when a release happens, it is folded in with the others.
-- A note already pending on `main` accounts for the change that added it, not for yours. Add your own, or extend that note's summary in your pull request.
+- A note already pending on `main` accounts for the change that added it, not for yours. Add your own: a release may already have used the pending one, and rewording it would reach nobody.
 - Put IA words in backticks. Release notes are published where a bare `@word` mentions a GitHub account, so the tool refuses one in a title or summary.
 
 ## Checks
@@ -48,10 +71,11 @@ Claude Code and Codex install the catalogue from `main`, so users get a merged r
 | Command | When | What it does |
 | --- | --- | --- |
 | `node tools/release.mjs check` | CI and the Git hooks, on every pull request and push | Refuses a malformed note or changeset: unknown keys, an unknown plugin, an unknown bump, an empty title or summary, or a bare `@word` |
-| `python tools/consistency.py --base origin/main` | CI and the pre-push hook | Refuses a plugin whose shipped bytes changed since the base unless its version rose or a note new or changed since the base names it |
-| `node tools/release.mjs version` | Any time as a dry run; `--write` by the release workflow | Prints the next version of each plugin with pending notes, and with `--write` applies it |
-| `node tools/release.mjs list` / `show <tag>` | The release workflow | Lists the tag of every changeset, and prints one changeset as release notes |
+| `python tools/consistency.py --base origin/main` | CI and the pre-push hook | Refuses a plugin whose shipped bytes changed since the base unless a note added since the base names it, a note that repeats a released one, and a version or `CHANGELOG.md` edited by hand |
+| `node tools/release.mjs plan --base <last release>` | Any time; `stamp` by the Release workflow | Prints the version each plugin would get from the notes since `origin/stable` (or `ia-v1.10.2` before it exists); `stamp` also writes it |
+| `node tools/release-target.mjs ready` | The Release workflow; any time by hand | Prints which npm versions or sign-in addresses the plugins name but nobody can reach |
+| `node tools/release.mjs show <tag>` | On `stable` | Prints one changeset as release notes |
 
 ## What the checks do not establish
 
-The tooling establishes that every shipped change has a note and that the versions agree, not that the notes are accurate. A reviewer judges the prose in the release pull request.
+The tooling establishes that every shipped change has a note and that the versions agree, not that the notes are accurate. The reviewer of the pull request that adds a note judges its prose: nobody reviews it again before it is released.

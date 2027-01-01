@@ -13,9 +13,9 @@ validate.py guards what ships. This guards the rest of the repository and the fa
 - each plugin's manifest version equals sources.lock.json's pluginVersion and leads its CHANGELOG.md;
 - in a Git checkout: every kit release's source.commit (each .ia/release.json under plugins/) is an ancestor of HEAD,
   so a squash or rebase merge cannot leave a published archive's source unreachable (issue #81);
-- with --base <ref>: each plugin whose selected bytes changed since its merge base with <ref> has a higher version or
-  a release note under releases/pending/ that is new or changed since that base and names it (decision
-  public-release-notes; tools/release.mjs check holds the notes' shape), and every release a kits/ or plugins/ releases.json recorded at that merge base is still there, unchanged, compared
+- with --base <ref>: each plugin whose selected bytes changed since its merge base with <ref> has a release note under
+  releases/pending/ that is new since that base, names it and repeats no released note, and its version and CHANGELOG.md
+  are untouched (decision public-automatic-releases; tools/release.mjs check holds the notes' shape), and every release a kits/ or plugins/ releases.json recorded at that merge base is still there, unchanged, compared
   through one expand() (format 1 passes through; format 2 reads releases/<version>.json), and no releases/<version>.json
   present at the base was removed or changed, and packages/public-kits/package.json, when its ia.kits changed since
   the base, has a higher version (decision public-kits-package).
@@ -40,6 +40,7 @@ IGNORED_PATHS = ('.ia/work/', '.ia/distributions/', '.ia/distributions.lock.json
                  'packages/public-kits/LICENSE', 'packages/public-kits/NOTICE')
 PUBLIC_KITS = 'packages/public-kits/package.json'
 PENDING = 'releases/pending'
+CHANGESETS = 'releases/changesets'
 BINARY = ('.zip', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.pdf', '.woff', '.woff2')
 NO_TABS = ('.py', '.json', '.yml', '.yaml')
 CONFLICT = re.compile(r'^(?:<{7}|>{7}|\|{7})(?: |$)')
@@ -376,41 +377,67 @@ def version_bumps(root, base, problems):
     old = {row['path']: row['sha256'] for row in old_selection['files']}
     new = {row['path']: row['sha256'] for row in read_json(root, 'export-selection.json')['files']}
     changed = {p for p in old.keys() | new.keys() if old.get(p) != new.get(p) and p.startswith('plugins/')}
-    noted = noted_plugins(root, merge_base)
-    for name in sorted({p.split('/')[1] for p in changed}):
-        if name not in PLUGINS:
-            continue
-        manifest = f'plugins/{name}/.claude-plugin/plugin.json'
+    noted = noted_plugins(root, merge_base, problems)
+    for name in sorted(PLUGINS):
+        manifest, changelog = f'plugins/{name}/.claude-plugin/plugin.json', f'plugins/{name}/CHANGELOG.md'
         try:
             before = load_json(git(root, 'show', f'{merge_base}:{manifest}')).get('version')
+            old_changelog = git(root, 'show', f'{merge_base}:{changelog}')
         except subprocess.CalledProcessError:
             continue  # a new plugin has no earlier version
         after = read_json(root, manifest).get('version')
-        if after == before:
-            if name not in noted:
-                problems.append(f'{name}: shipped bytes changed since {base} but no new release note names it '
-                                f'(node tools/release.mjs note --plugin {name} --bump <patch|minor|major|none> --title … --summary …)')
-        elif semver(after) <= semver(before):
-            problems.append(f'{name}: version {after} is not above {before}')
+        if after != before:
+            problems.append(f'{name}: version {after} was {before} at {base}; the Release workflow sets it from release notes')
+        if (root / changelog).read_text(encoding='utf-8') != old_changelog.replace('\r\n', '\n'):
+            problems.append(f'{changelog}: changed since {base}; the Release workflow writes it from release notes, and would discard this edit')
+        if name not in noted and any(p.startswith(f'plugins/{name}/') for p in changed):
+            problems.append(f'{name}: shipped bytes changed since {base} but no new release note names it '
+                            f'(node tools/release.mjs note --plugin {name} --bump <patch|minor|major|none> --title … --summary …)')
     public_kits_bump(root, base, merge_base, problems)
 
 
-def noted_plugins(root, merge_base):
-    """The plugins named by a pending release note that is new or changed since the merge base: a note already pending
-    there accounts for an earlier change, not this one."""
+def released_notes(root):
+    """Every note a release used, as {id: (title, summary)}: the changesets here, and those on origin/stable when this
+    checkout has it."""
+    texts = [p.read_text(encoding='utf-8') for p in sorted((root / CHANGESETS).glob('*.json'))]
+    try:
+        names = git(root, 'ls-tree', '-r', '--name-only', 'refs/remotes/origin/stable', '--', CHANGESETS).split('\n')
+        texts += [git(root, 'show', f'refs/remotes/origin/stable:{n}') for n in names if n]
+    except subprocess.CalledProcessError:
+        pass  # no automatic release yet, or a checkout without it
+    found = {}
+    for text in texts:
+        try:
+            notes = load_json(text)['notes']
+            found.update({note['id']: (note['title'], note['summary']) for note in notes})
+        except (ValueError, KeyError, TypeError):
+            continue  # tools/release.mjs check reports it
+    return found
+
+
+def noted_plugins(root, merge_base, problems):
+    """The plugins named by a release note added since the merge base. A note already pending there accounts for an
+    earlier change, even when this one rewords it: a release may have used it already. A new note may not take the id or
+    the words of a released one, because the release tool knows a used note by its id."""
     names = set()
-    for path in sorted((root / PENDING).glob('*.json')) if (root / PENDING).is_dir() else []:
+    paths = sorted((root / PENDING).glob('*.json')) if (root / PENDING).is_dir() else []
+    before = set(git(root, 'ls-tree', '-r', '--name-only', merge_base, '--', PENDING).split('\n'))
+    released = released_notes(root)
+    for path in paths:
         rel = path.relative_to(root).as_posix()
+        if rel in before:
+            continue
         try:
             note = load_json(path.read_text(encoding='utf-8'))
         except ValueError:
             continue  # tools/release.mjs check reports it
-        try:
-            if git(root, 'show', f'{merge_base}:{rel}') == path.read_text(encoding='utf-8'):
-                continue
-        except subprocess.CalledProcessError:
-            pass  # new since the base
-        if isinstance(note, dict) and isinstance(note.get('plugins'), list):
+        if not isinstance(note, dict):
+            continue
+        same = path.stem if path.stem in released else next(
+            (i for i, words in released.items() if words == (note.get('title'), note.get('summary'))), None)
+        if same:
+            problems.append(f'{rel}: a release already used the note {same}; write a new one with its own id and words')
+        elif isinstance(note.get('plugins'), list):
             names.update(p for p in note['plugins'] if isinstance(p, str))
     return names
 

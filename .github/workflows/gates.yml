@@ -1,6 +1,6 @@
 # The repository gates (AGENTS.md): on Ubuntu for every pull request into main, and on Ubuntu, Windows and macOS for
-# every push to main (decision public-ci-matrix). The release pull request workflow dispatches it on release/next, whose
-# pushes start no workflow of their own (decision public-release-notes); a dispatch runs on Ubuntu. lefthook.yml runs the same checks before a commit or push leaves a
+# every push to main (decision public-ci-matrix). A push that passes starts the Release workflow (decision
+# public-automatic-releases); a dispatch runs on Ubuntu. lefthook.yml runs the same checks before a commit or push leaves a
 # machine (decision public-local-gates); the test suites run only here.
 # claude plugin validate --strict and tools/smoke-codex.mjs stay local gates: they need the hosts.
 name: Gates
@@ -16,8 +16,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: gates-${{ github.ref }}
-  cancel-in-progress: true
+  group: gates-${{ github.event_name }}-${{ github.ref }}
+  # A newer push to main waits for the running one and replaces only the waiting ones: cancelling a running one would let
+  # a busy day keep every main commit from being released.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gates:
