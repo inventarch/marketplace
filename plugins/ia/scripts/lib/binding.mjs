@@ -319,11 +319,11 @@ export function writeBindings(root, data) {
 
 // The one binding for <entry>.<activity>, with how it was chosen:
 // { kit, capability, profile?, key, via: "exact"|"wildcard"|"default" }.
-export function selectBinding(data, entry, activity) {
+export function selectBinding(data, entry, activity, { source = false } = {}) {
   if (RENAMED[entry]) throw new BindingError(renamedMessage(entry), 'IA-CORE-USAGE');
   if (!ENTRIES.includes(entry)) throw new BindingError(`unknown entry point ${entry}; the entry points are ${ENTRIES.join(', ')}`, 'IA-CORE-USAGE');
   const key = `${entry}.${activity}`;
-  const none = () => new BindingError(`no method is bound for ${key} in this repository: .ia/bindings.json names no ${key}, no ${entry}.*, and no defaults.${entry}. List the kits with kit.mjs list and bind one with bind.mjs set ${key} <kit> <capability>`, 'IA-CORE-NO-METHOD', { key });
+  const none = () => new BindingError(`no method is bound for ${key} in this repository: .ia/bindings.json names no ${key}, no ${entry}.*, and no defaults.${entry}. List the kits with kit.mjs list. Preview a binding with kit.mjs bind <kit>${source ? '' : ' --install'} before adding --apply`, 'IA-CORE-NO-METHOD', { key });
   if (!data) throw none();
   let candidates, via;
   if (data.bindings[key]?.length) { candidates = data.bindings[key]; via = 'exact'; } else if (data.bindings[`${entry}.*`]?.length) { candidates = data.bindings[`${entry}.*`]; via = 'wildcard'; } else if (data.defaults[entry]) { candidates = [data.defaults[entry]]; via = 'default'; } else throw none();

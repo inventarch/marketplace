@@ -247,6 +247,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   if (bundledForSource(root, kit.id)) {
     installation = { kit: kit.id, already: true, route: 'bundled', version: kit.latest.version, added: [], commands: [], applied: false, note: 'nothing is installed: this repository authors the IA language and runs the kit from the plugin through resolve.mjs. An IA door (ia_method) that requires a lock still refuses it' };
   } else if (kitInstallation(root, kit.id) === null) {
+    refuseSourceInstall(root, kit.id);
     if (!install) throw new KitError(`kit ${kit.id} is not installed by this repository's lock, so a binding to it could not run; ${installRemedy(kit.id, process.env, root)}`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: kit.id });
     installation = installForBind(root, kit, { apply });
   } else if (install) installation = { kit: kit.id, already: true, route: 'installed', added: [], commands: [], applied: false };

@@ -630,7 +630,7 @@ test('a workspace with no bindings refuses only the method it asks for, writes n
   assert.equal(out.status, 1);
   assert.equal(out.json.error.code, 'IA-CORE-NO-METHOD');
   assert.equal(out.json.error.key, 'work.task');
-  assert.equal(out.json.error.message, 'no method is bound for work.task in this repository: .ia/bindings.json names no work.task, no work.*, and no defaults.work. List the kits with kit.mjs list and bind one with bind.mjs set work.task <kit> <capability>');
+  assert.equal(out.json.error.message, 'no method is bound for work.task in this repository: .ia/bindings.json names no work.task, no work.*, and no defaults.work. List the kits with kit.mjs list. Preview a binding with kit.mjs bind <kit> --install before adding --apply');
   assert.deepEqual(snapshot(repo), before.repo, 'the refusal changes nothing in the repository, content included');
   assert.deepEqual(snapshot(home), before.home, 'nor in the isolated IA home');
   assert.deepEqual(snapshot(join(dir, 'temp')), before.temp, 'nor in the temp folder, so no retained closure');

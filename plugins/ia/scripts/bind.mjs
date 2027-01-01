@@ -103,6 +103,7 @@ try {
     if (rest.length < 3) throw new UsageError(USAGE.trim());
     const [key, kit, capability, repo] = rest;
     const root = workspace(repo);
+    if (isLanguageSource(root) && !bundledForSource(root, kit)) throw new KitError(`kit ${kit} could not run here: ${installRemedy(kit, process.env, root)}`, 'IA-CORE-LANGUAGE-SOURCE', { kit });
     const data = readBindings(root) ?? { bindings: {}, precedence: [], defaults: {} };
     const binding = { kit, capability, ...(options.profile ? { profile: options.profile } : {}) };
     if (command === 'default') {

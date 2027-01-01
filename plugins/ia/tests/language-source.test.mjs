@@ -75,7 +75,11 @@ test('a carried kit binds, resolves and runs its check with no lock written and 
 
 test('a kit from the IA home is refused before anything is written', async t => {
   const s = await ready(t);
-  for (const args of [['bind', s.homeKit.id, s.repo, '--install', '--apply'], ['add', s.homeKit.id, s.repo, '--apply'], ['add', s.alpha.id, s.repo]]) {
+  for (const [command, key] of [['set', 'work.task'], ['default', 'work']]) {
+    const denied = s.bind(command, key, s.homeKit.id, s.homeKit.capability, s.repo);
+    assert.equal(denied.json.error?.code, 'IA-CORE-LANGUAGE-SOURCE', denied.stdout);
+  }
+  for (const args of [['bind', s.homeKit.id, s.repo, '--apply'], ['bind', s.homeKit.id, s.repo, '--install', '--apply'], ['add', s.homeKit.id, s.repo, '--apply'], ['add', s.alpha.id, s.repo]]) {
     const refused = s.kit(...args);
     assert.equal(refused.status, 1, refused.stdout);
     assert.equal(refused.json.error.code, 'IA-CORE-LANGUAGE-SOURCE', refused.stdout);

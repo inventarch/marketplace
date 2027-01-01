@@ -51,14 +51,14 @@ function field(record, section, key) {
 // names the carried kits that recommend the key, and the command that shows
 // and applies their recommendation; nothing is bound on the person's behalf.
 function bound(workspaceRoot, entry, activity) {
-  try { return selectBinding(readBindings(workspaceRoot), entry, activity); } catch (error) {
+  const source = isLanguageSource(workspaceRoot);
+  try { return selectBinding(readBindings(workspaceRoot), entry, activity, { source }); } catch (error) {
     if (error.code !== 'IA-CORE-NO-METHOD') throw error;
     const key = `${entry}.${activity}`, wildcard = `${entry}.*`;
     // A kit folder that cannot be read never replaces the refusal itself.
     let kits = [];
     try { kits = listKits(); } catch { /* the plain refusal stands */ }
     // Only a kit that could run here is named: the IA language source installs none (lib/kit.mjs bundledForSource).
-    const source = isLanguageSource(workspaceRoot);
     const recommending = kits.filter(k => !source || bundledForSource(workspaceRoot, k.id)).flatMap(k => {
       let recommend;
       try { ({ recommend } = kitBindings(k)); } catch { return []; }

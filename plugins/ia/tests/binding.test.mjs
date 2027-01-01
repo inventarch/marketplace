@@ -33,7 +33,7 @@ test('no binding and no default refuses IA-CORE-NO-METHOD, naming the key and th
   sandboxDir = sandbox(t);
   const d = data({ 'delivery.review': A });
   for (const [entry, activity] of [['work', 'task'], ['delivery', 'change']]) {
-    assert.throws(() => selectBinding(d, entry, activity), e => e instanceof BindingError && e.code === 'IA-CORE-NO-METHOD' && e.key === `${entry}.${activity}` && /kit\.mjs list/.test(e.message) && /bind\.mjs set/.test(e.message));
+    assert.throws(() => selectBinding(d, entry, activity), e => e instanceof BindingError && e.code === 'IA-CORE-NO-METHOD' && e.key === `${entry}.${activity}` && /kit\.mjs list/.test(e.message) && /kit\.mjs bind <kit> --install/.test(e.message) && !/bind\.mjs set/.test(e.message));
   }
   assert.throws(() => selectBinding(null, 'work', 'task'), e => e.code === 'IA-CORE-NO-METHOD');
   assert.throws(() => selectBinding(d, 'other', 'x'), e => e.code === 'IA-CORE-USAGE');
