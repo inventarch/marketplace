@@ -42,13 +42,17 @@ function readPolicy(path) {
     const parsed = JSON.parse(readFileSync(path, 'utf8'));
     const { publishers, checkOnly = {} } = parsed;
     if (parsed.format !== 1 || !Array.isArray(publishers) || !publishers.every(p => typeof p === 'string' && NAME.test(p))) return null;
-    if (!checkOnly || typeof checkOnly !== 'object' || Array.isArray(checkOnly)) return null;
+    // Keep the identity of listed publishers for a governed pre-gate refusal.
+    // Invalid restrictions never authorize execution, even for a valid list.
+    const invalid = { publishers: [], blocked: publishers, checkOnly: {} };
+    if (Object.keys(parsed).some(key => !['format', 'publishers', 'checkOnly'].includes(key))) return invalid;
+    if (!checkOnly || typeof checkOnly !== 'object' || Array.isArray(checkOnly)) return invalid;
     const seen = new Set();
     for (const [name, pins] of Object.entries(checkOnly)) {
-      if (!NAME.test(name) || !Array.isArray(pins) || !pins.length) return null;
+      if (!NAME.test(name) || !Array.isArray(pins) || !pins.length) return invalid;
       for (const pin of pins) {
-        if (!isVersion(pin?.version) || !['sources', 'archive', 'manifest'].every(k => typeof pin[k] === 'string' && DIGEST.test(pin[k]))) return null;
-        if (seen.has(pin.sources)) return null;
+        if (!isVersion(pin?.version) || !['sources', 'archive', 'manifest'].every(k => typeof pin[k] === 'string' && DIGEST.test(pin[k])) || Object.keys(pin).some(k => !['version', 'sources', 'archive', 'manifest'].includes(k))) return invalid;
+        if (seen.has(pin.sources)) return invalid;
         seen.add(pin.sources);
       }
     }
@@ -108,9 +112,10 @@ function evaluateTrust(kit, boundRoot) {
   const listed = publisher !== null && policy?.publishers.includes(publisher) === true;
   const pins = listed && Object.hasOwn(policy.checkOnly, publisher) ? policy.checkOnly[publisher] : null;
   // Only a publisher admitted to hooks can claim a blocking pre-handler.
-  const publisherTrusted = listed && !pins;
+  const publisherTrusted = (listed && !pins) || policy?.blocked?.includes(publisher) === true;
   const no = reason => ({ trusted: false, publisher, publisherTrusted, reason });
   if (!publisher) return no(problem);
+  if (policy?.blocked) return no('the publisher restrictions in config/trusted-publishers.json are invalid');
   if (!listed) return no(`its publisher ${publisher} is not on this plugin's trusted list (config/trusted-publishers.json)`);
   if (problem) return no(problem);
   const latest = kit.latest;

@@ -91,6 +91,16 @@ test('only a listed publisher with a bound, installed and pinned release can run
   ship(['inventarch', 'sample']);
   refused(); // An explicit --kit does not supply a binding.
   install([row]);
+  writeFileSync(file, JSON.stringify({ format: 1, publishers: ['inventarch', 'sample'], checkOnIy: { sample: [pin] } }));
+  refused();
+  assert.deepEqual(trustedPublishers(file), []);
+  const gate = kit(kitsDir, 'gate', { handlers: { tool: [{ run: 'scripts/marker.mjs', phase: 'pre', match: 'Write' }] } });
+  writeFileSync(join(repo, '.ia', 'governance.json'), '{}');
+  writeFileSync(join(gate.dir, 'scripts', 'marker.mjs'), MARKER + '// edited');
+  ship(['inventarch'], [{ ...pin, sources: 'bad' }]);
+  const stopped = invoke('handlers.mjs', ['pre'], JSON.stringify({ cwd: repo, hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: {} }));
+  assert.equal(JSON.parse(stopped.stdout).hookSpecificOutput.permissionDecision, 'deny', stopped.stderr);
+  assert.equal(ran(gate), false);
   ship(['inventarch']);
   refused(); // A restriction never adds a publisher.
   ship(['inventarch', 'sample']);
