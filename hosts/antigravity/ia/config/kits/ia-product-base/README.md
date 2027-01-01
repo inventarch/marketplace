@@ -20,3 +20,7 @@ No workspace may compose another system that mints `prd`. Product and engineerin
 ## License
 
 Apache-2.0.
+
+## Review result
+
+Use `delivery.product-prd` for the whole offline procedure. Draft or revise a PRD with one evidence row per requirement and explicit gaps. The native `@template ia-product-base-prd-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

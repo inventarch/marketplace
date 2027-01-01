@@ -42,3 +42,7 @@ Neither declared check opens `template.resource`. Report both template laws as *
 ## License
 
 Apache-2.0.
+
+## Review result
+
+The native `@template ia-design-base-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

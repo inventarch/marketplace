@@ -1,0 +1,43 @@
+#! ia 1.0
+
+@capability product-prd
+  meaning
+    says "Draft or revise a PRD with one evidence row per requirement and explicit gaps."
+    answers "What does delivery.product-prd provide offline?"
+  composition
+    playbooks [@playbook product-prd]
+    checks [@check product-check-validate, @check check-prds]
+  execution
+    effects [read, local-write]
+
+@playbook product-prd
+  meaning
+    says "Draft or revise a PRD with one evidence row per requirement and explicit gaps."
+    answers "How should an agent perform product-prd?"
+  subject
+    subject-word prd
+  cognition
+    orient
+      primary Attention
+      Attention means "Use ia inspect <identity> --json for permitted record fields. Read the owning workspace, existing PRD revision, applicable rules and admitted specs and decisions."
+      Inference means "Distinguish the canonical body from a discovery link. Keep current KB placement unless an owner has approved a change."
+      Decision means "Stop on ambiguous custody or an inaccessible body. Never silently move a document."
+      Learning means "Identify any existing seal or superseded evidence before editing."
+    plan
+      primary Inference
+      Attention means "Apply product-guide-prd, product-prd-decomposition-boundary and product-prd-body-pinning. Set status draft for new records. Ask the owner for missing non-goals. List problem, goals, non-goals and requirements with stable IDs."
+      Inference means "Map each requirement to a permitted, non-withdrawn spec or decision. Mark missing or withdrawn targets as gaps."
+      Decision means "For a changed approved subject prepare a new draft. Never reuse a prior seal or promote the draft."
+      Learning means "Plan check-prds plus a separate per-requirement trace review."
+    act
+      primary Decision
+      Attention means "Draft the PRD and a matrix of requirement, target, revision and coverage. Keep organization-specific sections optional."
+      Inference means "Compare previous and new trace rows and flag removed coverage. Update any body digest only from the authorized body."
+      Decision means "Preview changes before a separately authorized digest-checked write. Leave ratification to the owner."
+      Learning means "Report unresolved requirements even when the record-level link check succeeds."
+    learn
+      primary Learning
+      Attention means "Run the declared offline checks where authorized: product-check-validate, check-prds. Report unavailable checks as unevaluated."
+      Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
+      Decision means "Read its headings with ia inspect template-system/template/template/ia-product-base-prd-result --json. Use @template ia-product-base-prd-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Learning means "Return the input revision, evidence, outstanding questions and next responsible role."

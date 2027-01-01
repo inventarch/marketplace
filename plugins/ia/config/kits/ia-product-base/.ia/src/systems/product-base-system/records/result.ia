@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template ia-product-base-prd-result
+  meaning
+    says "A draft prd result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a prd handoff contain?"
+  template
+    filename "results/prd-{{name}}.md"
+    parameters [name, problem, goals, exclusions, requirements, trace, evidence, status]
+    lines ["# PRD review: {{name}}", "", "## Problem", "{{problem}}", "", "## Goals", "{{goals}}", "", "## Exclusions", "{{exclusions}}", "", "## Requirements", "{{requirements}}", "", "## Trace", "{{trace}}", "", "## Evidence", "{{evidence}}", "", "## Status", "{{status}}", ""]

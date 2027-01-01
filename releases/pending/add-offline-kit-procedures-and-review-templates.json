@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Add offline kit procedures and review templates",
+  "summary": "Add approval, product, Git and Slack procedures, per-kit result templates, cross-kit ownership checks and a provider-neutral draft intake preview.",
+  "plugins": [
+    "ia"
+  ]
+}

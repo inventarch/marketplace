@@ -165,3 +165,7 @@ This release makes no conformance claim against the proposed contract baseline (
 ## Maintain the kit
 
 A change to any record here is a new kit release: bump `version` in `.ia/release.json`, record the release from the catalogue root, and run `node --test plugins/ia/tests/kit-method.test.mjs`; with `IA_CORE_TEST_CLI=<@inventarch/cli dist/main.js>` it also restores and validates the kit and repacks it against the recorded digest. A recorded release is never rewritten once published: adopted repositories pin its archive digest.
+
+## Review result
+
+The native `@template ia-method-plan-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

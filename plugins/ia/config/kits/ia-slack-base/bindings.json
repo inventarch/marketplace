@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "recommend": {
+    "delivery.slack-intake": {
+      "capability": "slack-intake"
+    }
+  }
+}

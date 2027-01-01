@@ -1022,3 +1022,35 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. Defer the hosted server from public-codex-account-connector. Keep the local door, host manifest retention and manually configured connections."
     rationale "Bundling the server initiates network contact before sign-in. Restore it after explicit sign-in and host behaviour are verified."
+
+@decision public-agent-catalogue
+  meaning
+    says "Adopt ia-agent as a distribution preset over nine independently versioned public kits. Use single-term catalogue names and retain published identifiers until a verified release migration."
+  work
+    title "Compose private agents from the public catalogue"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can private agents adopt public methods without losing existing workspace choices?"
+    decider "Operator"
+    choice "Select ia-method, ia-kb and ia-authoring by default. Offer ia-approval, ia-repo, ia-git, ia-product, ia-design and ia-slack separately. Preview effective providers before authorized application."
+    rationale "The composition keeps private grants and data with their owner while preserving existing kit releases, checks, system identities and task pins."
+
+@decision offline-agent-methods
+  meaning
+    says "Provide draft procedures and result templates without transferring execution authority."
+  work
+    title "Separate public methods from private actions"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "Which actions can a reusable kit perform for a private agent?"
+    decider "Operator"
+    choice "Offer local drafts, evidence and review steps. Reserve signing, sending, promotion and storage for explicit private decisions. Test shared message intake offline."
+    rationale "A provider can supply context without establishing the user's permissions. A shared activity key needs one public owner."

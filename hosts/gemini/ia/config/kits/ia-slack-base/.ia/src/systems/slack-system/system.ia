@@ -6,6 +6,8 @@
   describes "The public base Slack space settings system (inventarch/ia-slack-base-kit). It mints the slack-channel word, the settings record of one Slack space for one IA workspace: its display label and icon, channel name and bound conversation identifier, bound workspace reference and home locator, checkpoint approver and allowed member Slack user identifiers, serving app kind, opaque secret name, read allow-list, disclosure posture, allowed asks and rate caps. It carries the authoring guide, the five public channel governance rules, and the offline check-slack-channels verifier. It holds no Slack tokens, runs no network bridge, and grants no host authority."
   steward @agent slack-system-steward
   requires
+    - template-system
+    - agent-composition-system
     - agent-system
     - compliance-system
     - governance-system
@@ -31,7 +33,7 @@
     says "Accountable owner of slack-system vocabulary, canonical schema, authoring guidance, relationship consent, channel governance rules and offline channel settings check."
     answers "Who owns the slack-channel word and its public channel rules?"
   governance
-    applies [slack-channel, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [slack-channel, convention, law, contract, check, case, agent, mandate, distribution, template, capability, playbook]
 
 @mandate slack-system-stewardship
   meaning
