@@ -21,10 +21,10 @@
     "kits:install": "node plugins/ia/scripts/kit.mjs add inventarch/ia-method-kit . --apply && node plugins/ia/scripts/kit.mjs add inventarch/ia-kb-kit . --apply && node plugins/ia/scripts/kit.mjs add inventarch/ia-authoring-kit . --apply"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@inventarch/cli": "3.13.0",
     "ajv": "8.21.0",
-    "lefthook": "2.2.4"
+    "lefthook": "2.3.3"
   },
   "engines": {
     "node": ">=22.22.0 <23"
