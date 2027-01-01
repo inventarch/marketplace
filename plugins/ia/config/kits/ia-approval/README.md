@@ -26,4 +26,4 @@ Apache-2.0.
 
 ## Review result
 
-Use `delivery.approval-seal` for the whole offline procedure. Identify the required signers and verification gaps for a revision without signing or approving it. The native `@template approval-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
+Use `delivery.approval-seal` for the whole offline procedure. Identify the required signers and verification gaps for a revision without signing or approving it. The native `@template ia-approval-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

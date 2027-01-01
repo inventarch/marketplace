@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-method-kit",
   "version": "0.11.0",
-  "archive": "a5ce4a108557ff69afa4f8010eeed39414f399982c90e5e9a1d97275a5444b32",
+  "archive": "f91e0e334cfc71558a024adb320b416f1fc46becb480272b633a37ae8744e549",
   "records": [
     {
       "system": "ia-method",
@@ -512,7 +512,7 @@
     {
       "system": "ia-method",
       "word": "template",
-      "name": "plan-result"
+      "name": "ia-method-plan-result"
     }
   ],
   "offers": {

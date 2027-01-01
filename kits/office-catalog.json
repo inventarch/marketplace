@@ -4,7 +4,7 @@
   "repository": "https://github.com/inventarch/marketplace",
   "accountRequired": false,
   "cliVersion": "3.13.0",
-  "publicKitsPackage": "@inventarch/public-kits@1.11.0",
+  "publicKitsPackage": "@inventarch/public-kits@1.12.0",
   "spineStages": [
     "lobby",
     "design",
@@ -17,7 +17,7 @@
     {
       "id": "inventarch/ia-approval-kit",
       "folder": "ia-approval",
-      "version": "0.1.5",
+      "version": "0.2.0",
       "title": "IA Approval Base Kit",
       "summary": "Cryptographic record ratification (approval-system: approver, approval-rule, docket, approval) with offline Ed25519 and RFC 8785 JCS check-seal verification.",
       "license": "Apache-2.0",
@@ -27,19 +27,21 @@
         "ed25519-record-ratification",
         "check-seal"
       ],
-      "offers": [],
+      "offers": [
+        "delivery.approval-seal"
+      ],
       "checks": [
         "approval-check-validate",
         "check-seal"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
-      "pluginCommand": "node scripts/kit.mjs add inventarch/ia-approval-kit --apply",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-approval-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-authoring-kit",
       "folder": "ia-authoring",
-      "version": "0.1.10",
+      "version": "0.2.0",
       "title": "IA Authoring Kit",
       "summary": "Delivery lane default: author IA records, probe language admission, lower and qualify host plugins, and validate plugin catalogues.",
       "license": "Apache-2.0",
@@ -69,14 +71,14 @@
         "host-trigger-eval",
         "host-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-authoring-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-design-base-kit",
       "folder": "ia-design-base",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "title": "IA Design Base Kit",
       "summary": "Atomic design and pattern-lowering vocabulary (design-base-system: design-token, level, part, slot, pattern, recipe) with offline check-design-patterns verification.",
       "license": "Apache-2.0",
@@ -95,7 +97,7 @@
         "check-design-patterns",
         "design-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-design-base-kit --install --apply",
       "accountRequired": false
     },
@@ -118,14 +120,14 @@
         "work.dispatch-verify"
       ],
       "checks": [],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-dispatch-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-kb-kit",
       "folder": "ia-kb",
-      "version": "0.10.1",
+      "version": "0.11.0",
       "title": "IA Knowledge Base Kit",
       "summary": "Knowledge lane default: workspace placement outside ~/.ia, document-to-record binding, retrieval, maintenance, migration, and offline knowledge checks.",
       "license": "Apache-2.0",
@@ -155,14 +157,14 @@
         "kb-check-task-locators",
         "kb-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-kb-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-method-kit",
       "folder": "ia-method",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "title": "IA Method Kit",
       "summary": "Work lane default: the IA operating loop, provisional-foundation ceiling, four-phase playbooks for every public IA word, and advisory method reports.",
       "license": "Apache-2.0",
@@ -208,14 +210,14 @@
         "work.workspace"
       ],
       "checks": [],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-method-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-product-base-kit",
       "folder": "ia-product-base",
-      "version": "0.1.6",
+      "version": "0.2.0",
       "title": "IA Product Base Kit",
       "summary": "Product Requirement Document vocabulary (product-base-system: prd) with spec, decision, plan, docket, and approval traceability plus offline check-prds verification.",
       "license": "Apache-2.0",
@@ -226,19 +228,21 @@
         "prd-ratification-rules",
         "check-prds"
       ],
-      "offers": [],
+      "offers": [
+        "delivery.product-prd"
+      ],
       "checks": [
         "check-prds",
         "product-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
-      "pluginCommand": "node scripts/kit.mjs add inventarch/ia-product-base-kit --apply",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-product-base-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-repo-kit",
       "folder": "ia-repo",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "title": "IA Repository Structure Base Kit",
       "summary": "Repository structure vocabulary (repo-system: repository, layer, package, area), dependency-role grammar, spec citation consent rows, and offline check-layers verification.",
       "license": "Apache-2.0",
@@ -255,14 +259,14 @@
         "check-layers",
         "repo-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
       "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-repo-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-repo-law-kit",
       "folder": "ia-repo-law",
-      "version": "0.2.3",
+      "version": "0.3.0",
       "title": "IA Repository Law Kit",
       "summary": "Shared-repository operating law for multi-team repositories: worktree lanes and register, safe teardown, projected AGENTS.md, pinned IA version, Git hooks, and CI enforcement.",
       "license": "Apache-2.0",
@@ -273,18 +277,20 @@
         "git-hooks-and-ci-enforcement",
         "repo-law-check"
       ],
-      "offers": [],
+      "offers": [
+        "delivery.git-review"
+      ],
       "checks": [
         "repo-law-check"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
-      "pluginCommand": "node scripts/kit.mjs add inventarch/ia-repo-law-kit --apply",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-repo-law-kit --install --apply",
       "accountRequired": false
     },
     {
       "id": "inventarch/ia-slack-base-kit",
       "folder": "ia-slack-base",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "title": "IA Slack Base Kit",
       "summary": "Slack space settings vocabulary (slack-system: slack-channel), five channel governance rules, and offline check-slack-channels verification.",
       "license": "Apache-2.0",
@@ -294,13 +300,15 @@
         "slack-channel-governance",
         "check-slack-channels"
       ],
-      "offers": [],
+      "offers": [
+        "delivery.slack-intake"
+      ],
       "checks": [
         "check-slack-channels",
         "slack-check-validate"
       ],
-      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.11.0 --apply --yes",
-      "pluginCommand": "node scripts/kit.mjs add inventarch/ia-slack-base-kit --apply",
+      "installCommand": "npx -y -p @inventarch/cli@3.13.0 -- ia install --package @inventarch/public-kits@1.12.0 --apply --yes",
+      "pluginCommand": "node scripts/kit.mjs bind inventarch/ia-slack-base-kit --install --apply",
       "accountRequired": false
     }
   ]

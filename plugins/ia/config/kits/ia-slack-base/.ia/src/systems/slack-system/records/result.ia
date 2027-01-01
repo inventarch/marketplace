@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template intake-result
+@template ia-slack-base-intake-result
   meaning
     says "A draft intake result for local review. Rendering does not authorize a write or delivery."
     answers "What should a intake handoff contain?"

@@ -3,6 +3,8 @@ import { existsSync, realpathSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { makeKit } from './helpers/fixtures.mjs';
+import { publishBindings, readBindings } from '../scripts/lib/binding.mjs';
 import { run } from '../scripts/kit.mjs';
 import { byName, catalogue } from '../scripts/lib/catalogue.mjs';
 import { DEFAULT_KITS_DIR, findKit, listKits } from '../scripts/lib/kit.mjs';
@@ -80,6 +82,33 @@ test('required checks cannot fall through to general delivery', t => {
   assert.equal(agent('--with', 'ia-repo', '--require', 'check-layers').status, 'preview');
   assert.throws(() => agent('--with', 'ia-connect'), /Unknown/);
   assert.equal(existsSync(file), false);
+});
+
+test('a private kit folder still resolves when a public alias has the same name', t => {
+  const { root } = fixture(t);
+  const folder = join(root, 'kits');
+  makeKit(folder, { folder: 'ia-repo-law', id: 'inventarch/ia-repo-law-kit' });
+  makeKit(folder, { folder: 'ia-git', id: 'acme/ia-git-kit' });
+  assert.equal(findKit('ia-git', folder).id, 'acme/ia-git-kit');
+  assert.equal(findKit('inventarch/ia-repo-law-kit', folder).id, 'inventarch/ia-repo-law-kit');
+});
+
+test('an unrelated unselected replacement does not block the core preset', t => {
+  const { agent, packages, save } = fixture(t);
+  save({ packages: [...packages.filter(k => k.id !== byName('ia-git').id), { id: 'inventarch/ia-git-kit' }] });
+  assert.equal(agent().status, 'preview');
+  assert.equal(agent('--with', 'ia-git').status, 'refused');
+});
+
+test('a binding writer cannot race the last preset comparison', t => {
+  const { root, file } = fixture(t, { bindings: {} });
+  const pending = readBindings(root);
+  publishBindings(root, pending, { beforeWrite() {
+    const second = readBindings(root);
+    second.bindings['work.task'] = [local];
+    assert.throws(() => publishBindings(root, second, { timeoutMs: 0 }), /timed out/);
+  } });
+  assert.deepEqual(JSON.parse(readFileSync(file)).bindings, {});
 });
 
 test('package carrier works, mismatched release and mixed identity block', t => {

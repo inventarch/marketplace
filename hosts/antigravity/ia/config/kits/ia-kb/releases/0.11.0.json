@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-kb-kit",
   "version": "0.11.0",
-  "archive": "ccf2f7588fadce5857a45326558e7933c7d586d62cca67875b7a6358a9c2c6df",
+  "archive": "ea2f84c2bb642a18d891cdf523215e16d8fce38b5a6ffafa444985e50ebef31d",
   "records": [
     {
       "system": "ia-kb",
@@ -382,7 +382,7 @@
     {
       "system": "ia-kb",
       "word": "template",
-      "name": "kb-source-result"
+      "name": "ia-kb-source-result"
     }
   ],
   "offers": {

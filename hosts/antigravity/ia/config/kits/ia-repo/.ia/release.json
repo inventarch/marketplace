@@ -48,8 +48,8 @@
   "description": "The public base repository structure kit (repo-system): the repository, layer, package and area words with their canonical schemas, authoring guidance, public dependency-role grammar, citation consent rows, the plain offline repo-structure procedure (delivery.repo-structure), and the offline check-layers verifier.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "bd6a184242c104ca226fb65bad1afe7926b4348b",
+    "commit": "a27e2ab55a741d3df62b4f543e2f317145cdfa60",
     "recipe": "ustar-v1",
-    "epoch": 1798576724
+    "epoch": 1798839689
   }
 }

@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template plan-result
+@template ia-method-plan-result
   meaning
     says "A draft plan result for local review. Rendering does not authorize a write or delivery."
     answers "What should a plan handoff contain?"

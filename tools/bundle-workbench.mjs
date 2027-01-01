@@ -58,7 +58,7 @@ assert.equal(steps.length,16);
 const packet=['knowledge.structure · '+release.id+'@'+release.version+' · '+key+' · Read only',...steps].join('\n')+'\n';
 if(refresh){
   const prior=json(join(folder,'build.json'));
-  assert.equal(prior.door,PINNED);
+  assert.equal(prior.door,DOOR_VERSION);
   assert.deepEqual(prior.bases,bases);
   assert.equal(prior.htmlSha256,digest(bundle));
   assert.equal(prior.toolsSha256,digest(read(join(folder,'tools.json'))));

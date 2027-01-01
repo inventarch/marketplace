@@ -227,12 +227,11 @@ export function listKits(dir) {
 // A kit by id (inventarch/<name>-kit) or by folder.
 export function findKit(ref, dir) {
   const kits = listKits(dir);
+  // Explicit identities and existing folder bindings predate public shorthand.
+  const exact = kits.find(k => k.id === ref) ?? kits.find(k => k.folder === ref);
+  if (exact) return exact;
   const alias = byName(ref);
-  const published = alias && kits.find(k => k.id === alias.id);
-  if (published && kits.some(k => k.folder === ref && k.id !== alias.id))
-    throw new KitError('Ambiguous catalogue name ' + ref + '. Use a full kit id.', 'IA-CORE-CONFLICT');
-  if (published) return published;
-  const kit = kits.find(k => k.id === ref) ?? kits.find(k => k.folder === ref);
+  const kit = alias && kits.find(k => k.id === alias.id);
   if (!kit) throw new KitError(`no kit ${ref} is carried by this plugin or installed in the IA home; known: ${kits.map(k => k.id).join(', ') || 'none'}`, 'IA-CORE-KIT-UNKNOWN');
   return kit;
 }

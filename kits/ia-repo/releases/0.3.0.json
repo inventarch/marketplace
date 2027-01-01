@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-repo-kit",
   "version": "0.3.0",
-  "archive": "8da0545362857b7c40e5d4baef0ebee3405213e289dd991dbaf1543e62647466",
+  "archive": "cdc7bba1f49534eee5b88dabcfff325e85b9fd227b47c96aac741fc706bfe826",
   "records": [
     {
       "system": "repo-system",
@@ -182,7 +182,7 @@
     {
       "system": "repo-system",
       "word": "template",
-      "name": "structure-result"
+      "name": "ia-repo-structure-result"
     }
   ],
   "offers": {

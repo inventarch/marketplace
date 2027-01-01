@@ -40,6 +40,15 @@ test('an export cannot grant authority, change subjects or include an outsider',
   assert.ok(!JSON.stringify(safe).includes(text));
 });
 
+test('Teams channel links retain message metadata, never arbitrary query data', () => {
+  const allowedOrigin = 'https://teams.microsoft.com';
+  const permalink = allowedOrigin + '/l/message/C/1.0?groupId=G&tenantId=S&createdTime=123&parentMessageId=1.0';
+  const read = link => intake(teams, { ...policy('teams'), allowedOrigin, permalink: link });
+  assert.equal(read(permalink).source.link, permalink);
+  for (const link of [permalink + '&other=x', permalink + '&tenantId=S', permalink.replace('tenantId=S', 'tenantId=X'), permalink + '#fragment'])
+    assert.equal(read(link).status, 'blocked');
+});
+
 test('unknown providers, HTML, duplicate IDs and mixed threads fail closed', () => {
   for (const patch of [{ provider: 'other' }, { messages: [teams.messages[0], teams.messages[0]] },
     { messages: [{ ...teams.messages[0], body: { contentType: 'html', content: text } }] },

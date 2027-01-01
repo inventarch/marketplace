@@ -185,7 +185,7 @@ function makeMinimalKit(parentDir, folder, {
   return dir;
 }
 
-test('allowlist names exactly the 11 approved public bases (9 current + ia-system-kit + ia-dispatch-kit)', () => {
+test('allowlist names exactly the 11 approved public bases (10 current + ia-system-kit)', () => {
   assert.deepEqual([...APPROVED_PUBLIC_BASES].sort(), [
     'inventarch/ia-approval-kit',
     'inventarch/ia-authoring-kit',
@@ -212,11 +212,14 @@ test('marketplace kits pass blocking 0.x layering, offers (incl. ia-repo and ia-
   assert.equal(code, 0, stderr + stdout);
   const report = JSON.parse(stdout);
   assert.equal(report.status, 'passed');
-  assert.equal(report.kits.length, 9);
+  assert.equal(report.kits.length, 10);
   const repoKit = report.kits.find(k => k.id === 'inventarch/ia-repo-kit');
   assert.ok(repoKit && repoKit.offers > 0, 'ia-repo must offer at least one runnable key');
   const designBaseKit = report.kits.find(k => k.id === 'inventarch/ia-design-base-kit');
   assert.ok(designBaseKit && designBaseKit.offers >= 2, 'ia-design-base must offer its runnable plain procedures');
+  const dispatchKit = report.kits.find(k => k.id === 'inventarch/ia-dispatch-kit');
+  assert.ok(dispatchKit && dispatchKit.offers === 3, 'ia-dispatch must offer three runnable keys');
+  assert.equal(dispatchKit.runsCode, false, 'ia-dispatch must be pure .ia (runsCode: false)');
 });
 
 test('0.x private kit depending on an Apache-2.0 non-base optional kit (ia-grill) is BLOCKED', { skip: SKIP_CLI }, t => {
@@ -575,9 +578,10 @@ test('current ia-method, ia-repo, ia-design-base and ia-dispatch restore and adm
     adopt(ws, findKit('ia-method'), { cli: cliObj, env });
     adopt(ws, findKit('ia-repo'), { cli: cliObj, env });
     adopt(ws, findKit('ia-design-base'), { cli: cliObj, env });
+    adopt(ws, findKit('ia-dispatch'), { cli: cliObj, env });
 
     const wsFile = join(ws, '.ia', 'src', 'workspace.ia');
-    writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system ia-method, @system repo-system, @system design-base-system]'));
+    writeFileSync(wsFile, readFileSync(wsFile, 'utf8').replace(/systems \[([^\]]+)\]/, 'systems [$1, @system ia-method, @system repo-system, @system design-base-system, @system ia-dispatch]'));
 
     const validated = spawnSync(process.execPath, [CLI, 'validate', '--root', ws, '--json'], { env, encoding: 'utf8', windowsHide: true });
     assert.equal(validated.status, 0, `${base.version} validate: ${validated.stdout}${validated.stderr}`);

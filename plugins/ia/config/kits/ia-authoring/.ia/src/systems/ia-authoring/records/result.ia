@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template change-result
+@template ia-authoring-change-result
   meaning
     says "A draft change result for local review. Rendering does not authorize a write or delivery."
     answers "What should a change handoff contain?"

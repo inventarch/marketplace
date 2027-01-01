@@ -23,4 +23,4 @@ Apache-2.0.
 
 ## Review result
 
-Use `delivery.slack-intake` for the whole offline procedure. Turn an authorized Slack thread into proposed work and an unsent reply offline. The native `@template intake-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
+Use `delivery.slack-intake` for the whole offline procedure. Turn an authorized Slack thread into proposed work and an unsent reply offline. The native `@template ia-slack-base-intake-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

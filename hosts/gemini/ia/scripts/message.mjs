@@ -24,6 +24,18 @@ function normalize(thread) {
   return null;
 }
 
+function messageQuery(url, thread) {
+  if (!url.search) return true;
+  if (thread.provider !== 'teams' || !url.pathname.startsWith('/l/message/')) return false;
+  const fields = new Set(['groupId', 'tenantId', 'createdTime', 'parentMessageId']);
+  for (const [key, value] of url.searchParams) {
+    if (!fields.delete(key) || !identifier(value)) return false;
+    if (key === 'tenantId' && value !== thread.tenantId) return false;
+    if (key === 'parentMessageId' && value !== thread.rootId) return false;
+  }
+  return true;
+}
+
 export function intake(thread, policy) {
   const adapter = normalize(thread);
   if (!adapter) return refuse('unsupported-provider');
@@ -55,7 +67,7 @@ export function intake(thread, policy) {
     try {
       const url = new URL(link);
       if (typeof link !== 'string' || url.protocol !== 'https:' || url.username || url.password
-        || url.search || url.hash || url.origin !== policy.allowedOrigin) return refuse('unsafe-link');
+        || !messageQuery(url, thread) || url.hash || url.origin !== policy.allowedOrigin) return refuse('unsafe-link');
       source.link = url.href;
     } catch { return refuse('unsafe-link'); }
   }

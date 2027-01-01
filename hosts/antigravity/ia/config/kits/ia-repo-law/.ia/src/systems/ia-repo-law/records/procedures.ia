@@ -19,7 +19,7 @@
   cognition
     orient
       primary Attention
-      Attention means "Read branch, current lane and local repository settings. Use only authorized local state."
+      Attention means "Use ia inspect <identity> --json for permitted record fields. Read branch, current lane and local repository settings. Use only authorized local state."
       Inference means "Distinguish protected branches, detached worktrees and lanes with unmerged work."
       Decision means "Stop when the repository is ambiguous. Never change hooks or start a lane during review."
       Learning means "Record the existing hook manager and whether controls observe or enforce."
@@ -31,7 +31,7 @@
       Learning means "Plan repo-law-check and record any missing prerequisites."
     act
       primary Decision
-      Attention means "Inspect the existing lane register and repository policy."
+      Attention means "Inspect the lane register with node <kit>/scripts/repo-law.mjs lanes --json from the target checkout and read its repository policy."
       Inference means "Identify holds, unconfirmed work and gaps between local and CI checks."
       Decision means "Return proposed remedies only. Never run setup, start, finish, sweep, commit or push."
       Learning means "Preserve the current worktree and name the owner responsible for each hold."
@@ -39,5 +39,5 @@
       primary Learning
       Attention means "Run the declared offline checks where authorized: repo-law-check. Report unavailable checks as unevaluated."
       Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
-      Decision means "Use @template git-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Decision means "Use @template ia-repo-law-git-result for the local review result. Leave unresolved items visible and withhold dependent actions."
       Learning means "Return the input revision, evidence, outstanding questions and next responsible role."

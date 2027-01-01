@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-design-base-kit",
   "version": "0.3.0",
-  "archive": "20188a20acbb0440827edf67b05a060ef0bbba192ee19464a7c555d584ee4f21",
+  "archive": "862039cf5b276ee9d78b33eebf1ea7b5f4a9de6e50b354177ff27f70f5b0589a",
   "records": [
     {
       "system": "design-base-system",
@@ -242,7 +242,7 @@
     {
       "system": "design-base-system",
       "word": "template",
-      "name": "design-result"
+      "name": "ia-design-base-result"
     }
   ],
   "offers": {

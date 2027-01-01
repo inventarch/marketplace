@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-repo-law-kit",
   "version": "0.3.0",
-  "archive": "532824fc442a31f60d0588cff890bf3d275bd8bd262da06e2e8b52c1d2160636",
+  "archive": "12e5ce5b71005cbb311933c32947e78da620fcace137c0df95b69a9eff545259",
   "records": [
     {
       "system": "ia-repo-law",
@@ -167,7 +167,7 @@
     {
       "system": "ia-repo-law",
       "word": "template",
-      "name": "git-result"
+      "name": "ia-repo-law-git-result"
     }
   ],
   "offers": {

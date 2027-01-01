@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bindingsBytes, ENTRIES, readBindings, writeBindings } from './binding.mjs';
+import { bindingsBytes, ENTRIES, readBindings, publishBindings } from './binding.mjs';
 import { adopt, declaredAssets, findKit, homeKitsDir, installedKits, installForBind, installRemedy, KitError, kitBindings, kitInstallation, kitChecks, kitDelivery, kitDependencies, listKits, readDescriptor, readReleases, releaseRecords, sourcesDigest } from './kit.mjs';
 import { kitHandlers } from './handlers.mjs';
 import { kitTrust } from './trust.mjs';
@@ -252,7 +252,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   if (keyed) {
     const binding = keyed;
     let path = null;
-    if (apply) { data.bindings[key] = [binding]; path = writeBindings(root, data); }
+    if (apply) { data.bindings[key] = [binding]; path = publishBindings(root, data); }
     return { root, kit: kit.id, key, binding, previous: data?.bindings[key] ?? null, path, ...installed, applied: apply };
   }
   const added = [], already = [], kept = [];
@@ -265,7 +265,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   let path = null;
   if (apply && added.length) {
     for (const k of added) data.bindings[k] = [recommend[k]];
-    path = writeBindings(root, data);
+    path = publishBindings(root, data);
   }
   return { root, kit: kit.id, recommend, unbound, undeclared, [apply ? 'added' : 'wouldAdd']: added, already, kept, path, ...installed, applied: apply };
 }
@@ -299,7 +299,7 @@ export function rebindOp(fromRef, toRef, repo, { keys, apply = false } = {}) {
   if (wanted) for (const key of wanted) if (!Object.hasOwn(data.bindings, key)) refused.push({ key, reason: 'not bound in this repository' });
   if (refused.length) return { root, from, to: target.id, moved: [], refused, applied: false };
   let path = null;
-  if (apply && moved.length) path = writeBindings(root, data);
+  if (apply && moved.length) path = publishBindings(root, data);
   return { root, from, to: target.id, [apply ? 'moved' : 'wouldMove']: moved, refused, path, applied: apply && moved.length > 0 };
 }
 

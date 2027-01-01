@@ -18,6 +18,7 @@
 // name of another file or anything but a regular file, at most BINDINGS_LIMIT
 // bytes, and exact UTF-8.
 import { closeSync, constants, fstatSync, ftruncateSync, lstatSync, mkdirSync, openSync, readSync, statSync, writeSync } from 'node:fs';
+import { acquireClosureLock } from './closure-lock.mjs';
 import { join, resolve } from 'node:path';
 
 export const ENTRIES = ['work', 'delivery', 'knowledge'];
@@ -229,6 +230,16 @@ export function bindingsBytes(root, data) {
   const bytes = Buffer.from(JSON.stringify(out, null, 2) + '\n', 'utf8');
   if (bytes.length > BINDINGS_LIMIT) throw new BindingError(`${bindingsPath(root)} would hold more than ${BINDINGS_LIMIT} bytes: remove keys, candidates or precedence entries`, 'IA-CORE-BINDINGS-UNSAFE');
   return bytes;
+}
+
+// All CLI writers share this lock. Recheck a pending preset while holding
+// it and keep the low-level writer's descriptor and stale-content checks.
+export function publishBindings(root, data, { beforeWrite, timeoutMs } = {}) {
+  const guard = acquireClosureLock(join(root, '.ia', '.ia-bindings.lock'), { timeoutMs });
+  try {
+    beforeWrite?.();
+    return writeBindings(root, data);
+  } finally { guard.release(); }
 }
 
 // Writes the sidecar in place, as one whole file the reader admits, through a descriptor checked to be the sidecar: a

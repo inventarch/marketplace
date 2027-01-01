@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-approval-kit",
   "version": "0.2.0",
-  "archive": "83605c367f6b6a8e4e3f4f2fc340a3b9f1bf699444eb8abe4790e68e3d5bafad",
+  "archive": "de4f0cd0dce14c9a237fc7df49db5ce6db9e9490cbfac7fc638e9359b78c3861",
   "records": [
     {
       "system": "approval-system",
@@ -177,7 +177,7 @@
     {
       "system": "approval-system",
       "word": "template",
-      "name": "approval-result"
+      "name": "ia-approval-result"
     }
   ],
   "offers": {

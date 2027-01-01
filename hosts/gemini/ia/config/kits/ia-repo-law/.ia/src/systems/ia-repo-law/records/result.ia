@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template git-result
+@template ia-repo-law-git-result
   meaning
     says "A draft git result for local review. Rendering does not authorize a write or delivery."
     answers "What should a git handoff contain?"

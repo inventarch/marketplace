@@ -81,4 +81,4 @@ The release is recorded in `releases.json`, format 2. The sources digest covers 
 
 ## Review result
 
-The native `@template change-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
+The native `@template ia-authoring-change-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

@@ -1,12 +1,10 @@
 // ia-agent is a binding preset. No installers, handlers or checkers run here.
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { join } from 'node:path';
-import { bindingsBytes, readBindings, readBindingsSource, selectBinding, writeBindings } from './binding.mjs';
+import { bindingsBytes, readBindings, readBindingsSource, selectBinding, publishBindings } from './binding.mjs';
 import { byName, catalogue, preset, presetVersion } from './catalogue.mjs';
-import { acquireClosureLock } from './closure-lock.mjs';
 import { kitHandlers } from './handlers.mjs';
-import { DEFAULT_KITS_DIR, KitError, hostedKitPin, kitBindings, kitChecks, kitOnWrite, listKits, readLock, satisfies } from './kit.mjs';
+import { DEFAULT_KITS_DIR, KitError, canonicalKitId, hostedKitPin, kitBindings, kitChecks, kitOnWrite, listKits, readLock, satisfies } from './kit.mjs';
 import { kitProblems, workspaceRoot } from './kit-ops.mjs';
 import { readMethodPin } from './method-pin.mjs';
 import { pinRootFor, readPin } from './pin.mjs';
@@ -84,7 +82,8 @@ function plan(root, options) {
     const selected = kit.core || extra.includes(kit.name);
     const installed = rows.filter(row => row.id === kit.id);
     const target = `inventarch/${kit.name}-kit`;
-    if (kit.id !== target && ([...rows, ...entries].some(row => row.id === target) || Object.hasOwn(pin?.kits ?? {}, target)))
+    const present = installed.length || hostedKitPin(lock, kit.id) || Object.hasOwn(pin?.kits ?? {}, kit.id);
+    if ((selected || present) && kit.id !== target && ([...rows, ...entries].some(row => row.id === target) || Object.hasOwn(pin?.kits ?? {}, target)))
       blockers.push(`Unverified replacement identity: ${target}`);
     const current = installed.length === 1 && installed[0].version === kit.version
       && installed[0].archive === kit.archive && installed[0].manifest === kit.manifest
@@ -136,7 +135,7 @@ function plan(root, options) {
   // package to execute a method, even when its folder has a familiar name.
   const providers = new Set(routes.flatMap(r => [r.after?.kit, r.task?.kit]).filter(Boolean));
   for (const id of providers) {
-    const resolved = byName(id)?.id ?? id;
+    const resolved = canonicalKitId(id);
     const available = rows.filter(row => row.id === resolved);
     if (available.length > 1) blockers.push('Duplicate bound provider: ' + id);
     if (!available.length && !hostedKitPin(lock, resolved))
@@ -150,20 +149,18 @@ function plan(root, options) {
 export function agentOp(repo, options = {}) {
   const root = workspaceRoot(repo);
   if (options.apply && !options.digest) throw new UsageError('agent --apply requires --digest from a preview');
-  const { report } = plan(root, options);
+  const { report, data, proposed } = plan(root, options);
   if (report.blockers.length) return { ...report, status: 'refused', applied: false };
   if (!options.apply) return { ...report, status: 'preview', applied: false };
   if (report.digest !== options.digest) fail('Stale ia-agent preview. Preview again.');
   if (!report.routes.some(r => r.reason === 'add')) return { ...report, status: 'unchanged', applied: false };
-  const guard = acquireClosureLock(join(root, '.ia', '.ia-agent.lock'));
-  try {
+  data.bindings = proposed.bindings;
+  publishBindings(root, data, { beforeWrite() {
     const current = plan(root, options);
     if (current.report.digest !== options.digest) fail('Inputs changed during ia-agent apply. Preview again.');
-    current.data.bindings = current.proposed.bindings;
-    writeBindings(root, current.data);
-    const saved = readBindings(root);
-    if (!saved || !bindingsBytes(root, saved).equals(bindingsBytes(root, current.proposed)))
-      fail('Binding readback differs. Inspect the workspace before retrying.');
-    return { ...report, status: 'applied', applied: true };
-  } finally { guard.release(); }
+  } });
+  const saved = readBindings(root);
+  if (!saved || !bindingsBytes(root, saved).equals(bindingsBytes(root, proposed)))
+    fail('Binding readback differs. Inspect the workspace before retrying.');
+  return { ...report, status: 'applied', applied: true };
 }

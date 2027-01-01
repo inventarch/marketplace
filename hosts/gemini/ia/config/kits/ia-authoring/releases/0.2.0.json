@@ -2,7 +2,7 @@
   "format": 2,
   "kit": "inventarch/ia-authoring-kit",
   "version": "0.2.0",
-  "archive": "8361b92f73274fa04c2df86fa3946b898c4793e43fe7abfb78ade8cc30e78526",
+  "archive": "059093b9cc4800b4b9403250cd7703aeb977175470e2a3246d8b50a08c8398c5",
   "records": [
     {
       "system": "ia-authoring-catalogue",
@@ -188,6 +188,26 @@
       "system": "ia-authoring-host",
       "word": "contract",
       "name": "host-authoring"
+    },
+    {
+      "system": "ia-authoring-host",
+      "word": "convention",
+      "name": "host-plugin-bundle-cohesion"
+    },
+    {
+      "system": "ia-authoring-host",
+      "word": "convention",
+      "name": "host-plugin-collision-inventory"
+    },
+    {
+      "system": "ia-authoring-host",
+      "word": "convention",
+      "name": "host-plugin-mcp-lifecycle-coupling"
+    },
+    {
+      "system": "ia-authoring-host",
+      "word": "convention",
+      "name": "host-plugin-non-destructive-config"
     },
     {
       "system": "ia-authoring-host",
@@ -537,7 +557,7 @@
     {
       "system": "ia-authoring",
       "word": "template",
-      "name": "change-result"
+      "name": "ia-authoring-change-result"
     }
   ],
   "offers": {

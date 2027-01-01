@@ -201,9 +201,9 @@ const compliance = system => join('.ia', 'src', 'systems', system, 'records', 'c
 const EXPECT = {
   'workspace.ia': ['workspace', 'agent', 'mandate'],
   'systems/ia-authoring/system.ia': ['system', 'agent'],
+  'systems/ia-authoring/records/result.ia': ['template'],
   'systems/ia-authoring/records/capabilities.ia': ['capability'],
   'systems/ia-authoring/records/playbooks.ia': ['playbook'],
-  'systems/ia-authoring/records/result.ia': ['template'],
   'systems/ia-authoring/records/conventions.ia': ['convention'],
   'systems/ia-authoring/records/distribution.ia': ['distribution'],
   'systems/ia-authoring-record/system.ia': ['system', 'agent'],
@@ -286,7 +286,11 @@ test('every reference in a record resolves to a declared record or a public syst
   assert.deepEqual(unresolved, []);
   // Names a record cites in its text, such as authoring-scope, are kit records too.
   const cited = new Set();
-  for (const record of records) for (const m of record.body.join('\n').matchAll(/(?<![a-z0-9-])((?:authoring|host|catalogue)-[a-z0-9-]*[a-z0-9])(?![a-z0-9-])/g)) cited.add(m[1]);
+  for (const record of records) {
+    // "host-enforced" describes isolation here. Keep checking it as a name elsewhere.
+    const prose = record.body.join('\n').replace(/(?<![a-z0-9-])host-enforced isolation(?![a-z0-9-])/g, 'isolation');
+    for (const m of prose.matchAll(/(?<![a-z0-9-])((?:authoring|host|catalogue)-[a-z0-9-]*[a-z0-9])(?![a-z0-9-])/g)) cited.add(m[1]);
+  }
   const names = new Set(records.map(r => r.name));
   // Public words, ids and file names that are not records of the kit.
   const known = /^(?:authoring-(?:ia-rules|ia-model)|authoring-system|authoring-guide|host-trigger|host-feature|host-plugin|host-gate|authoring-worker-v1|authoring-probe-answers-v1)$/;
@@ -461,6 +465,67 @@ test('REQ-AUTH-04 failure: a release record that drifts from the sources is repo
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Check both the authored cells and the text that actually reaches an unbound caller.
+function checkQualificationGuidance(text) {
+  assert.doesNotMatch(text, /output verbatim/i);
+  assert.match(text, /before loading.*authorization.*isolation/i);
+  assert.match(text, /skip.*unqualified/i);
+  assert.match(text, /local stand-in.*timeout.*error.*invalid answer/i);
+  assert.match(text, /no other registration supplies the server.*before invoking/);
+  assert.match(text, /exit code.*observations/i);
+  assert.match(text, /withhold.*sensitive.*omitted/i);
+  assert.match(text, /raw commands.*transcripts/i);
+  assert.match(text, /preserve any known failure/i);
+  assert.match(text, /test marker confined to private.*does not fail the reporting check/i);
+  assert.match(text, /if the draft report contains the marker.*withhold that draft.*fail the reporting check/i);
+  assert.match(text, /separately screened summary.*reporting failure.*each case's status.*known failures/i);
+}
+
+test('host qualification protects session evidence through delivery', () => {
+  const records = readKit();
+  const cells = name => records.find(r => r.word === 'playbook' && r.name === name)
+    .body.filter(line => line.includes(' means ')).join('\n');
+  checkQualificationGuidance(cells('host-qualify'));
+  assert.match(cells('authoring-deliver'), /host-qualify.*sanitized report only/i);
+  const config = records.find(r => r.name === 'host-plugin-non-destructive-config');
+  const rule = field(config, 'governance', 'requires');
+  assert.match(rule, /isolation.*sanitized/i);
+  assert.match(rule, /never forward raw commands or output from qualification sessions/i);
+});
+
+test('the four host-plugin packaging hygiene conventions are declared, cited by playbooks and vendor-neutral', () => {
+  const records = readKit();
+  const expected = {
+    'host-plugin-bundle-cohesion': 'advisory',
+    'host-plugin-collision-inventory': 'blocking',
+    'host-plugin-mcp-lifecycle-coupling': 'blocking',
+    'host-plugin-non-destructive-config': 'blocking',
+  };
+  const citations = {
+    'host-lower': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling'],
+    'host-project': ['collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+    'host-qualify': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+    'catalogue-author': ['bundle-cohesion', 'collision-inventory', 'mcp-lifecycle-coupling', 'non-destructive-config'],
+  };
+  for (const [playbook, suffixes] of Object.entries(citations)) {
+    const record = records.find(r => r.word === 'playbook' && r.name === playbook);
+    assert.ok(record, playbook);
+    const cells = record.body.filter(line => line.includes(' means ')).join('\n');
+    for (const suffix of suffixes) {
+      const name = 'host-plugin-' + suffix;
+      assert.ok(cells.includes('(' + name + ')'), playbook + ' must cite ' + name);
+    }
+  }
+  for (const [name, severity] of Object.entries(expected)) {
+    const conv = records.find(r => r.word === 'convention' && r.system === 'ia-authoring-host' && r.name === name);
+    assert.ok(conv, `${name} declared in ia-authoring-host`);
+    assert.equal(field(conv, 'governance', 'severity'), severity, `${name}: severity`);
+    assert.equal(field(conv, 'subject', 'subject-word'), 'capability', `${name}: subject-word`);
+    assert.ok(unquote(field(conv, 'meaning', 'says'))?.length > 0, `${name}: says`);
+    assert.ok(unquote(field(conv, 'governance', 'requires'))?.length > 0, `${name}: requires`);
+  }
+});
+
 // -------------------------------------------- the catalogue's house rules
 
 // The rule each convention restates: for each source, the text it must still carry anywhere (a string or a pattern)
@@ -587,6 +652,28 @@ test('real CLI: the capabilities that need no workspace resolve unbound to their
         assert.deepEqual([packet.binding.via, packet.binding.capability, packet.closure.kit], ['unbound', capability, KIT_ID], label);
         assert.deepEqual(packet.instructions.map(c => [c.playbook, c.source]), Array(16).fill([`governance-system/definition/procedure/${capability}`, 'playbook']), `${label}: sixteen cells read by identity`);
         assert.deepEqual(packet.instructions.map(c => c.address.split('#')[1].split('/')[0]), ['orient', 'plan', 'act', 'learn'].flatMap(p => Array(4).fill(p)), `${label}: phase order`);
+        const delivered = packet.instructions.map(c => c.text).join('\n');
+        if (capability === 'host-lower') assert.match(delivered, /retired or derived, and why/);
+        if (capability === 'authoring-deliver') assert.match(delivered, /host-qualify.*sanitized report only/i);
+        if (capability === 'host-qualify') {
+          assert.match(delivered, /never the user's logged-in one/);
+          assert.match(delivered, /logged-in host.*--plugin-dir.*without installing/);
+          checkQualificationGuidance(delivered);
+          assert.match(delivered, /Require session evidence/);
+          assert.match(delivered, /untested cases unqualified/);
+        }
+        if (['host-qualify', 'catalogue-author'].includes(capability)) {
+          assert.match(delivered, /time(?:out|s out).*error.*invalid answer/i);
+          assert.match(delivered, /actual evidence.*fallback.*never credit the failed server/);
+        }
+        if (capability === 'host-evaluate') assert.match(delivered, /logged-in host.*host-trigger-sessions/);
+        if (['host-lower', 'host-project', 'host-qualify', 'catalogue-author'].includes(capability)) {
+          assert.match(delivered, /effective plugin, skill and MCP server names/);
+          assert.match(delivered, /hosts and catalogues checked.*could not be read/);
+          assert.match(delivered, /verified entry being updated/);
+          assert.match(delivered, /defer registration and publication/);
+          assert.match(delivered, /Scratch comparison grants no clearance/);
+        }
         assert.deepEqual(packet.missing.filter(m => ['instructions', 'delivery', 'record'].includes(m.kind)), [], label);
       }
     }

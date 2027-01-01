@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template approval-result
+@template ia-approval-result
   meaning
     says "A draft approval result for local review. Rendering does not authorize a write or delivery."
     answers "What should an approval handoff contain?"

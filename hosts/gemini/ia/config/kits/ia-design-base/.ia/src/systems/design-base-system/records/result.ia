@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template design-result
+@template ia-design-base-result
   meaning
     says "A draft design result for local review. Rendering does not authorize a write or delivery."
     answers "What should a design handoff contain?"
