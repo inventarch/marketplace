@@ -1305,7 +1305,7 @@
     },
     {
       "path": "plugins/ia/config/trusted-publishers.json",
-      "sha256": "41b0507c94d0449f62eb9b02c7bedf6c4e3b368379e4eeef0d12aceb32cdf86d"
+      "sha256": "26a298fdeb993187d0b0e6f403d038fc90853e4a8a16996c87902839aa9400b3"
     },
     {
       "path": "plugins/ia/config/workbench/build.json",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "plugins/ia/scripts/check.mjs",
-      "sha256": "aa31399beb13c8211e61ab0b9caedc1c020f03a9d91660f8e704e03f21c0d58d"
+      "sha256": "60e5052726473bf6315eb59d8a9b785c4bc292befd15d0ca6871ef52008b3fec"
     },
     {
       "path": "plugins/ia/scripts/codex-pre-tool.mjs",
@@ -1633,7 +1633,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/trust.mjs",
-      "sha256": "7d77f7e14978eea1d42f9095f1cf6b39ac24c74fbc624d3832df2cb91447b453"
+      "sha256": "00a600ecab111ae5bf5c5834d00b6d236ad4afbef6b1f41dd89f95aafe7918ea"
     },
     {
       "path": "plugins/ia/scripts/lib/workbench-activity.mjs",

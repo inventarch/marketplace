@@ -174,3 +174,9 @@ The ia-method kit now ships `onwrite.json` and `handlers.json`, and the ia plugi
 | **Work in the repositories from the lobby folder.** A conversation that starts in the owner's private lobby folder reaches the repositories of every project on the list, one after another. Each still needs the person's own word, and its own session, desk and permissions apply. Work that names no repository stays in the lobby folder. A name that two projects use for different repositories selects neither. The lobby folder is never a destination from elsewhere, and without confirmed IDs nothing changes. The owner asked for this on 2026-12-31. | Open for maintainer review | `public-lobby-start` |
 | **Use MCP door 3.13.1 by default.** Direct launches and unpinned workspaces use the patched door. Workbench honours exact 3.x project pins from 3.11.1. The CLI used to pack kits stays at 3.13.0. | Open for maintainer review | `public-door-patch` |
 | **Defer Office Connect in Codex.** Start the local door alone until explicit sign-in and host readiness are verified. Keep user configuration and manifest retention intact. | Open for maintainer review | `public-defer-codex-connector` |
+
+## Proposed limits on publisher trust
+
+| Choice | Standing | Record |
+|---|---|---|
+| **Limit additional trust to two pinned check releases.** Review the `flicent` entries in `checkOnly` for ordinary declared checks in workspaces that explicitly bind and install the matching release. The active list remains `inventarch` alone. A separate operator decision and plugin release are required before activation under `public-kit-trust`. | Proposed for operator review | `public-check-only-publishers` |
