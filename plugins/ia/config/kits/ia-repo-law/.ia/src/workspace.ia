@@ -5,7 +5,7 @@
     says "The seat workspace that composes the repository operating law kit's system with the public systems it builds on."
     answers "Which systems does the repository law kit workspace compose?"
   composition
-    systems [@system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system ia-repo-law]
+    systems [@system template-system, @system agent-composition-system, @system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system ia-repo-law]
     sources [".ia/src @authored"]
     steward @agent ia-repo-law-kit
 

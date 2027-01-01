@@ -5,7 +5,7 @@
     says "The seat workspace that composes the IA repository structure base kit's system with the public systems it builds on."
     answers "Which systems does the IA repo kit workspace compose?"
   composition
-    systems [@system agent-composition-system, @system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system repo-system]
+    systems [@system template-system, @system agent-composition-system, @system agent-system, @system compliance-system, @system governance-system, @system work-system, @system workspace-system, @system repo-system]
     sources [".ia/src @authored"]
     steward @agent ia-repo-kit
 

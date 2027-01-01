@@ -1,0 +1,101 @@
+#! ia 1.0
+
+@spec public-ia-agent-implementation
+  meaning
+    says "The public agent preset resolves the approved catalogue to existing releases, previews bindings and applies only reviewed additions."
+    answers "How does the preset preserve existing workspace providers and task pins?"
+  work
+    title "Public agent composition"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-agent.md"
+
+@spec public-ia-method-implementation
+  meaning
+    says "ia-method covers the Work procedure for orientation, planning, action selection, verification and learning."
+    answers "How does ia-method process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-method implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-method.md"
+
+@spec public-ia-kb-implementation
+  meaning
+    says "ia-kb covers finding, placing, explaining and maintaining durable knowledge."
+    answers "How does ia-kb process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-kb implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-kb.md"
+
+@spec public-ia-authoring-implementation
+  meaning
+    says "ia-authoring covers IA record authoring, host plugin conversion, projection and catalogue qualification."
+    answers "How does ia-authoring process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-authoring implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-authoring.md"
+
+@spec public-ia-approval-implementation
+  meaning
+    says "ia-approval covers record ratification through @approver, @approval-rule, @docket and @approval."
+    answers "How does ia-approval process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-approval implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-approval.md"
+
+@spec public-ia-repo-implementation
+  meaning
+    says "ia-repo covers the structural map expressed by @repository, @layer, @package and @area."
+    answers "How does ia-repo process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-repo implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-repo.md"
+
+@spec public-ia-git-implementation
+  meaning
+    says "ia-git covers the nine shared-repository operating laws, setup tooling and associated session behaviour inherited from ia-repo-law."
+    answers "How does ia-git process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-git implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-git.md"
+
+@spec public-ia-product-implementation
+  meaning
+    says "ia-product covers @prd and its requirement relationships."
+    answers "How does ia-product process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-product implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-product.md"
+
+@spec public-ia-design-implementation
+  meaning
+    says "ia-design covers @design-token, @level, @part, @slot, @pattern and @recipe."
+    answers "How does ia-design process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-design implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-design.md"
+
+@spec public-ia-slack-implementation
+  meaning
+    says "ia-slack covers offline @slack-channel settings for channels, groups and direct conversations."
+    answers "How does ia-slack process inputs, report failures and protect private workspace state?"
+  work
+    title "ia-slack implementation"
+    status draft
+    owner "InventArch maintainers"
+    source "docs/guide/agent/ia-slack.md"

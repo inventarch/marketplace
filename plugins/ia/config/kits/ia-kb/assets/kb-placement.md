@@ -25,3 +25,5 @@ Keep a body close to code when changes should be reviewed atomically with implem
 | `workspaces/<name>/` in a repository | Only a workspace released or adopted on its own, with its own `.ia/src`. |
 
 The nearest `.ia/src` decides which store a file belongs to, so keep any `workspaces/<name>/` folder apart from the scope folders the root's workspaces declare.
+
+For a cross-team PRD, use the designated product workspace only when the owner explicitly confirms custody. Keep one discovery link in the organisation KB. Without a designation, retain the KB body. Never migrate an existing body without authorization.

@@ -6,6 +6,8 @@
   describes "The public base product requirements system (inventarch/ia-product-base-kit). It mints the prd word, one Product Requirement Document record declaring problem statement, goals, non-goals, requirement clauses, lifecycle status and optional source locator and body digest, with consented relationships to @spec, @decision, @plan, @milestone, @task, @docket and @approval. It carries authoring guidance, ratification and decomposition rules, and the offline check-prds verifier. Proprietary PRD-to-spec procedures and external wiki connectors stay outside the public base; it grants no host authority."
   steward @agent product-base-system-steward
   requires
+    - template-system
+    - agent-composition-system
     - agent-system
     - compliance-system
     - governance-system
@@ -32,7 +34,7 @@
     says "Accountable owner of product-base-system vocabulary, canonical schema, authoring guidance, relationship consent, PRD ratification/traceability rules and offline PRD check."
     answers "Who owns the prd word?"
   governance
-    applies [prd, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [prd, convention, law, contract, check, case, agent, mandate, distribution, template, capability, playbook]
 
 @mandate product-base-system-stewardship
   meaning

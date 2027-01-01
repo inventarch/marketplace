@@ -21,7 +21,7 @@
 //                                                                          publishers with commas). It reads only, and runs no kit.
 // <repo> defaults to the IA workspace at or above the working folder. Every
 // command prints one JSON value. Exit 0, 1 on a refusal, 2 on bad usage.
-import { ENTRIES, readBindings, writeBindings } from './lib/binding.mjs';
+import { ENTRIES, readBindings, publishBindings } from './lib/binding.mjs';
 import { bundledForSource, canonicalKitId, findKit, hostedKitPin, installRemedy, KitError, kitBindings, kitInstallation, packageCarries, publicKitsPackage, readLock } from './lib/kit.mjs';
 import { isLanguageSource } from './lib/workbench-source.mjs';
 import { findWorkspace, parseArgs, printJson, refuse, UsageError } from './lib/workspace.mjs';
@@ -114,7 +114,7 @@ try {
       const current = data.bindings[key] ?? [];
       data.bindings[key] = options.add ? [...current.filter(c => !(c.kit === kit && c.capability === capability)), binding] : [binding];
     }
-    const path = writeBindings(root, data);
+    const path = publishBindings(root, data);
     printJson({ root, path, key, binding, candidates: command === 'default' ? 1 : data.bindings[key].length });
   } else if (command === 'precedence') {
     const { options, rest } = parseArgs(argv, { root: 'value' }, { positionals: 64 });
@@ -122,7 +122,7 @@ try {
     const root = workspace(options.root);
     const data = readBindings(root) ?? { bindings: {}, precedence: [], defaults: {} };
     data.precedence = [...new Set(rest)];
-    const path = writeBindings(root, data);
+    const path = publishBindings(root, data);
     printJson({ root, path, precedence: data.precedence });
   } else if (command === 'recommend') {
     // The repository chooses: a key it already binds, to this kit or another, is
@@ -145,7 +145,7 @@ try {
     let path = null;
     if (options.apply && added.length) {
       for (const key of added) data.bindings[key] = [recommend[key]];
-      path = writeBindings(root, data);
+      path = publishBindings(root, data);
     }
     printJson({ root, kit: kit.id, recommend, unbound, undeclared, [options.apply ? 'added' : 'wouldAdd']: added, already, kept, path, applied: Boolean(options.apply) });
   } else if (command === 'check') {

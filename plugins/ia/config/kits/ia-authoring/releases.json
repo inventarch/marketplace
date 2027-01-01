@@ -1,7 +1,7 @@
 {
   "format": 2,
   "kit": "inventarch/ia-authoring-kit",
-  "latest": "0.1.10",
+  "latest": "0.2.0",
   "releases": [
     {
       "version": "0.1.0",
@@ -144,6 +144,19 @@
       "source": {
         "repository": "https://github.com/inventarch/marketplace.git",
         "commit": "30cc096105addb271b5a88105506d95a743cae93"
+      }
+    },
+    {
+      "version": "0.2.0",
+      "archive": "059093b9cc4800b4b9403250cd7703aeb977175470e2a3246d8b50a08c8398c5",
+      "manifest": "8363de2be96fe35ef9b10052a779a5b4675303e034ca38116b47de30efb54c71",
+      "sources": "a43810461317002dfbb4f3fb611941e9f901cd39ccd0d647e56ed964c41bc128",
+      "language": "inventarch/language ^3.0.0",
+      "cli": "@inventarch/cli 3.13.0",
+      "file": "releases/0.2.0.json",
+      "source": {
+        "repository": "https://github.com/inventarch/marketplace.git",
+        "commit": "a27e2ab55a741d3df62b4f543e2f317145cdfa60"
       }
     }
   ]

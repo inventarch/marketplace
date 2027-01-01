@@ -23,4 +23,4 @@
     says "Owns the records of the IA methodology kit and reviews every change to them."
     answers "Who owns the IA methodology kit's records?"
   governance
-    applies [principle, law, convention, playbook, contract, check, case, capability, agent, distribution]
+    applies [principle, law, convention, playbook, contract, check, case, capability, agent, distribution, template]

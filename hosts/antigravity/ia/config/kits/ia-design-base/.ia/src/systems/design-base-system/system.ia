@@ -78,7 +78,7 @@
     says "Accountable owner of design-base-system vocabulary, canonical schemas, authoring guidance, relationship consent, atomic composition and structured UI template rules, plain offline procedures and offline design-pattern check."
     answers "Who owns the design-token, level, part, slot, pattern and recipe words?"
   governance
-    applies [design-token, level, part, slot, pattern, recipe, capability, playbook, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [design-token, level, part, slot, pattern, recipe, capability, playbook, convention, law, contract, check, case, agent, mandate, distribution, template]
 
 @mandate design-base-system-stewardship
   meaning

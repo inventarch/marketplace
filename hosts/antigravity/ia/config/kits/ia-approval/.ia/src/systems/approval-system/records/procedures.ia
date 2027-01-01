@@ -1,0 +1,43 @@
+#! ia 1.0
+
+@capability approval-seal
+  meaning
+    says "Identify the required signers and verification gaps for a revision without signing or approving it."
+    answers "What does delivery.approval-seal provide offline?"
+  composition
+    playbooks [@playbook approval-seal]
+    checks [@check approval-check-validate, @check check-seal]
+  execution
+    effects [read]
+
+@playbook approval-seal
+  meaning
+    says "Identify the required signers and verification gaps for a revision without signing or approving it."
+    answers "How should an agent perform approval-seal?"
+  subject
+    subject-word approval-rule
+  cognition
+    orient
+      primary Attention
+      Attention means "Use ia inspect <identity> --json for permitted record fields. Read the authorized target roster, applicable rules, docket and proposed subject revision. Never read signing secrets."
+      Inference means "Compare target and proposed revisions only with an authorized differential check. The declared single-workspace check cannot establish ratification against the target. Trust only target rules and enrolled public keys."
+      Decision means "Stop for unknown target, ambiguous classification or missing trusted roster. Do not accept a new key from the change itself."
+      Learning means "Note pending human merge and last-approver safeguards."
+    plan
+      primary Inference
+      Attention means "List matched rule identities and required quorum per rule."
+      Inference means "Group eligible accounts by distinct identity. Exclude stale or mismatched seals and duplicate signatures."
+      Decision means "Separate eligibility from actual ratification. Keep unknown signers unresolved."
+      Learning means "Plan verification of both unchanged and changed subjects."
+    act
+      primary Decision
+      Attention means "Inspect current seal statements and their revision and covered digests."
+      Inference means "Compare each verified statement with each answered rule and identify missing eligible signers."
+      Decision means "Return signer requirements and unmet checks only. Never sign, merge, change a rule or publish a key."
+      Learning means "Record missing evidence without including secrets."
+    learn
+      primary Learning
+      Attention means "Run the declared offline checks where authorized: approval-check-validate, check-seal. For revision comparison, separately authorize node <kit>/scripts/check-seal.mjs --repo <clone> --target <target> --head <head> --cli <pinned-cli> --json. Report comparison as unevaluated without this evidence."
+      Inference means "Distinguish schema admission, checker findings and human review. Never infer success from missing evidence."
+      Decision means "Use @template ia-approval-result for the local review result. Leave unresolved items visible and withhold dependent actions."
+      Learning means "Return the input revision, evidence, outstanding questions and next responsible role."

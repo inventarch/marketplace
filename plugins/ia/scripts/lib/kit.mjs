@@ -28,6 +28,7 @@ import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, re
 import { tmpdir, userInfo } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { byName } from './catalogue.mjs';
 import { ENTRIES } from './binding.mjs';
 import { PINNED, resolveCli, runIa } from './cli.mjs';
 import { kitRecordNames } from './records.mjs';
@@ -227,7 +228,11 @@ export function listKits(dir) {
 // A kit by id (inventarch/<name>-kit) or by folder.
 export function findKit(ref, dir) {
   const kits = listKits(dir);
-  const kit = kits.find(k => k.id === ref) ?? kits.find(k => k.folder === ref);
+  // Explicit identities and existing folder bindings predate public shorthand.
+  const exact = kits.find(k => k.id === ref) ?? kits.find(k => k.folder === ref);
+  if (exact) return exact;
+  const alias = byName(ref);
+  const kit = alias && kits.find(k => k.id === alias.id);
   if (!kit) throw new KitError(`no kit ${ref} is carried by this plugin or installed in the IA home; known: ${kits.map(k => k.id).join(', ') || 'none'}`, 'IA-CORE-KIT-UNKNOWN');
   return kit;
 }

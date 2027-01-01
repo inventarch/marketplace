@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "id": "inventarch/ia-product-base-kit",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "distribution": "workspace-system/definition/distribution/ia-product-base-distribution",
   "engine": "^0.1.1",
   "language": [
@@ -12,9 +12,11 @@
       "id": "inventarch/language",
       "range": "^3.0.0",
       "systems": [
+        "agent-composition-system",
         "agent-system",
         "compliance-system",
         "governance-system",
+        "template-system",
         "work-system",
         "workspace-system"
       ]
@@ -26,7 +28,15 @@
       "role": "documentation"
     },
     {
+      "path": "bindings.json",
+      "role": "asset"
+    },
+    {
       "path": "checks.json",
+      "role": "asset"
+    },
+    {
+      "path": "delivery.json",
       "role": "asset"
     },
     {
@@ -35,11 +45,11 @@
     }
   ],
   "license": "Apache-2.0",
-  "description": "The public base Product Requirement Document kit (product-base-system): the prd word with its canonical schema, authoring guide, ratification and decomposition rules, consented relationships to specs, decisions, plans, dockets and approvals, and the offline check-prds verifier.",
+  "description": "The public base Product Requirement Document kit (product-base-system): the prd word with its canonical schema, authoring guide, ratification and decomposition rules, consented relationships to specs, decisions, plans, dockets and approvals, and the offline check-prds verifier. Draft or revise a PRD with one evidence row per requirement and explicit gaps.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "7f320b757e608148aabc502b6cf705e1e563bf15",
+    "commit": "a27e2ab55a741d3df62b4f543e2f317145cdfa60",
     "recipe": "ustar-v1",
-    "epoch": 1798479422
+    "epoch": 1798839689
   }
 }

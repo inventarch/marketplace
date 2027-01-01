@@ -27,7 +27,7 @@ import { matches } from '../scripts/on-write.mjs';
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url));
 const KIT = join(PLUGIN, 'config', 'kits', 'ia-method');
 const KIT_ID = 'inventarch/ia-method-kit';
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 const FOUNDATION_AREAS = [
   ['foundation-area-authority', 'Who may act, and what enforces the rules?'],
   ['foundation-area-composition', 'How is the foundation composed and delivered?'],
@@ -143,7 +143,7 @@ test('every kit source is an LF IA 1.0 file, the kit text carries no CR and no m
   assert.deepEqual(readdirSync(SYSTEMS), ['ia-method'], 'one system');
 });
 
-test('the descriptor is the public 0.10.0 release of one system, and the distribution ships that system', () => {
+test('the descriptor is the public 0.11.0 release of one system, and the distribution ships that system', () => {
   const descriptor = readDescriptor(KIT);
   assert.equal(descriptor.id, KIT_ID);
   assert.equal(descriptor.version, VERSION);
@@ -389,11 +389,11 @@ test('the fourteen public foundation areas carry only area names and plain one-l
   }
 });
 
-test('the recorded release is 0.10.0 and lists the source records, with the sources digest and the CLI it was packed with (fails until the release is recorded)', () => {
+test('the recorded release is 0.11.0 and lists the source records, with the sources digest and the CLI it was packed with (fails until the release is recorded)', () => {
   const { kit: id, releases } = readReleases(KIT);
   const latest = releases.at(-1);
   assert.equal(id, KIT_ID);
-  assert.equal(latest.version, VERSION, 'record the 0.10.0 release');
+  assert.equal(latest.version, VERSION, 'record the 0.11.0 release');
   assert.equal(readDescriptor(KIT).version, latest.version);
   assert.deepEqual(releaseRecords(KIT, latest), kitRecordNames(KIT));
   assert.equal(latest.sources, sourcesDigest(KIT), 'the kit sources changed since the recorded release: bump the version in .ia/release.json and record the release');
@@ -503,7 +503,7 @@ test('real CLI: the CLI\'s public vocabulary is the 30 record words and 14 taxon
 test('real CLI: the sources repack to the recorded release (opt-in: IA_CORE_TEST_CLI; fails until the release is recorded)', { skip: SKIP }, async () => {
   const { resolveCli } = await import('../scripts/lib/cli.mjs');
   const cli = resolveCli(KIT, { env: { IA_CLI_PATH: CLI } });
-  assert.equal(kit().latest.version, VERSION, 'record the 0.10.0 release');
+  assert.equal(kit().latest.version, VERSION, 'record the 0.11.0 release');
   const built = packRelease(kit(), kit().latest, cli);
   built.cleanup();
 });

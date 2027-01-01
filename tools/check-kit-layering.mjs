@@ -6,13 +6,13 @@
 //      (so Apache-2.0 optional kits outside the 11 approved bases can never masquerade as public bases).
 //   2. Prospective `runsCode: false` refuses any unexempted executable script or handler sidecar in any kit and refuses
 //      stale exemptions once legacy evaluators migrate out.
-//   3. Runnable offers (`offers.length > 0`, dec-004) are enforced blocking for every kit not on the explicit legacy
-//      empty-offers migration list (specifically enforcing offers.length > 0 on ia-method, ia-kb, ia-authoring, ia-repo,
-//      and any newly added public base).
+//   3. Public kits own distinct exact keys, supply an output template and expose runnable procedures.
+//      A wildcard and a more specific activity can coexist.
 //
 // Usage:
 //   node tools/check-kit-layering.mjs [--root <repo>] [--cli <@inventarch/cli dist/main.js>] [--strict-offers] [--marketplace-only] [<kit-dir> ...]
 // Exit 0 on pass, 1 on blocking findings, 2 on usage or CLI resolution errors.
+import { catalogue } from '../plugins/ia/scripts/lib/catalogue.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -70,15 +70,8 @@ export const LEGACY_CHECK_COMMAND_EXEMPTIONS = Object.freeze({
   }),
 });
 
-// Explicit legacy vocabulary/law bases awaiting their Wave 2-4 plain procedures (strict dec-004).
-// ia-repo (`delivery.repo-structure` -> `repo-structure`) and ia-design-base (`delivery.design-base` -> `design-base`,
-// `delivery.design-template` -> `design-template`) are NOT exempt.
-export const LEGACY_EMPTY_OFFERS_EXEMPT = Object.freeze([
-  'inventarch/ia-approval-kit',
-  'inventarch/ia-product-base-kit',
-  'inventarch/ia-repo-law-kit',
-  'inventarch/ia-slack-base-kit',
-]);
+// Retain the exported name for existing callers. All nine kits now provide procedures.
+export const LEGACY_EMPTY_OFFERS_EXEMPT = Object.freeze([]);
 
 const posix = path => path.split('\\').join('/');
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -379,7 +372,8 @@ function readDeclaredCapabilitiesAndPlaybooks(kitDir) {
   const srcRoot = join(kitDir, '.ia', 'src');
   const capabilities = new Map();
   const playbooks = new Set();
-  if (!existsSync(srcRoot)) return { capabilities, playbooks };
+  const results = new Set();
+  if (!existsSync(srcRoot)) return { capabilities, playbooks, results };
   const visit = dir => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = join(dir, entry.name);
@@ -391,6 +385,15 @@ function readDeclaredCapabilitiesAndPlaybooks(kitDir) {
           if (!head) continue;
           const [, word, name] = head;
           if (word === 'playbook') playbooks.add(name);
+          if (word === 'template' && name.endsWith('-result')) {
+            const match = /^    lines (\[.*\])[ \t]*$/m.exec(block);
+            if (match) {
+              try {
+                const lines = JSON.parse(match[1]);
+                if (lines.every(line => typeof line === 'string') && lines.some(line => line.trim())) results.add(name);
+              } catch { /* Malformed output cannot satisfy the result contract. */ }
+            }
+          }
           if (word === 'capability') {
             const refs = [...block.matchAll(/@playbook\s+([a-z0-9][a-z0-9-]*)/g)].map(m => m[1]);
             capabilities.set(name, refs);
@@ -400,7 +403,7 @@ function readDeclaredCapabilitiesAndPlaybooks(kitDir) {
     }
   };
   visit(srcRoot);
-  return { capabilities, playbooks };
+  return { capabilities, playbooks, results };
 }
 
 export function runIaKitCheck(cliEntry, targets) {
@@ -464,6 +467,7 @@ export function checkKitLayering({
 
   const findings = [];
   const summary = [];
+  const owners = new Map();
 
   for (const dir of kitDirs) {
     const iaReport = iaByDir.get(dir) ?? null;
@@ -545,13 +549,24 @@ export function checkKitLayering({
     // 4. Runnable offers check (strict dec-004).
     const bindingsPath = join(dir, 'bindings.json');
     let offers = [];
+    const declared = readDeclaredCapabilitiesAndPlaybooks(dir);
+    if (catalogue.some(row => row.id === id) && !declared.results.size) {
+      findings.push({ kit: id, dir: posix(dir), code: 'RESULT_TEMPLATE_MISSING',
+        message: id + ' requires a native *-result template with output lines' });
+    }
     if (existsSync(bindingsPath)) {
       try {
         const bindings = readJson(bindingsPath);
         const recommend = bindings?.recommend && typeof bindings.recommend === 'object' ? bindings.recommend : {};
         offers = Object.keys(recommend).sort();
-        const { capabilities, playbooks } = readDeclaredCapabilitiesAndPlaybooks(dir);
+        const { capabilities, playbooks } = declared;
         for (const [key, binding] of Object.entries(recommend)) {
+          if (isApprovedBase) {
+            const owner = owners.get(key);
+            if (owner && owner !== id) findings.push({ kit: id, dir: posix(dir), code: 'DUPLICATE_PUBLIC_KEY',
+              message: key + ' offered by both ' + owner + ' and ' + id });
+            else owners.set(key, id);
+          }
           const cap = typeof binding === 'string' ? binding : binding?.capability;
           if (!cap || !capabilities.has(cap)) {
             findings.push({
