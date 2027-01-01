@@ -37,10 +37,10 @@ export function engineeringDraft(root,workspace){
 
 @mandate engineering-desk-mandate
   meaning
-    says "What the engineering desk may do in ${workspace}: read, change the listed paths and run the checks that ${deskFile} lists for it."
+    says "What the engineering desk may do in ${workspace}: read, change the listed paths, build, test and commit them, and open the pull request. Without a sandbox it runs only the checks that ${deskFile} lists."
     answers "What may the engineering desk change and run?"
   governance
-    requires "Leave review and approval to someone who did not make the change. Push, merge, release or deploy only through a person's own word for that step."
+    requires "Leave review and approval to someone who did not make the change. Push only this work's own branch, with ia_lobby_publish. Merge, release or deploy only through a person's own word for that step."
   authority
     participant @agent engineering-desk
     moves [Observation, Verification, Synthesis, Delegation, Execution]
@@ -55,7 +55,7 @@ export function engineeringDraft(root,workspace){
     agent @agent engineering-desk
     mode delegated
   execution
-    effects [read, local-write]
+    effects [read, local-write, external-write]
     input engineering-change-request-v1
     outcomes engineering-change-v1
 `;

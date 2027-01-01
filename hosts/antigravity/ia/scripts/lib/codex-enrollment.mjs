@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { digest } from './workbench-source.mjs';
 import { lookup } from './codex-route.mjs';
 import { CONTRACT,enrolled, LOADED, LobbyError } from './lobby-contract.mjs';
+import { noteBranches } from './desk-git.mjs';
 import { temporaryDoor,temporaryEvidence } from './temporary-door.mjs';
 
 // Local coordination evidence, never an authorization credential. The operator
@@ -116,6 +117,8 @@ export function enrollment(home){
     }else if(name==='ia_session'){
       state.session=packet?.sessionId&&packet.workspace&&typeof packet.root==='string'&&!relative(selection.root,packet.root)
         ?{owner:packet.workspace,id:digest(packet.sessionId),at:Date.now(),temporary:result[temporaryEvidence]}:undefined;
+      // Without this note a desk can change files and no branch.
+      if(state.session)try{noteBranches(home,thread,selection.root)}catch{ /* no Git checkout */ }
     }else if(name==='ia_method'){
       if(state.session&&state.owner===state.session.owner){
         try{state.method=resolved(packet,selection,state.policy)}catch{delete state.method}
