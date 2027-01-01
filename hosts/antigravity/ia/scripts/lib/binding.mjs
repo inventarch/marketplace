@@ -18,6 +18,7 @@
 // name of another file or anything but a regular file, at most BINDINGS_LIMIT
 // bytes, and exact UTF-8.
 import { closeSync, constants, fstatSync, ftruncateSync, lstatSync, mkdirSync, openSync, readSync, statSync, writeSync } from 'node:fs';
+import { acquireClosureLock } from './closure-lock.mjs';
 import { join, resolve } from 'node:path';
 
 export const ENTRIES = ['work', 'delivery', 'knowledge'];
@@ -231,6 +232,21 @@ export function bindingsBytes(root, data) {
   return bytes;
 }
 
+// All CLI writers share this lock. Recheck a pending preset while holding
+// it and keep the low-level writer's descriptor and stale-content checks.
+export function publishBindings(root, data, { beforeWrite, timeoutMs } = {}) {
+  const path = join(root, '.ia', '.ia-bindings.lock');
+  let guard;
+  try { guard = acquireClosureLock(path, { timeoutMs }); }
+  catch (error) {
+    throw new BindingError(`Cannot lock ${path}. Ask the workspace owner to verify the previous writer and the bindings before retrying. ${error.message}`, 'IA-CORE-BINDINGS-CHANGED');
+  }
+  try {
+    beforeWrite?.();
+    return writeBindings(root, data);
+  } finally { guard.release(); }
+}
+
 // Writes the sidecar in place, as one whole file the reader admits, through a descriptor checked to be the sidecar: a
 // result over BINDINGS_LIMIT bytes, a root that is not a folder or a linked .ia is refused before anything is touched;
 // a sidecar there must be a regular file with one name, is opened to write without following a link (and refused when
@@ -319,11 +335,11 @@ export function writeBindings(root, data) {
 
 // The one binding for <entry>.<activity>, with how it was chosen:
 // { kit, capability, profile?, key, via: "exact"|"wildcard"|"default" }.
-export function selectBinding(data, entry, activity) {
+export function selectBinding(data, entry, activity, { source = false } = {}) {
   if (RENAMED[entry]) throw new BindingError(renamedMessage(entry), 'IA-CORE-USAGE');
   if (!ENTRIES.includes(entry)) throw new BindingError(`unknown entry point ${entry}; the entry points are ${ENTRIES.join(', ')}`, 'IA-CORE-USAGE');
   const key = `${entry}.${activity}`;
-  const none = () => new BindingError(`no method is bound for ${key} in this repository: .ia/bindings.json names no ${key}, no ${entry}.*, and no defaults.${entry}. List the kits with kit.mjs list and bind one with bind.mjs set ${key} <kit> <capability>`, 'IA-CORE-NO-METHOD', { key });
+  const none = () => new BindingError(`no method is bound for ${key} in this repository: .ia/bindings.json names no ${key}, no ${entry}.*, and no defaults.${entry}. List the kits with kit.mjs list. Preview a binding with kit.mjs bind <kit>${source ? '' : ' --install'} before adding --apply`, 'IA-CORE-NO-METHOD', { key });
   if (!data) throw none();
   let candidates, via;
   if (data.bindings[key]?.length) { candidates = data.bindings[key]; via = 'exact'; } else if (data.bindings[`${entry}.*`]?.length) { candidates = data.bindings[`${entry}.*`]; via = 'wildcard'; } else if (data.defaults[entry]) { candidates = [data.defaults[entry]]; via = 'default'; } else throw none();

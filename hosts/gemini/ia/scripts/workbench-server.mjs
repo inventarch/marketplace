@@ -7,6 +7,9 @@ import {codeOf,CODES,doorRefusal,enrolled,LobbyError} from './lib/lobby-contract
 import {temporaryDoor,temporaryEvidence} from './lib/temporary-door.mjs';
 import {current,inspect} from './lib/codex-enrollment.mjs';
 import {refusal} from './lib/codex-policy.mjs';
+import {privateDesk} from './lib/private-desk.mjs';
+import {publish} from './lib/codex-publish.mjs';
+import {bootstrapOperation} from './lib/codex-bootstrap.mjs';
 import {personalLobby,registry} from './lib/personal-lobby.mjs';
 import { enrollment } from './lib/codex-enrollment.mjs';
 import { spawn } from 'node:child_process';
@@ -104,6 +107,10 @@ const lobbyTools=[
       personalLobby:{const:true,description:'On prepare only, send to the owner-registered personal lobby project. Omit for a repository.'},
       threadId:{type:'string',maxLength:64},packet:packetSchema}},
     annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}},
+  {name:'ia_lobby_publish',description:'Push the current branch of the selected repository and open its pull request, or add to the open one. The only way to push from a desk: a shell there has no sign-in and no internet. Commit first. The repository, branch and commit come from the checkout and cannot be chosen here. Refuses the main branch, a branch of someone else, any file outside the desk and any push that would replace commits. Never merges.',
+    inputSchema:{type:'object',additionalProperties:false,required:['title'],properties:{title:{type:'string',minLength:1,maxLength:256},
+      body:{type:'string',maxLength:60000,description:'The description, in Markdown.'},draft:{type:'boolean'}}},
+    annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:true}},
 ];
 const failure=(code,message)=>({_meta:{},isError:true,structuredContent:{error:{code,message,next:CODES[code]}},
   content:[{type:'text',text:code+': '+message+(CODES[code]?' Next: '+CODES[code]:'')}]});
@@ -262,11 +269,20 @@ export async function start(host,home){
     }finally{active.calls--}
   };
   const observe=host==='codex'?enrollment(home):undefined;
+  let personal;
   const reader=createWorkbench(cwd,authorize,async(selection,name,args)=>{
     const reply=await invoke(selection,name,args);
     const body=reply.structuredContent;
     if(reply.isError||!body?.ok)throw doorRefusal(reply)??Error('No admitted view');
     return body.result;
+  },thread=>{
+    // Browsing back after a redirect does not restore local shell rights.
+    if(!personal)return;
+    if(thread&&host==='codex'){
+      try{if(lookup(home,thread)?.crossed)return}
+      catch{return}
+    }
+    return personal.source;
   });
   const lobby=host==='codex'?personalLobby(home,cwd,authorize,reader,connect):undefined;
   const routes=routing(home,cwd,lobby,authorize);
@@ -350,10 +366,19 @@ export async function start(host,home){
     if(state==='new'&&method==='initialize'&&params.clientInfo&&params.protocolVersion){
       state='negotiated';
       detect();
+      // A user preference is session context, never part of a tool description
+      // or a destination's native session. Load only after host trust.
+      if(enabled){
+        try{
+          const trusted=authorize(cwd);
+          if(trusted)personal=privateDesk(trusted===true?cwd:trusted);
+        }catch{personal=undefined}
+      }
       return ok({protocolVersion:'2025-11-25',serverInfo:{name:'ia-mcp-door',version:DOOR_VERSION},
         capabilities:{tools:{},...(enabled?{resources:{}}:{})},
         instructions:guidance+(enabled?'For workspace orientation, blockers, a workbench or IA setup advice use ia_open_explorer first, including in a plain project. For IA work pass the user objective to ia_open_explorer on task changes or redirects, then refresh after stage changes. Never require manual desk pickup. ':'')+
-          'Use ia_session, ia_catalogue and ia_method for bound work. Declare phase and primitive for context. Scope tokens expire within this server. Selection grants no execution.'});
+          'Use ia_session, ia_catalogue and ia_method for bound work. Declare phase and primitive for context. Scope tokens expire within this server. Selection grants no execution.'+
+          (personal?'\n'+personal.instructions:'')});
     }
     if(state!=='ready')return rpcError(-32000,'Initialize the server first');
     if(method==='tools/list'){
@@ -387,6 +412,7 @@ export async function start(host,home){
         if(action==='verify')answer=verify(home,sessionKey,input.threadId,Date.now(),state);
         else{
           const saved=lookup(home,sessionKey);
+          if(input.personalLobby&&state?.start)throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','This conversation already runs in the personal lobby.');
           if(input.personalLobby&&(!saved||saved.code==='IA-LOBBY-DESTINATION-UNRESOLVED'||saved.target===authorize(cwd)))
             throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','First select another attached repository for this task. The guard uses that selection to validate a personal handoff.');
           const target=routes.current(sessionKey);
@@ -395,17 +421,40 @@ export async function start(host,home){
         }
         return ok({_meta:{},isError:false,structuredContent:answer,content:[{type:'text',text:JSON.stringify(answer)}]});
       }
+      if(name==='ia_lobby_publish'){
+        const known=bootstrapOperation('mcp__ia__'+name,args);
+        if(!known||known.invalid||!args.title?.trim())throw new LobbyError('IA-LOBBY-ARGUMENTS','Give a title, and optionally body and draft.');
+        const trusted=authorize(cwd),target=tracked&&(routes.current(sessionKey)||trusted&&!lobby.snapshot()&&boundary(cwd,trusted));
+        if(!target||target.kind==='preview')throw new LobbyError('IA-LOBBY-SESSION-REQUIRED','Publishing needs a desk session in an admitted repository.');
+        const {record,code}=inspect(home,sessionKey,target);
+        if(!record)throw new LobbyError(code,'The selected repository has no current session.');
+        if(record.policy?.status!=='scoped'||record.policy.workspaceOnly)throw new LobbyError('IA-LOBBY-DESK-UNRESOLVED','Publishing needs a declared desk.');
+        const why=refusal({cwd:target.root,tool_name:'mcp__ia__'+name,tool_input:args},target,record);
+        if(why)throw new SelectionError(why);
+        const done=await publish({home,thread:sessionKey,root:target.root,covers:record.policy.covers,...args});
+        return ok({_meta:{},isError:false,structuredContent:done,content:[{type:'text',text:JSON.stringify(done)}]});
+      }
       // A restarted host reaches ia_session with only the saved selection.
       const resumed=tracked&&name==='ia_session'?routes.resumable(sessionKey):undefined;
       if(resumed)await open(sessionKey,resumed);
       if(name==='ia_open_explorer')return ok(await open(sessionKey,args));
       const track=tracker(tracked,sessionKey,name);
       if(enabled&&workbenchTools.some(t=>t.name===name)){
-        return ok(lobby?await lobby.call(name,args,sessionKey):await reader.call(name,args,sessionKey));
+        let pending;
+        // A trace also refreshes the seat's expiry in the activity log.
+        if(tracked&&name==='ia_explorer_assign'){
+          const local=automaticSelection(cwd,authorize);
+          const target=routes.current(sessionKey);
+          if(!target||target.root===local?.root)pending=track(local);
+        }
+        const result=lobby?await lobby.call(name,args,sessionKey):await reader.call(name,args,sessionKey);
+        pending?.(result);
+        return ok(result);
       }
       const trusted=authorize(cwd);
       if(!trusted)throw Error('Select a trusted project in the host');
-      if(tracked&&lobby.snapshot()&&!lookup(home,sessionKey))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
+      const lobbied=tracked&&lobby.snapshot();
+      if(lobbied&&!lobbied.start&&!lookup(home,sessionKey))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
       if(tracked&&registry(home,cwd,authorize).broken)throw new LobbyError('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.');
       const destination=tracked&&routes.current(sessionKey);
       const selection=destination||boundary(cwd,trusted);
@@ -443,8 +492,10 @@ export async function start(host,home){
         const sameRoot=!args.root || (typeof args.root==='string'&&isAbsolute(args.root)&&relative(selection.root,args.root)==='');
         const binding=name==='ia_method'&&sameRoot&&!answer.isError?answer.structuredContent?.binding:undefined;
         const packet=answer.structuredContent;
+        const books=new Set(Array.isArray(packet?.instructions)?packet.instructions.map(i=>i?.playbook):[]);
         view.observe(sessionKey,binding && {
           key:binding.key,capability:binding.capability,kit:binding.kit,
+          playbook:books.size===1?[...books][0]:undefined,phase:packet.scope?.key?.phase,
           version:packet.closure?.version,profile:packet.role?.profile,
           revision:packet.scope?.workspace?.revision,task:binding.pin&&args.task
         });

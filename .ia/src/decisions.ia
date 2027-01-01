@@ -839,7 +839,7 @@
   decision
     question "Which IA CLI and layering gate do the catalogue and its public base kits target in Slice 1?"
     decider "Operator"
-    choice "Exactly @inventarch/cli 3.13.0 and @inventarch/mcp-door 3.13.0, in one release. Every bundled public base kit is re-cut on 3.13.0 while staying locked on inventarch/language 3.2.0 (verified on both 3.2.0 and 3.4.0 consumers); ia-method 0.10.0 adds only the fourteen public foundation area names and plain one-line orienting questions; ia-repo 0.2.0 adds the runnable plain offline procedure repo-structure (delivery.repo-structure); tools/check-kit-layering.mjs enforces blocking 0.x allowlist layering, runnable offers and prospective runsCode: false inventory in CI; and docs/ia-system-kit-parity.md gates any future ia-system-kit 0.7.0 Apache-2.0 cutover."
+    choice "Exactly @inventarch/cli 3.13.0 and @inventarch/mcp-door 3.13.0, in one release. Every bundled public base kit is re-cut on 3.13.0 while staying locked on inventarch/language 3.2.0 (verified on both 3.2.0 and 3.4.0 consumers); ia-method 0.10.0 adds only the fourteen public foundation area names and plain one-line orienting questions; ia-repo 0.2.0 adds the runnable plain offline procedure repo-structure (delivery.repo-structure); and tools/check-kit-layering.mjs enforces blocking 0.x allowlist layering, runnable offers and prospective runsCode: false inventory in CI."
     rationale "Coordinating marketplace, kits, apps and kb on @inventarch/cli 3.13.0 unlocks ia kit check and keeps packed archives reproducible while preserving 3.2.0 and 3.4.0 consumer compatibility. Enforcing 0.x layering against an explicit 11-kit public-base allowlist closes kit-check.ts's license-only and 0.x non-blocking gaps immediately in CI ahead of CLI 3.14.0."
   relationships
     supersedes @decision public-cli-3-11-1
@@ -959,9 +959,24 @@
     choice "Scope each desk key to an admitted workspace. Validate owner, method, mandates and bindings. Focus a unique match, preserve pins and assignments, and show ties or missing evidence. Suggest recurring handoffs from published stages, admitted profiles or scoped delegated capabilities with a declared input and outcome. Separate owner approval rechecks the current proposal before creating the declaration."
     rationale "A workspace steward and an installed kit do not establish a handoff. A separate owner decision keeps discovery read only and protects existing declarations."
 
+@decision public-private-desk-startup
+  meaning
+    says "A private desk carries user guidance into a local host session. Project desks constrain work in the verified destination."
+  work
+    title "Start from the private desk"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "What follows the user across host sessions and what belongs to an admitted workspace?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Use the operator IA home for private desk guidance. Supply it to trusted workbench initialization and project session hooks. Keep authored workspaces outside the home. Personal guidance grants no authority and moves no state. Keep the command limits of public-desk-commands. Refuse a declared command too when an applicable mandate explicitly lists moves without Execution. Keep host approval, governance, stage, route and session checks. Use the discovery evidence for desk previews and preserve the separate owner decision."
+    rationale "A project can lack a recurring handoff. It still needs a way to start. Comparing candidate mandates before setup avoids accidental restrictions while preserving the selected project's own rules."
+
 @decision public-desk-commands
   meaning
-    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. Everything else in a shell stays refused."
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. public-desk-sandbox replaces the command limit wherever the guard can start commands in a sandbox made for the desk."
   work
     title "Let a declared desk run verified commands"
     status open
@@ -974,6 +989,22 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
     rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."
+
+@decision public-lobby-start
+  meaning
+    says "A conversation that starts in the private lobby folder can work in every attached repository that the person names, one after another, under that repository's rules."
+  work
+    title "Work in the repositories from the lobby folder"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "Can the owner's private agent stay in the lobby folder and still work in the attached repositories?"
+    options ["A the lobby folder is a start like any attached repository", "B it only receives handoffs, as before", "C it works everywhere without a selection"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. In the lobby folder, the list of every project is in reach. A repository still needs the person's own word, and its session, desk and permissions apply after the selection. Work that names no repository stays in the lobby folder. A name that two projects use for different repositories selects neither. The lobby folder is never a destination for a conversation that starts elsewhere. Without confirmed IDs nothing changes."
+    rationale "The owner described this on 2026-12-31: the private agent stays in the lobby and does the work itself or delegates it, without another chat. Until now the lobby folder counted as an unrelated project, so the agent had to start in an attached repository. The projects of the list group repositories for conversations that start in one of them. They do not separate the owner from their own repositories."
 
 @decision public-repository-identity
   meaning
@@ -1022,3 +1053,100 @@
     decider "The merge of the pull request that adds this record, reviewed by a code owner"
     choice "A. Defer the hosted server from public-codex-account-connector. Keep the local door, host manifest retention and manually configured connections."
     rationale "Bundling the server initiates network contact before sign-in. Restore it after explicit sign-in and host behaviour are verified."
+
+@decision public-check-only-publishers
+  meaning
+    says "Review the two proposed releases of the flicent publisher for ordinary declared checks only. The active publisher list stays unchanged."
+  work
+    title "Limit additional publisher trust to specific installed check releases"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-22"
+    source "docs/decisions.md"
+  decision
+    question "Should the operator admit these two releases for ordinary checks in workspaces that bind and install them?"
+    decider "Operator"
+    choice "Proposed only. Require membership in the plugin publisher list and an exact match against its checkOnly restrictions for version, sources, archive and manifest. Require a workspace binding and one matching local installation. Exclude handlers, on-write commands and qualified execution. Keep the current publisher list until a separate operator decision and plugin release."
+    rationale "A publisher controls its own release index. Additional independent pins limit the code eligible for checks. Neither a proposed restriction nor a local setting grants execution."
+
+@decision public-staging-default
+  meaning
+    says "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces the default and the registry rule that public-server-choice names. Codex continues to defer Office Connect under public-defer-codex-connector. The kit registry moves only for Local: with Production and Staging the CLI's built-in registry applies, because no kits are published on Staging yet and saving the option's dialog as it opens counts as picking the default. When Production runs, one change makes it the default again and supersedes this record."
+  work
+    title "Use Staging as the default server until Production runs"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "Which server does the plugin use by default while Production does not run?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Until Production https://api.inventarch.com runs, the plugin's default server is Staging https://api.staging.inventarch.com: in Claude Code's Server option when the person picks nothing, in the connectors of Google Antigravity and Gemini CLI, and in scripts/workspace-setup.mjs. This replaces the default and the registry rule that public-server-choice names. Codex continues to defer Office Connect under public-defer-codex-connector. The kit registry moves only for Local: with Production and Staging the CLI's built-in registry applies, because no kits are published on Staging yet and saving the option's dialog as it opens counts as picking the default. When Production runs, one change makes it the default again and supersedes this record."
+    rationale "New installs take main, and api.inventarch.com had no deployment on 2026-12-30, so a new user could not sign in or connect a project. Pointing that name at Staging in DNS does not help: Staging holds no certificate for it, does not route it, and names itself by its own address at sign-in. Limits: a project connected and a sign-in made now belong to Staging, so people do both again when the default returns. A server saved in the option, or added to Codex by hand, stays on Staging until the person changes it. Sign-in is by invitation on every server. Options considered: (1) Leave Production as the default; (2) Undo the Server option; (3) Point api.inventarch.com at Staging; (4) Make Staging the default for now. Chosen: (4)."
+  relationships
+    cites @decision public-server-choice
+    cites @decision public-codex-account-connector
+
+@decision public-desk-sandbox
+  meaning
+    says "Under the Codex guard a declared desk may run any command in a sandbox that the guard makes from the desk's files and the checkout. Only the IA server pushes, and only this work's own branch. Without that sandbox the limits of public-desk-commands apply."
+  work
+    title "Run a desk's commands in a sandbox made for the desk"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "What limits a desk's shell commands, and how does a desk push?"
+    options ["A a sandbox that the guard makes for each command, and a separate way to push", "B the sandbox that the person set up in Codex, when it is strict enough", "C verified reads and declared commands only, as before", "D any command, with or without a sandbox"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The guard replaces each command that is not a plain read with a program that starts it in Codex's own sandbox. The permissions come from the desk and the checkout and are made again for each command. They belong to the checkout's own Git folder, not to its path, and a worktree counts only when its repository lists it. A command can change the files that a patch of the desk could change, ignored build output and the conversation's own branch. It has no internet, no sign-in and only listed environment variables. The guard tests the sandbox before the first command and once a day, and names the first gap. The tool ia_lobby_publish runs in the IA server. It takes the repository, branch and commit from the checkout, refuses the main branch, a branch of someone else, rewritten history and any file outside the desk, pushes and opens the pull request, and never merges. It needs the effect external-write. File names that suggest a secret give a warning and decide nothing. Without the sandbox one plain read or an exact declared command remains."
+    rationale "The text of a command cannot show what it does. A closed list refuses every build that nobody listed, and a listed test can still read any key. Option B would leave most conversations with the list, because Codex often runs with full access, and it would not know the desk's files. The owner chose A on 2026-12-31: build, test and commit without a list, permissions made for each worktree, the same file limits for commands and patches, and a push that never shows its sign-in to the shell. Option D would leave keys and other repositories open."
+
+@decision public-language-source-kits
+  meaning
+    says "Let the repository that authors the IA language run the kits this plugin carries without installing them, and refuse an install there with the reason."
+  work
+    title "Run bundled kits in the language source repository without a lock"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How does the repository that authors the IA language run a bound method, when installing any kit brings a packaged language that conflicts with the systems it authors?"
+    options ["A run a bound kit from the plugin's own copy, only in a repository known by its records to author the language and only while it has no lock", "B leave every method refused there", "C drop the lock requirement for every repository"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A resolve.mjs, check.mjs and kit.mjs bind accept a bound kit without a lock row when the workspace is the language source (package name @inventarch/workspace and private, the language-workspace record, the kernel-kind schema, no distribution lock) and the kit is carried by the plugin with bytes that match its recorded release. A kit from the IA home never qualifies. kit.mjs add and bind --install refuse IA-CORE-LANGUAGE-SOURCE there before anything is packed or written, and refusals name only commands that can work."
+    rationale "The lock proves which kit bytes run. Here the installed plugin and the kit's recorded release prove it instead, and a task pin still retains exact bytes. Every other repository keeps the lock rule. The IA door has its own copy of the guard in inventarch/ia and needs the same rule there before ia_method answers."
+
+@decision public-agent-catalogue
+  meaning
+    says "Adopt ia-agent as a distribution preset over nine independently versioned public kits. Use single-term catalogue names and retain published identifiers until a verified release migration."
+  work
+    title "Compose private agents from the public catalogue"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can private agents adopt public methods without losing existing workspace choices?"
+    decider "Operator"
+    choice "Select ia-method, ia-kb and ia-authoring by default. Offer ia-approval, ia-repo, ia-git, ia-product, ia-design and ia-slack separately. Preview effective providers before authorized application."
+    rationale "The composition keeps private grants and data with their owner while preserving existing kit releases, checks, system identities and task pins."
+
+@decision offline-agent-methods
+  meaning
+    says "Provide draft procedures and result templates without transferring execution authority."
+  work
+    title "Separate public methods from private actions"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "Which actions can a reusable kit perform for a private agent?"
+    decider "Operator"
+    choice "Offer local drafts, evidence and review steps. Reserve signing, sending, promotion and storage for explicit private decisions. Test shared message intake offline."
+    rationale "A provider can supply context without establishing the user's permissions. A shared activity key needs one public owner."

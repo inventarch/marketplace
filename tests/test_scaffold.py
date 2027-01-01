@@ -409,7 +409,7 @@ class ScaffoldTests(unittest.TestCase):
             'remote server': lambda v: v['mcpServers'].update(ia={'type': 'http', 'url': 'https://example.com/mcp'}),
             'connector dropped': lambda v: v['mcpServers'].pop('inventarch'),
             'connector elsewhere': lambda v: connector(v).update(url='https://example.com/mcp'),
-            'connector fixed to one server': lambda v: connector(v).update(url='https://api.inventarch.com/mcp'),
+            'connector fixed to one server': lambda v: connector(v).update(url='https://api.staging.inventarch.com/mcp'),
             'connector with a client': lambda v: connector(v).update(oauth={'clientId': 'claude-code', 'callbackPort': 43822}),
             'connector with a secret': lambda v: connector(v).update(oauth={'clientSecret': 'x'}),
             'connector with a header': lambda v: connector(v).update(headers={'Authorization': 'Bearer x'}),
@@ -425,7 +425,7 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_the_server_option_is_the_qualified_one_and_claude_only(self):
-        # public-server-choice: three servers, Production by default, in the Claude manifest alone.
+        # public-server-choice: three servers, Staging by default for now (public-staging-default), in the Claude manifest alone.
         def server(m): return m['userConfig']['server']
         edits = {
             'dropped': lambda m: m.pop('userConfig'),
@@ -541,18 +541,24 @@ class ScaffoldTests(unittest.TestCase):
                     validate(self.root)
 
     def test_sensitive_bytes_in_plugin_tests_refuse(self):
-        for secret in ('C:' + '\\Users\\someone\\x', 'ghp_' + 'y' * 30, 'sk-ant-' + 'z' * 20):
-            with self.subTest(secret=secret[:6]):
+        # These synthetic examples exercise the file scanner. No account or
+        # environment values are used, including in the subtest labels.
+        samples = {'local path': 'C:' + '\\Users\\someone\\x', 'classic token': 'ghp_' + 'y' * 30,
+                   'API key': 'sk-ant-' + 'z' * 20}
+        for case, sample in samples.items():
+            with self.subTest(case=case):
                 self.tearDown(); self.setUp()
-                self.plant('plugins/ia/tests/leak.test.mjs', secret + '\n')
+                self.plant('plugins/ia/tests/leak.test.mjs', sample + '\n')
                 with self.assertRaisesRegex(ValueError, 'sensitive bytes in plugin tests'):
                     validate(self.root)
 
     def test_wider_secret_patterns_refuse_in_shipped_bytes(self):
-        for secret in ('github_pat_' + 'a' * 30, 'AKIA' + 'B' * 16, 'npm_' + 'c' * 36, '/home/someone/x', '/c/Users/x'):
-            with self.subTest(secret=secret[:6]):
+        samples = {'fine-grained token': 'github_pat_' + 'a' * 30, 'access key': 'AKIA' + 'B' * 16,
+                   'registry token': 'npm_' + 'c' * 36, 'home path': '/home/someone/x', 'drive path': '/c/Users/x'}
+        for case, sample in samples.items():
+            with self.subTest(case=case):
                 self.tearDown(); self.setUp()
-                self.plant('plugins/ia/skills/work/references/leak.md', secret + '\n')
+                self.plant('plugins/ia/skills/work/references/leak.md', sample + '\n')
                 self.rehash()
                 with self.assertRaisesRegex(ValueError, 'sensitive bytes'):
                     validate(self.root)

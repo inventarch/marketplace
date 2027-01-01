@@ -8,7 +8,10 @@ import { bypass, conversation } from './lib/codex-bypass.mjs';
 import { claimCreate } from './lib/codex-handoff.mjs';
 import { lookup, unresolved, verifyOrdinary, verifyRoute } from './lib/codex-route.mjs';
 import { recoveryRead } from './lib/codex-recovery.mjs';
-import { confined, inForce, refusal, secretIn, startsOutside } from './lib/codex-policy.mjs';
+import { confined, inForce, refusal, readAdvice, secretIn, startsOutside } from './lib/codex-policy.mjs';
+import { handOver, sandboxGap, secretNames, shell } from './lib/codex-sandbox.mjs';
+import { noteBranches } from './lib/desk-git.mjs';
+import { shared } from './lib/desk-files.mjs';
 import { registry } from './lib/personal-lobby.mjs';
 import { inspect } from './lib/codex-enrollment.mjs';
 import { CODES, codeOf, enrolled, LOADED, LobbyError, say } from './lib/lobby-contract.mjs';
@@ -35,10 +38,28 @@ export async function guard(event,home){
   let result;
   try{result=await evaluate(event,home)}
   catch{result=denied(say('IA-LOBBY-INSTALLATION','IA could not verify the current workspace session.'),hint(event))}
-  if(result?.hookSpecificOutput?.permissionDecision!=='deny'||own(event))return result;
+  // Lifting the guard also ends the desk's sandbox.
+  if(!['deny','allow'].includes(result?.hookSpecificOutput?.permissionDecision)||own(event))return result;
   let lifted;
   try{lifted=bypass(home,event.session_id)}catch{ /* an unreadable transcript lifts nothing */ }
   return lifted?output({additionalContext:'The person lifted the IA guard in this conversation, until '+lifted.until+'. Stay within the limits they stated and within the request itself. This is no IA authorization: do not report the work as done under IA.'}):result;
+}
+// The guard answers with another command, which starts this one in the sandbox.
+// A shell may drop CODEX_HOME, so the command names any other Codex home.
+function starter(home){
+  const list=[join(import.meta.dirname,'codex-desk-shell.mjs'),...relative(join(homedir(),'.codex'),home)?[home]:[]].map(path=>path.replaceAll('\\','/'));
+  return list.some(path=>/["$`%!'\n]/.test(path))?undefined:(id,note)=>'node "'+list[0]+'" '+id+(list[1]?' "'+list[1]+'"':'')+' # '+note;
+}
+function inSandbox(home,event,task,notes){
+  const {command}=event.tool_input,places=shared(task.covers),names=secretNames(task.root),kind=shell();
+  const id=handOver(home,{...task,thread:event.session_id,command});
+  const plain=command.replace(/[^\w ./:=+@-]+/g,' ').replace(/ +/g,' ').trim().slice(0,100);
+  return output({permissionDecision:'allow',updatedInput:{command:starter(home)(id,plain)},additionalContext:[
+    'IA runs this in the sandbox of '+task.desk+', from '+task.cwd+', with '+kind.name+'. It can change '+places.slice(0,12).join(', ')+(places.length>12?' and '+(places.length-12)+' more':'')+
+      ', and commit on this conversation\'s own branch. There is no internet and no sign-in.',
+    kind.old&&/&&|\|\|/.test(command)?'This shell does not know && and ||. Use ; and $?.':'',
+    /\bgit\b[^\n;|&]*\bpush\b|\bgh\b/.test(command)?'To push and open the pull request, commit and call ia_lobby_publish.':'',
+    names.length?'Files here with names that suggest a secret, which it can read: '+names.join(', ')+'. Do not print them.':'',...notes].filter(Boolean).join(' ')});
 }
 // Codex reports the folder a command starts in, which can differ from the
 // folder of its conversation. Without a selected destination, only the
@@ -119,7 +140,9 @@ async function evaluate(event,home){
   const recovery=!!selected&&!route&&recoveryRead(event,selected);
   if(selected&&!route&&!recovery&&!enrolled(home))
     return refuse(say('IA-LOBBY-GUARD-SETUP','The guard is registered, but session records are not switched on.'));
-  if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).state)
+  // The lobby folder is its own workspace, also before a selection.
+  const lobbied=selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).state;
+  if(lobbied&&!lobbied.start)
     return refuse(say('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.'));
   if(selected&&!route&&!recovery&&operation?.op!=='handoff.discover'&&registry(home,cwd,dir=>checkoutTrust(home,dir)).broken){
     const {code,why}=registry(home,cwd,dir=>checkoutTrust(home,dir));
@@ -163,17 +186,29 @@ async function evaluate(event,home){
     return refuse(say(evidence.code,pending?unresolved(route):words[evidence.code]));
   }
   if(record)facts.state=record.method?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
-  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed});
-  if(reason)return refuse(reason);
+  let desk;
+  const sandbox=()=>{
+    const wanted={root:selected.root,desk:record.policy.desk,covers:record.policy.covers};
+    try{noteBranches(home,event.session_id,selected.root)}catch{return 'this folder is no Git checkout'}
+    const gap=starter(home)?sandboxGap(home,event,wanted):'the plugin folder has a name that shells read differently';
+    if(gap===null)desk=wanted;
+    return gap;
+  };
+  const reason=!diagnostic&&refusal({...event,cwd},selected,{...record,peer,lobby:!!route,crossed:!!route?.crossed,sandbox});
+  const advice=diagnostic?'':readAdvice(event,selected.root);
+  if(reason)return refuse(advice?reason+' '+advice:reason);
+  let extra;
   if(existsSync(join(selected.root,'.ia','governance.json'))){
     const {answer}=await import('./handlers.mjs');
     const result=await answer('pre',JSON.stringify({...event,cwd:peer?selected.root:cwd}));
     if(result?.hookSpecificOutput?.permissionDecision==='deny')return result;
-    if(result?.hookSpecificOutput?.additionalContext)return result;
+    extra=result?.hookSpecificOutput?.additionalContext;
+    if(extra&&!desk)return result;
   }
+  if(desk)return inSandbox(home,event,{...desk,cwd:peer?selected.root:cwd},[extra,inForce(record).trim()]);
   return output({additionalContext:diagnostic?
     'IA read-only recovery. Only this repository-scoped GitHub PR read was verified. No execution or write permission.':
-    'IA workspace and session verified. Preserve the current mandate and task scope.'+inForce(record)});
+    (advice||'IA workspace and session verified. Preserve the current mandate and task scope.')+inForce(record)});
 }
 
 // Node resolves links in its own URL. Resolve them here too, or a linked path

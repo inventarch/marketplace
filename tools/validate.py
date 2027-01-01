@@ -62,18 +62,19 @@ QUALIFIED_HOOKS = {
 }
 # public-server-choice (supersedes public-account-connector): the core ships two MCP servers as .mcp.json at its root, exactly
 # these: the IA door and the InventArch account connector, server inventarch (HTTP, at the server the person
-# picks in the plugin's Server option, SERVER_OPTION, Production by default; no OAuth client,
+# picks in the plugin's Server option, SERVER_OPTION, Staging by default until Production runs, public-staging-default; no OAuth client,
 # secret or token: Claude Code signs in under the identity its maker publishes, the only one the servers admit). The door is server ia,
 # run by node through scripts/door.mjs, which starts npx -y @inventarch/mcp-door at the plugin's IA pin (lib/cli.mjs
 # PINNED, held to sources.lock.json by tools/consistency.py) never through a shell (on Windows, where npx is a .cmd shim, it runs npm's npx-cli.js with node); and
 # told where the bundled kits are. Claude Code names its tools mcp__plugin_ia_ia__<tool>. No other plugin and no other
 # file may declare an MCP server.
-# Only Claude Code has the option; the other hosts' connectors stay on Production, ACCOUNT_MCP_URL.
+# Only Claude Code has the option; the other hosts' connectors use the default server, ACCOUNT_MCP_URL.
 SERVERS = ('https://api.inventarch.com', 'https://api.staging.inventarch.com', 'https://api.localhost')
-ACCOUNT_MCP_URL = SERVERS[0] + '/mcp'
+DEFAULT_SERVER = SERVERS[1]
+ACCOUNT_MCP_URL = DEFAULT_SERVER + '/mcp'
 SERVER_OPTION = {'server': {'type': 'string', 'title': 'Server',
                             'description': 'The InventArch server to connect to. Production: api.inventarch.com. Staging: api.staging.inventarch.com. Local: api.localhost, a server running on this computer.',
-                            'options': list(SERVERS), 'default': SERVERS[0]}}
+                            'options': list(SERVERS), 'default': DEFAULT_SERVER}}
 
 
 def qualified_mcp():

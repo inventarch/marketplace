@@ -201,6 +201,7 @@ const compliance = system => join('.ia', 'src', 'systems', system, 'records', 'c
 const EXPECT = {
   'workspace.ia': ['workspace', 'agent', 'mandate'],
   'systems/ia-authoring/system.ia': ['system', 'agent'],
+  'systems/ia-authoring/records/result.ia': ['template'],
   'systems/ia-authoring/records/capabilities.ia': ['capability'],
   'systems/ia-authoring/records/playbooks.ia': ['playbook'],
   'systems/ia-authoring/records/conventions.ia': ['convention'],
@@ -237,7 +238,7 @@ test('every record file parses as IA text with the expected words, four systems 
   assert.deepEqual(Object.keys(byFile).sort(), Object.keys(EXPECT).sort(), 'no other record files');
   assert.deepEqual(readdirSync(join(KIT, '.ia', 'src', 'systems')).sort(), SYSTEMS);
   const count = Object.fromEntries(SYSTEMS.map(s => [s, recordTriples().filter(r => r.system === s).length]));
-  assert.deepEqual(count, { 'ia-authoring': 10, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 39, 'ia-authoring-record': 44 });
+  assert.deepEqual(count, { 'ia-authoring': 11, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 39, 'ia-authoring-record': 44 });
   const duplicates = records.map(r => `${r.word}/${r.name}`).filter((k, i, a) => a.indexOf(k) !== i);
   assert.deepEqual(duplicates, [], 'duplicate record names');
   // Every system has its steward, and the parts require nothing of the main system.
@@ -448,19 +449,19 @@ test('REQ-AUTH-03 failure: a listed asset that is missing is reported', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// These two compare the sources with the recorded release, so they pass once 0.1.10 is recorded.
+// These two compare the sources with the recorded release, so they pass once 0.2.0 is recorded.
 test('REQ-AUTH-04 success: the release index names the kit and the recorded release matches the sources', () => {
   assert.deepEqual(releaseProblems(), []);
   const releases = expandReleases(KIT);
   assert.equal(releases.kit, KIT_ID);
-  assert.equal(releases.releases.at(-1).version, '0.1.10');
+  assert.equal(releases.releases.at(-1).version, '0.2.0');
   assert.equal(releases.releases.at(-1).sources, sourcesDigest(KIT));
 });
 
 test('REQ-AUTH-04 failure: a release record that drifts from the sources is reported', () => {
   const dir = scratchCopy(d => writeFileSync(join(d, 'checks.json'), `${readFileSync(join(d, 'checks.json'), 'utf8')}\n`));
   try {
-    assert.deepEqual(releaseProblems(dir), ['release 0.1.10: recorded sources digest differs from the sources']);
+    assert.deepEqual(releaseProblems(dir), ['release 0.2.0: recorded sources digest differs from the sources']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

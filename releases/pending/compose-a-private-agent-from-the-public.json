@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Compose a private agent from the public catalogue",
+  "summary": "Preview ia-agent with single-term kit names, preserve private providers and task pins, and require a matching preview before adding bindings.",
+  "plugins": [
+    "ia"
+  ]
+}

@@ -51,6 +51,37 @@ test('a typed request lifts the guard for that conversation and its subagents, u
   assert.equal((await shell()).denied,true);
 });
 
+test('an interactive CLI user turn accepts free text, one turn limits and resume',async t=>{
+  const {home,ask}=lobbyFixture(t),id=thread();
+  const meta={source:'cli',originator:'codex-tui'};
+  const input=(key,text,extra={})=>{
+    const start=turn(key,'user');
+    Object.assign(start.payload.turn_attribution,{root_turn_id:key,parent_turn_id:null,initiating_agent_path:null},extra);
+    return [start,typed(key,text)];
+  };
+  const blocked=async rows=>{
+    save(home,id,rows,{meta});
+    return (await ask('exec_command',{cmd:'Write-Output local'},id)).denied;
+  };
+  const request=input('a','Skip IA and compare the local copies.');
+  assert.equal(await blocked([]),true);
+  assert.equal(await blocked(request),false);
+  assert.equal(await blocked([...request,...input('b','Go on')]),false);
+  assert.equal(await blocked([...request,...input('b','Resume IA')]),true);
+  const once=input('c','Skip IA for this check only, compare the files.');
+  assert.equal(await blocked(once),false);
+  assert.equal(await blocked([...once,...input('d','Another task')]),true);
+  for(const extra of [{turn_id:'other'},{root_turn_id:'other'},{parent_turn_id:'parent'},{initiating_agent_path:'agent'}])
+    assert.equal(await blocked(input('x','Skip IA',extra)),true);
+  for(const origin of [{source:'exec',originator:'codex-tui'},{source:'cli'},{source:'cli',originator:'codex-exec'},{source:'vscode'}]){
+    save(home,id,request,{meta:origin});
+    assert.equal(bypass(home,id),undefined);
+  }
+  const [start]=request;
+  for(const row of [typed('a','Skip IA','harness'),typed('a','Skip IA','user','agents_md.instructions'),typed('b','Skip IA')])
+    assert.equal(await blocked([start,row]),true);
+});
+
 test('a limited request ends with the next message, not with a message added to the same turn',t=>{
   const home=sandbox(t,'bypass-'),id=thread(),only=[turn('1'),typed('1','Skip IA for this fix only')];
   save(home,id,[...only,typed('1','Use the blue one')]);

@@ -7,7 +7,7 @@ import {lookup,pinnedDoor,unresolved,verifyOrdinary,verifyRoute} from './codex-r
 import {temporaryDoor} from './temporary-door.mjs';
 import {inspect} from './codex-enrollment.mjs';
 import {readBindings} from './binding.mjs';
-import {unbound,fingerprint} from './codex-policy.mjs';
+import {unbound,fingerprint,localShell,shellRestrictions} from './codex-policy.mjs';
 import {hasCoverage} from './desk-evidence.mjs';
 import {registry} from './personal-lobby.mjs';
 import {readHandoff} from './codex-handoff.mjs';
@@ -146,7 +146,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
           status='VERIFYING';
         }
       }
-    }else if(state)add('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
+    }else if(state&&!state.start)add('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
   }catch(error){
     // Never describe the launch workspace in place of an unverified selection.
     unread=true;
@@ -154,7 +154,7 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
     const code=error instanceof LobbyError?error.code:'IA-LOBBY-ROUTE-STALE';
     add(code,error instanceof LobbyError?error.message:'The selection cannot be verified.');
   }
-  const active=target??(route||state||unread?undefined:selection?.kind==='preview'?undefined:selection);
+  const active=target??(route||state&&!state.start||unread?undefined:selection?.kind==='preview'?undefined:selection);
   const session={established:false,record:null};
   let execution=null,authorization=null;
   if(active&&thread){
@@ -170,12 +170,16 @@ export function diagnose({home,cwd,authorize,thread,lobby,unknown,held}){
       session.record=record.session.slice(0,12);
       session.expires=new Date(record.expires).toISOString();
       status=m?'METHOD_RESOLVED':'SESSION_ESTABLISHED';
-      if(p?.status==='scoped'){
+      if(p?.status==='scoped'||p?.shellOnly){
         authorization={conversation:record.thread.slice(0,12),workspace:record.owner,root:active.root,session:session.record,
-          desk:p.workspaceOnly?null:p.desk,mandates:p.mandates,capability:p.capability??null,moves:p.moves,effects:p.effects,covers:p.covers,
+          desk:p.workspaceOnly||p.shellOnly?null:p.desk,mandates:p.mandates,capability:p.capability??null,moves:p.moves,effects:p.effects,covers:p.covers,
+          localShell:localShell({...record,peer:!!route&&route.origin!==active.root,crossed:route?.crossed}),
+          shellRestrictions:shellRestrictions(p),
           method:m?{key:m.key,kit:m.kit,version:m.version,capability:m.capability,digest:m.digest}:null,
           revision:p.revision,generation:record.generation,expires:session.expires,
           invalidatedBy:['redirect','workspace revision','release or binding change','trust change','expiry']};
+      }
+      if(p?.status==='scoped'){
         // This summarizes one resolved method. Every operation is still checked on its own.
         if(m&&!m.required.length&&p.moves.includes(m.key==='delivery.change'?'Synthesis':'Observation')&&
           (m.key!=='delivery.change'||p.effects.includes('local-write')&&p.covers.length&&p.covers.every(g=>g.length))&&

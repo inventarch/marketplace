@@ -2,13 +2,14 @@
 // add, bind, upgrade, repin, rebind and check. Each returns one JSON-ready
 // value; each write validates first and happens only with apply, so every
 // verb previews by default.
+import { byId } from './catalogue.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bindingsBytes, ENTRIES, readBindings, writeBindings } from './binding.mjs';
-import { adopt, declaredAssets, findKit, homeKitsDir, installedKits, installForBind, installRemedy, KitError, kitBindings, kitInstallation, kitChecks, kitDelivery, kitDependencies, listKits, readDescriptor, readReleases, releaseRecords, sourcesDigest } from './kit.mjs';
+import { bindingsBytes, ENTRIES, readBindings, publishBindings } from './binding.mjs';
+import { adopt, bundledForSource, declaredAssets, findKit, homeKitsDir, installedKits, installForBind, installRemedy, KitError, kitBindings, kitInstallation, kitChecks, kitDelivery, kitDependencies, listKits, readDescriptor, readReleases, refuseSourceInstall, releaseRecords, sourcesDigest } from './kit.mjs';
 import { kitHandlers } from './handlers.mjs';
 import { kitTrust } from './trust.mjs';
 import { isVersion } from './releases.mjs';
@@ -40,6 +41,7 @@ export function listOp() {
     kits: listKits().map(k => {
       const { recommend, unbound } = kitBindings(k);
       return {
+        ...(byId(k.id) ? { name: byId(k.id).name } : {}),
         folder: k.folder, id: k.id, origin: k.origin, version: k.version ?? null,
         latest: k.latest ? { version: k.latest.version, archive: k.latest.archive, cli: k.latest.cli } : null,
         versions: k.releases.map(r => r.version), checks: Object.keys(kitChecks(k).checks).sort(),
@@ -206,9 +208,11 @@ export function addFromOp(from, { apply = false, home = homeKitsDir() } = {}) {
 // Installs a kit's latest release into an IA workspace (ia install through adopt).
 export function addOp(ref, repo, { apply = false } = {}) {
   const kit = findKit(ref);
+  const root = workspaceRoot(repo);
+  refuseSourceInstall(root, kit.id);
   const problems = kitProblems(kit);
   if (problems.length) throw Object.assign(new KitError(`${kit.id} does not validate: ${problems.join('; ')}`, 'IA-CORE-KIT-INVALID'), { problems });
-  const result = adopt(workspaceRoot(repo), kit, { dry: !apply });
+  const result = adopt(root, kit, { dry: !apply });
   return { ...result, applied: apply, next: { bind: `kit.mjs bind ${kit.id}` } };
 }
 
@@ -242,7 +246,10 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
     if (additions.length) bindingsBytes(root, proposed);
   }
   let installation = null;
-  if (kitInstallation(root, kit.id) === null) {
+  if (bundledForSource(root, kit.id)) {
+    installation = { kit: kit.id, already: true, route: 'bundled', version: kit.latest.version, added: [], commands: [], applied: false, note: 'nothing is installed: this repository authors the IA language and runs the kit from the plugin through resolve.mjs. An IA door (ia_method) that requires a lock still refuses it' };
+  } else if (kitInstallation(root, kit.id) === null) {
+    refuseSourceInstall(root, kit.id);
     if (!install) throw new KitError(`kit ${kit.id} is not installed by this repository's lock, so a binding to it could not run; ${installRemedy(kit.id, process.env, root)}`, 'IA-CORE-KIT-NOT-INSTALLED', { kit: kit.id });
     installation = installForBind(root, kit, { apply });
   } else if (install) installation = { kit: kit.id, already: true, route: 'installed', added: [], commands: [], applied: false };
@@ -250,7 +257,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   if (keyed) {
     const binding = keyed;
     let path = null;
-    if (apply) { data.bindings[key] = [binding]; path = writeBindings(root, data); }
+    if (apply) { data.bindings[key] = [binding]; path = publishBindings(root, data); }
     return { root, kit: kit.id, key, binding, previous: data?.bindings[key] ?? null, path, ...installed, applied: apply };
   }
   const added = [], already = [], kept = [];
@@ -263,7 +270,7 @@ export function bindOp(ref, repo, { apply = false, key, capability, profile, ins
   let path = null;
   if (apply && added.length) {
     for (const k of added) data.bindings[k] = [recommend[k]];
-    path = writeBindings(root, data);
+    path = publishBindings(root, data);
   }
   return { root, kit: kit.id, recommend, unbound, undeclared, [apply ? 'added' : 'wouldAdd']: added, already, kept, path, ...installed, applied: apply };
 }
@@ -297,7 +304,7 @@ export function rebindOp(fromRef, toRef, repo, { keys, apply = false } = {}) {
   if (wanted) for (const key of wanted) if (!Object.hasOwn(data.bindings, key)) refused.push({ key, reason: 'not bound in this repository' });
   if (refused.length) return { root, from, to: target.id, moved: [], refused, applied: false };
   let path = null;
-  if (apply && moved.length) path = writeBindings(root, data);
+  if (apply && moved.length) path = publishBindings(root, data);
   return { root, from, to: target.id, [apply ? 'moved' : 'wouldMove']: moved, refused, path, applied: apply && moved.length > 0 };
 }
 

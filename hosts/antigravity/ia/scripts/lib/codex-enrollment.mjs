@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { digest } from './workbench-source.mjs';
 import { lookup } from './codex-route.mjs';
 import { CONTRACT,enrolled, LOADED, LobbyError } from './lobby-contract.mjs';
+import { noteBranches } from './desk-git.mjs';
 import { temporaryDoor,temporaryEvidence } from './temporary-door.mjs';
 
 // Local coordination evidence, never an authorization credential. The operator
@@ -73,6 +74,9 @@ export function inspect(home,thread,selection,now=Date.now()){
   if(now-record.at>=lifetime)return missing('IA-LOBBY-SESSION-EXPIRED');
   if(record.version!==version)return missing('IA-LOBBY-SESSION-STALE');
   if(!leased(home,record.server))return missing('IA-LOBBY-SESSION-REQUIRED');
+  // The chat seat can expire before the session. Drop only that overlay.
+  const seat=record.policy?.seat;
+  if(Number.isFinite(seat?.expires)&&now>=seat.expires)delete record.policy.seat;
   return {record:{...record,languageOnly}};
 }
 export function current(...args){return inspect(...args).record??false}
@@ -95,8 +99,15 @@ export function enrollment(home){
     const packet=result?.isError?undefined:result?.structuredContent;
     const previous=scopes.get(thread);
     const state=previous?.version===version && previous.root===selection.root?previous:{root:selection.root,version};
-    delete state.method;
-    delete state.unverified;
+    if(name==='ia_explorer_assign'){
+      // Observe only a successful, revision-pinned local seat change. Retain
+      // the enrolled objective, session and method even on a stale UI click.
+      if(!packet?.activity||!state.policy||!result?.[authority])return version;
+      state.policy.seat=result[authority].seat;
+    }else{
+      delete state.method;
+      delete state.unverified;
+    }
     if(name==='ia_open_explorer'){
       state.policy=result?.[authority]??{status:'unresolved'};
       if(hasDesks&&state.policy.workspaceOnly)state.policy={status:'unresolved'};
@@ -106,12 +117,14 @@ export function enrollment(home){
     }else if(name==='ia_session'){
       state.session=packet?.sessionId&&packet.workspace&&typeof packet.root==='string'&&!relative(selection.root,packet.root)
         ?{owner:packet.workspace,id:digest(packet.sessionId),at:Date.now(),temporary:result[temporaryEvidence]}:undefined;
+      // Without this note a desk can change files and no branch.
+      if(state.session)try{noteBranches(home,thread,selection.root)}catch{ /* no Git checkout */ }
     }else if(name==='ia_method'){
       if(state.session&&state.owner===state.session.owner){
         try{state.method=resolved(packet,selection,state.policy)}catch{delete state.method}
         if(!state.method&&typeof packet?.binding?.key==='string')state.unverified=packet.binding.key.slice(0,96);
       }
-    }else return;
+    }else if(name!=='ia_explorer_assign')return;
     if(scopes.size>=64&&!previous)scopes.delete(scopes.keys().next().value);
     scopes.set(thread,state);
     const admitted=!!state.owner&&state.owner===state.session?.owner;

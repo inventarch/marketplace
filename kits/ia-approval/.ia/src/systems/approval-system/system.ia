@@ -6,6 +6,8 @@
   describes "The public base approval system (inventarch/ia-approval-kit). It mints four words: approver, an account with workspace ratification scope and Ed25519 public keys; approval-rule, which records demand approvals, quorum, entry routes and staleness rules; docket, what an intake or producing run records about piece recognition; and approval, one Ed25519 signature over the RFC 8785 canonical SealStatement for one record's graph digest, one-hop dependencies, answered rules and corpus revision. It carries the authoring guides, intake recognition and seal rules, and the offline check-seal verifier. It holds no private keys and grants no host authority."
   steward @agent approval-system-steward
   requires
+    - template-system
+    - agent-composition-system
     - agent-system
     - compliance-system
     - governance-system
@@ -55,7 +57,7 @@
     says "Accountable owner of approval-system vocabulary, canonical schemas, authoring guidance, relationship consent, rules and offline seal check."
     answers "Who owns the approval, approval-rule, approver and docket words?"
   governance
-    applies [approval, approval-rule, approver, docket, convention, law, contract, check, case, agent, mandate, distribution]
+    applies [approval, approval-rule, approver, docket, convention, law, contract, check, case, agent, mandate, distribution, template, capability, playbook]
 
 @mandate approval-system-stewardship
   meaning

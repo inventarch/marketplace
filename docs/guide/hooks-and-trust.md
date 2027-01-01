@@ -180,6 +180,8 @@ What an untrusted kit still gets: its records and sidecars are read, and its han
 
 Nothing extends the trusted list at run time. No setting, environment variable or file in the IA home adds a publisher, because an agent with a shell could write any of those and approve itself. A publisher joins the list only in a plugin release.
 
+**Pending operator review.** The two `flicent` releases in `checkOnly` remain inactive. A restriction cannot add a publisher. Even with a future listing, ordinary checks would require an explicit workspace binding, one matching local lock row, and an exact version, sources digest, archive and manifest match. The source digest covers the descriptor with the full kit identity, its declared assets and check commands. Handlers, on-write commands and qualified execution stay outside this scope. Review any workspace tool invoked by a check separately. See [the open decision](../decisions.md#proposed-limits-on-publisher-trust).
+
 What trust does not do: the publisher is a claim the kit makes, not a signature. Anyone who can write into `<IA home>/kits` can install a kit that names itself `inventarch/...`. Trust keeps other publishers' kits from running code and catches a recorded release whose files changed afterwards; it does not stop a deliberate impersonation. The sources digest also covers a kit's declared entry scripts, not every module they import. Signed releases are the planned fix.
 
 ## Governed repositories

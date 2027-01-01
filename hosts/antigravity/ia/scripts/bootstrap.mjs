@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {privateDesk} from './lib/private-desk.mjs';
 // The SessionStart bootstrap (startup|resume|compact, decision public-core-hooks):
 // never blocks, never fetches, and writes nothing but the kit registry that matches
 // the person's Server option, and only when it does not match yet (lib/server.mjs
@@ -26,9 +27,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveCli, runIa } from './lib/cli.mjs';
 import { readBindings } from './lib/binding.mjs';
-import { canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
+import { bundledForSource, canonicalKitId, hostedKitPin, readLock, homeKits, homeKitsDir, installedKits, installRoute, kitInstallation, kitsDir, listKits } from './lib/kit.mjs';
 import { accountOffer, governanceNotice } from './lib/account.mjs';
 import { syncRegistry } from './lib/server.mjs';
+import { isLanguageSource } from './lib/workbench-source.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 import { iaHome } from './lib/home.mjs';
 import { doorProjects, readPin } from './lib/pin.mjs';
@@ -81,7 +83,7 @@ export function unlockedBoundKits(root, bindings) {
       if (id && !ids.includes(id)) ids.push(id);
     }
     const lock = readLock(root);
-    return ids.filter(id => !hostedKitPin(lock, id) && kitInstallation(root, id) === null);
+    return ids.filter(id => !hostedKitPin(lock, id) && kitInstallation(root, id) === null && !bundledForSource(root, id));
   } catch { return []; }
 }
 
@@ -171,7 +173,7 @@ export function context(root, env = process.env, extras = []) {
     const keys = Object.keys(bindings.bindings).length ? boundKeys(bindings) : 'no keys';
     const defaults = Object.keys(bindings.defaults);
     bound = { head: 'Bindings (.ia/bindings.json): ', keys, rest: `${defaults.length ? `; defaults for ${defaults.join(', ')}` : ''}${bindings.precedence.length ? `; precedence ${bindings.precedence.join(' > ')}` : ''}.` };
-  } else if (!refusal) lines.push('Bindings: no .ia/bindings.json, so no method is bound; only an operation that needs a method refuses with IA-CORE-NO-METHOD until kit.mjs bind <kit> --install --apply installs a kit and writes the keys it recommends (kit.mjs list shows the kits); reading, building, testing and editing continue.');
+  } else if (!refusal) lines.push('Bindings: no .ia/bindings.json, so no method is bound; only an operation that needs a method refuses with IA-CORE-NO-METHOD until ' + (isLanguageSource(root) ? 'kit.mjs bind <kit> --apply binds a kit this plugin carries (this repository authors the IA language, so it installs none)' : 'kit.mjs bind <kit> --install --apply installs a kit and writes the keys it recommends (kit.mjs list shows the kits)') + '; reading, building, testing and editing continue.');
   const plugin = (env.CLAUDE_PLUGIN_ROOT || fileURLToPath(new URL('..', import.meta.url))).replace(/\\/g, '/').replace(/\/+$/, '');
   // Three newlines join the head, the sentence, the marker and the resolve instruction.
   // The not-installed notice is reserved too: it follows the head and the optional lines, and nothing cuts it.
@@ -183,7 +185,16 @@ export function context(root, env = process.env, extras = []) {
   const resolveLine = resolveInstruction(plugin, reserved, LIMIT);
   const tail = [BOOTSTRAP_SENTENCE, BOOTSTRAP_MARKER, resolveLine].join('\n');
   const room = Math.max(0, LIMIT - tail.length - 1 - noticeCost);
-  const optional = extras.filter(Boolean).join('\n');
+  let optional = extras.filter(Boolean).join('\n');
+  // Leave pins and the reserved bootstrap tail intact. Never deliver a
+  // truncated preference that could change its meaning.
+  const personal = privateDesk(root, env);
+  if (personal) {
+    const available = room - optional.length - 2 - PUBLIC_PATH.length - 420;
+    const extra = personal.instructions.length <= available ? personal.instructions :
+      'Private desk guidance did not fit. Preserve the current task and workspace rules.';
+    if (extra.length <= available) optional = [optional, extra].filter(Boolean).join('\n');
+  }
   const tailing = optional ? optional.length + 1 : 0;
   let head = lines.join('\n');
   if (bound) {
@@ -271,7 +282,7 @@ export function payload(hook, env = process.env, server = null) {
 function main() {
   const hook = input();
   // Only the host's own session start knows the option. A run by hand (CODEX.md, ia:init) does not get it, and would read
-  // that as Production. A compaction is not a start: the registry was matched when the session began.
+  // that as no choice. A compaction is not a start: the registry was matched when the session began.
   const starts = hook.hook_event_name === 'SessionStart' && hook.source !== 'compact';
   const answer = payload(hook, process.env, starts ? syncRegistry() : null);
   if (answer) process.stdout.write(JSON.stringify(answer) + '\n');

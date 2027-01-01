@@ -539,7 +539,7 @@ test('symlinked declared assets (in-kit, out-of-kit, and directory links) are ex
   }
 });
 
-test('ia-method 0.10.0, ia-repo 0.2.0, ia-design-base 0.2.0 and ia-dispatch 0.5.0 restore and admit on BOTH inventarch/language 3.2.0 and 3.4.0 consumers', { skip: SKIP_CLI }, t => {
+test('current ia-method, ia-repo, ia-design-base and ia-dispatch restore and admit on BOTH inventarch/language 3.2.0 and 3.4.0 consumers', { skip: SKIP_CLI }, t => {
   const bases = JSON.parse(readFileSync(join(ROOT, 'node_modules', '@inventarch', 'cli', 'assets', 'bases.json'), 'utf8'));
   const lang320 = bases.find(b => b.id === 'inventarch/language' && b.version === '3.2.0');
   const lang340 = bases.find(b => b.id === 'inventarch/language' && b.version === '3.4.0');
@@ -593,4 +593,26 @@ test('ia-method 0.10.0, ia-repo 0.2.0, ia-design-base 0.2.0 and ia-dispatch 0.5.
     const langRow = finalLock.packages.find(p => p.id === 'inventarch/language');
     assert.equal(langRow.version, base.version, `consumer keeps language ${base.version}`);
   }
+});
+
+test('public kit ownership is global even for unselected kits', { skip: SKIP_CLI }, t => {
+  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'ia-owners-')));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  for (const name of ['ia-kb', 'ia-method'])
+    cpSync(join(ROOT, 'kits', name), join(scratch, name), { recursive: true });
+  const path = join(scratch, 'ia-method', 'bindings.json');
+  const data = JSON.parse(readFileSync(path));
+  data.recommend['knowledge.place'] = data.recommend['knowledge.vocabulary'];
+  writeFileSync(path, JSON.stringify(data));
+  const result = join(scratch, 'ia-method', '.ia/src/systems/ia-method/records/result.ia');
+  const original = readFileSync(result, 'utf8');
+  for (const empty of ['[]', '[""]', '[" ", ""]']) {
+    writeFileSync(result, original.replace(/^    lines .+$/m, '    lines ' + empty));
+    assert.ok(checkKitLayering({ targets: [scratch], cliEntry: CLI }).findings.some(f => f.code === 'RESULT_TEMPLATE_MISSING'));
+  }
+  rmSync(result);
+  const report = checkKitLayering({ targets: [scratch], cliEntry: CLI });
+  assert.equal(report.status, 'refused');
+  assert.ok(report.findings.some(f => f.code === 'DUPLICATE_PUBLIC_KEY' && f.message.includes('knowledge.place')));
+  assert.ok(report.findings.some(f => f.code === 'RESULT_TEMPLATE_MISSING'));
 });

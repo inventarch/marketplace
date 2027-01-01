@@ -1,0 +1,10 @@
+#! ia 1.0
+
+@template ia-design-base-result
+  meaning
+    says "A draft design result for local review. Rendering does not authorize a write or delivery."
+    answers "What should a design handoff contain?"
+  template
+    filename "results/design-{{name}}.md"
+    parameters [name, component, tokens, slots, recipe, checks]
+    lines ["# DESIGN review: {{name}}", "", "## Component", "{{component}}", "", "## Tokens", "{{tokens}}", "", "## Slots", "{{slots}}", "", "## Recipe", "{{recipe}}", "", "## Checks", "{{checks}}", ""]

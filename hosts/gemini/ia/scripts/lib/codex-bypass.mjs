@@ -157,7 +157,7 @@ export function bypass(home,id){
     if(!turn)continue;
     const mine=held.filter(m=>m.turn===turn.turn_id);
     held=held.filter(m=>m.turn!==turn.turn_id);
-    if(!typed.test(turn.turn_attribution?.turn_trigger))continue;
+    if(!typedTurn(meta,turn))continue;
     for(const message of mine){
       latest??=message.turn;
       const wish=intent(message.text);
@@ -165,6 +165,16 @@ export function bypass(home,id){
       if(wish==='resume'||wish==='message'&&message.turn!==latest)return;
       return {until:wish==='message'?'the person\'s next message':'the person types "Resume IA"'};
     }
+  }
+}
+
+// The latest settings Codex recorded for this conversation itself. A change in
+// the middle of a turn adds a row, so the newest one counts.
+export function settings(home,id){
+  if(typeof id!=='string'||!uuid.test(id))return;
+  for(const row of history(transcripts(home,id),['"turn_context"','"thread_settings_applied"'])){
+    if(row.type==='turn_context')return row.payload;
+    if(row.type==='event_msg'&&row.payload?.type==='thread_settings_applied')return row.payload.thread_settings;
   }
 }
 

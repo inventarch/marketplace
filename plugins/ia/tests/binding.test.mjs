@@ -33,7 +33,7 @@ test('no binding and no default refuses IA-CORE-NO-METHOD, naming the key and th
   sandboxDir = sandbox(t);
   const d = data({ 'delivery.review': A });
   for (const [entry, activity] of [['work', 'task'], ['delivery', 'change']]) {
-    assert.throws(() => selectBinding(d, entry, activity), e => e instanceof BindingError && e.code === 'IA-CORE-NO-METHOD' && e.key === `${entry}.${activity}` && /kit\.mjs list/.test(e.message) && /bind\.mjs set/.test(e.message));
+    assert.throws(() => selectBinding(d, entry, activity), e => e instanceof BindingError && e.code === 'IA-CORE-NO-METHOD' && e.key === `${entry}.${activity}` && /kit\.mjs list/.test(e.message) && /kit\.mjs bind <kit> --install/.test(e.message) && !/bind\.mjs set/.test(e.message));
   }
   assert.throws(() => selectBinding(null, 'work', 'task'), e => e.code === 'IA-CORE-NO-METHOD');
   assert.throws(() => selectBinding(d, 'other', 'x'), e => e.code === 'IA-CORE-USAGE');
@@ -924,7 +924,7 @@ test('bind.mjs check reports the four states, one row per kit, and passes when e
     [carried.id, 'installed', '0.3.0', ['work.*']],
     ['inventarch/hosted-kit', 'hosted', '1.2.0', ['delivery.change', 'delivery.review']],
   ]);
-  assert.deepEqual(ran.json.counts, { installed: 1, hosted: 1, 'proprietary-installed-locally': 1, 'no-route': 0 });
+  assert.deepEqual(ran.json.counts, { installed: 1, bundled: 0, hosted: 1, 'proprietary-installed-locally': 1, 'no-route': 0 });
   assert.equal(ran.json.ok, true);
   assert.deepEqual(ran.json.failing, []);
 });

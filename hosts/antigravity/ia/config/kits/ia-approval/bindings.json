@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "recommend": {
+    "delivery.approval-seal": {
+      "capability": "approval-seal"
+    }
+  }
+}

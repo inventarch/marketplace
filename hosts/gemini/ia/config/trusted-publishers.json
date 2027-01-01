@@ -1,4 +1,22 @@
 {
   "format": 1,
-  "publishers": ["inventarch"]
+  "publishers": [
+    "inventarch"
+  ],
+  "checkOnly": {
+    "flicent": [
+      {
+        "version": "0.1.3",
+        "sources": "f3fde5494efcd2ef2a9b811c7c9e37d9f8eb0f1a8dad8271c461becc85ae61db",
+        "archive": "ca4a2783ff30337b0c24adfa05ebfa173fcc7e63c529a585cfe5f32d18fc2888",
+        "manifest": "8a709da2c12bf6935f82fdb9bc3cbb2c2e007f38ba5f545e4d0cb0bf0ebc0c6d"
+      },
+      {
+        "version": "0.1.3",
+        "sources": "802e0760f9cbb1c1dbe8281ea48056b677db6f87a057d5755038eebf17547065",
+        "archive": "e738e2c446e46f86cbba4f7669f659de41160ff8bcfb787e07a242a86f96e736",
+        "manifest": "2ded7f1777c93984bc567d1af0c35675d9fda6c38d381034be5bc839590b946c"
+      }
+    ]
+  }
 }
