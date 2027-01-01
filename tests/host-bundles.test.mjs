@@ -42,7 +42,7 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
   const mcp = readJson('hosts/antigravity/ia/mcp_config.json');
   assert.deepEqual(Object.keys(mcp.mcpServers).sort(), ['ia', 'inventarch']);
   assert.equal(mcp.mcpServers.ia.command, 'node');
-  assert.equal(mcp.mcpServers.inventarch.url, 'https://api.inventarch.dev/mcp');
+  assert.equal(mcp.mcpServers.inventarch.url, 'https://api.inventarch.com/mcp');
   assert.equal(mcp.variables, undefined, 'no setup variables that would ship the plugin disabled');
 
   const hooks = readJson('hosts/antigravity/ia/hooks.json')['ia-core'];
@@ -64,6 +64,8 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
 
   const rulesText = readFileSync(join(ROOT, 'hosts/antigravity/ia/rules/AGENTS.md'), 'utf8');
   assert.match(rulesText, /^---\ntrigger: always_on\n---\n/);
+  assert.match(rulesText, /\bcall_mcp_tool\b/);
+  assert.doesNotMatch(rulesText, /\bgrep_search\b|\bfind_by_name\b/);
 
   for (const skill of readdirSync(join(ROOT, 'hosts/antigravity/ia/skills'))) {
     const text = readFileSync(join(ROOT, 'hosts/antigravity/ia/skills', skill, 'SKILL.md'), 'utf8');
@@ -71,19 +73,37 @@ test('Antigravity bundle obeys plugin.json, mcp_config.json, flat/grouped hooks.
     assert.doesNotMatch(text, /\.\.\/\.\.\/CODEX\.md/);
   }
 
-  for (const agentFile of readdirSync(join(ROOT, 'hosts/antigravity/ia/agents'))) {
+  const expectedAgyTools = {
+    'reader.md': ['read_file'],
+    'checker.md': ['read_file', 'run_command', 'manage_task'],
+    'worker.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
+    'upkeep.md': ['read_file', 'edit_file', 'write_file', 'run_command', 'manage_task'],
+  };
+  const agyAgentFiles = readdirSync(join(ROOT, 'hosts/antigravity/ia/agents')).sort();
+  assert.deepEqual(agyAgentFiles, Object.keys(expectedAgyTools).sort());
+  for (const agentFile of agyAgentFiles) {
     const text = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents', agentFile), 'utf8');
     assert.match(text, /^---\n[\s\S]*?\ninheritMcp: true\nsubagent: true\nmainAgent: false\ntools: \[[^\]]+\]\n---\n/);
     assert.doesNotMatch(text, /^model:/m);
     assert.doesNotMatch(text, /^maxTurns:/m);
-  }
-  const workerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/worker.md'), 'utf8');
-  for (const tool of ['view_file', 'read_file', 'write_to_file', 'write_file', 'replace_file_content', 'edit_file', 'run_command']) {
-    assert.match(workerText, new RegExp(`\\b${tool}\\b`));
-  }
-  const readerText = readFileSync(join(ROOT, 'hosts/antigravity/ia/agents/reader.md'), 'utf8');
-  for (const tool of ['view_file', 'grep_search', 'find_by_name', 'read_file']) {
-    assert.match(readerText, new RegExp(`\\b${tool}\\b`));
+    const frontmatter = text.split('\n---\n')[0];
+    const toolsLine = /^tools: \[([^\]]*)\]$/m.exec(frontmatter);
+    assert.ok(toolsLine, `${agentFile} must declare a tools list`);
+    const tools = toolsLine[1].split(',').map(s => s.trim()).filter(Boolean);
+    assert.deepEqual(tools, expectedAgyTools[agentFile], `${agentFile} canonical Antigravity tools`);
+    // Ensure colliding legacy IDE aliases, unmapped retired tools, and non-registry call_mcp_tool
+    // (provisioned at runtime via inheritMcp: true) never appear in frontmatter tools:.
+    for (const forbidden of [
+      'view_file',
+      'replace_file_content',
+      'multi_replace_file_content',
+      'write_to_file',
+      'grep_search',
+      'find_by_name',
+      'call_mcp_tool',
+    ]) {
+      assert.doesNotMatch(frontmatter, new RegExp(`\\b${forbidden}\\b`), `${agentFile} must not emit ${forbidden}`);
+    }
   }
 });
 
@@ -95,7 +115,7 @@ test('Gemini CLI bundle obeys gemini-extension.json, millisecond hooks/hooks.jso
   assert.equal(ext.contextFileName, 'GEMINI.md');
   assert.deepEqual(Object.keys(ext.mcpServers).sort(), ['ia', 'inventarch']);
   assert.deepEqual(ext.mcpServers.inventarch, {
-    httpUrl: 'https://api.inventarch.dev/mcp',
+    httpUrl: 'https://api.inventarch.com/mcp',
     oauth: { enabled: true, clientId: 'gemini-cli' },
   });
 

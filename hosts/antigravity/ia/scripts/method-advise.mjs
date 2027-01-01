@@ -58,6 +58,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveCli } from './lib/cli.mjs';
 import { iaHome } from './lib/home.mjs';
 import { childEnv, killRunning, runChild } from './lib/hygiene.mjs';
+import { readCarrierManifest } from './lib/retained.mjs';
 import { findWorkspace } from './lib/workspace.mjs';
 
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url));
@@ -281,8 +282,12 @@ function writeCache(env, workspace, cache, now) {
   } catch { /* an unwritable cache only means the next call evaluates */ }
 }
 
-const versionOf = path => { try { return JSON.parse(readFileSync(path, 'utf8')).version ?? null; } catch { return null; } };
-const PLUGIN_VERSION = versionOf(join(PLUGIN, '.claude-plugin', 'plugin.json')) ?? versionOf(join(PLUGIN, 'plugin.json')) ?? versionOf(join(PLUGIN, 'gemini-extension.json'));
+const versionOf = path => { try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))).version ?? null; } catch { return null; } };
+// Null is a separate advisory cache bucket so bounded batches still advance.
+// A valid manifest invalidates these entries. Retention still refuses invalid input.
+const PLUGIN_VERSION = (() => {
+  try { return readCarrierManifest(PLUGIN).parsed.version; } catch { return null; }
+})();
 const KIT_VERSION = versionOf(join(PLUGIN, 'config', 'kits', 'ia-method', '.ia', 'release.json'));
 
 function valid(entry, key, now) {

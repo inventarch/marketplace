@@ -71,7 +71,7 @@ A future rename of archive identities requires a separate release migration. Inv
 
 ## Verification
 
-Successful resolution means the procedure is available. Inspect the resolver's `missing` list before acting. If it reports `constrained-checks`, the host cannot enforce the checker allowlist. From the plugin directory use only `node scripts/check.mjs <check-name>` for a listed check in the authorized workspace. Record the actual result and the enforcement gap. If enforced isolation is a prerequisite, stop until a suitable host is available. A required check in a preset preview establishes availability only.
+Successful resolution means the procedure is available. Inspect the resolver's `missing` list before acting. If it reports `constrained-checks`, the host cannot enforce the checker allowlist. From the plugin directory use only `node scripts/check.mjs <check-name> --root <workspace>` for a listed check in the authorized workspace. Record the actual result and the enforcement gap. If enforced isolation is a prerequisite, stop until a suitable host is available. A required check in a preset preview establishes availability only.
 
 Native validation can admit a workspace with warnings. Review the findings and counts separately. A pending law or a compliance check without matching revision evidence remains unverified.
 

@@ -23,7 +23,7 @@ Run through the Work resolver. The generic method-operate capability composes th
 
 ## Result contract
 
-Use [`@template plan-result`](../../../kits/ia-method/.ia/src/systems/ia-method/records/result.ia) for a draft at `results/plan-{{name}}.md`. Supply the scalar fields `name, goal, steps, evidence, pending`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-method-plan-result`](../../../kits/ia-method/.ia/src/systems/ia-method/records/result.ia) for a draft at `results/plan-{{name}}.md`. Supply the scalar fields `name, goal, steps, evidence, pending`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 ## Route selection
 

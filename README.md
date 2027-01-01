@@ -61,7 +61,7 @@ codex plugin add ia@inventarch
 
 **2. Set up your repository.** Run `/ia:init`. It turns the folder into an IA workspace and offers to add the three default kits.
 
-For a hosted workspace, ask your agent to “Set up this project with InventArch and register my organization.” Follow the link from the agent and approve the organization in your browser. The plugin registers the workstation and installs the public Work, Knowledge and Delivery kits. Existing members can connect their organization the same way. [Organization and workstation setup](https://api.inventarch.dev/onboarding)
+For a hosted workspace, ask your agent to “Set up this project with InventArch and connect it to my organization.” Follow the link from the agent and choose your organization in your browser. You need to be a member of it already. The plugin registers the workstation and installs the public Work, Knowledge and Delivery kits. InventArch starts new organizations.
 
 **3. Ask for work.** For example: "plan the next task", "where is the auth decision documented?", "review this change".
 
@@ -74,7 +74,7 @@ Using Google Antigravity, Gemini CLI or GitHub Copilot, or setting this up for a
 
 - 👀 **Nothing changes without a preview.** The kit and setup commands show you what they will do first, and act only when you add `--apply` or confirm.
 - 🛡️ **Only trusted kits run code.** A kit from an unknown publisher, or one whose files were changed after release, is treated as plain data.
-- 🙈 **No secrets touched.** The session start-up hook only reads. It never reads credentials and never downloads anything.
+- 🙈 **No secrets touched.** The session start-up hook never reads credentials and never downloads anything. It writes only which server your kits come from, when you pick another one.
 
 ## 📖 The guide
 
@@ -92,7 +92,7 @@ Using Google Antigravity, Gemini CLI or GitHub Copilot, or setting this up for a
 ## 🧰 What's in the box
 
 - **1 plugin**, `ia`, with three lanes, three setup commands (`/ia:init`, `/ia:doctor`, `/ia:delegate`) and four helper agents.
-- **9 public kits**: three lane defaults (`ia-method`, `ia-kb`, `ia-authoring`), one operating law for repositories several agent teams share (`ia-repo-law`) and five vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). See [Kits](docs/guide/kits.md).
+- **10 public kits**: three lane defaults (`ia-method`, `ia-kb`, `ia-authoring`), one pure-`.ia` checkpoint dispatch base kit (`ia-dispatch`), one operating law for repositories several agent teams share (`ia-repo-law`) and five vocabulary kits (`ia-approval`, `ia-repo`, `ia-slack-base`, `ia-design-base`, `ia-product-base`). See [Kits](docs/guide/kits.md).
 
 ## 🩺 Troubleshooting
 

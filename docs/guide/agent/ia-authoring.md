@@ -24,7 +24,7 @@ See [trigger configuration](../../../kits/ia-authoring/assets/trigger-config.md)
 
 ## Result contract
 
-Use [`@template change-result`](../../../kits/ia-authoring/.ia/src/systems/ia-authoring/records/result.ia) for a draft at `results/change-{{name}}.md`. Supply the scalar fields `name, target, digest, diff, validation, next`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-authoring-change-result`](../../../kits/ia-authoring/.ia/src/systems/ia-authoring/records/result.ia) for a draft at `results/change-{{name}}.md`. Supply the scalar fields `name, target, digest, diff, validation, next`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 ## Route selection
 

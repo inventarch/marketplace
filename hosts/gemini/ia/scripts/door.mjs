@@ -2,9 +2,8 @@
 // The IA door launcher (decision public-door-mcp): the plugin's .mcp.json runs
 // `node "${CLAUDE_PLUGIN_ROOT}/scripts/door.mjs"`, and this starts
 // `npx -y @inventarch/mcp-door@<pin>` with stdin, stdout and stderr passed
-// through untouched, so the MCP stream is the door's own. The pin is the
-// plugin's IA pin (lib/cli.mjs PINNED, which tools/consistency.py holds to
-// sources.lock.json's released CLI). Never a shell: on Windows npx is a .cmd
+// through untouched, so the MCP stream is the door's own. The default door pin
+// is independent of the CLI that packed the kits. Never a shell: on Windows npx is a .cmd
 // shim that Node starts only through cmd.exe, so there, as lib/cli.mjs does,
 // the launcher runs npm's npx-cli.js (next to the running node) with this
 // node, and refuses when it is not there; elsewhere it prefers the same
@@ -16,13 +15,13 @@
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { npxCli, PINNED } from './lib/cli.mjs';
+import { npxCli, DOOR_VERSION } from './lib/cli.mjs';
 
 export const DOOR_PACKAGE = '@inventarch/mcp-door';
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/').replace(/\/+$/, '');
 
 // The child to spawn: { command, args, options }, or { error } when it cannot start.
-export function doorCommand({ platform = process.platform, version = PINNED, env = process.env, plugin = PLUGIN, execPath = process.execPath, npxScript } = {}) {
+export function doorCommand({ platform = process.platform, version = DOOR_VERSION, env = process.env, plugin = PLUGIN, execPath = process.execPath, npxScript } = {}) {
   const tail = ['-y', `${DOOR_PACKAGE}@${version}`];
   const childEnv = { ...env, IA_KITS_DIR: env.IA_KITS_DIR || `${plugin}/config/kits` };
   const options = { stdio: 'inherit', env: childEnv, windowsHide: true };

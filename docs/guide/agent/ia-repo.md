@@ -22,7 +22,7 @@ Use [repository vocabulary](../../../kits/ia-repo/assets/repo-vocabulary.md). La
 
 ## Result contract
 
-Use [`@template structure-result`](../../../kits/ia-repo/.ia/src/systems/repo-system/records/result.ia) for a draft at `results/structure-{{name}}.md`. Supply the scalar fields `name, repository, layers, edges, violations, evidence`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-repo-structure-result`](../../../kits/ia-repo/.ia/src/systems/repo-system/records/result.ia) for a draft at `results/structure-{{name}}.md`. Supply the scalar fields `name, repository, layers, edges, violations, evidence`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-repo/.ia/src/systems/repo-system/records/procedures.ia) for the exact phase sequence.
 

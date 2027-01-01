@@ -12,6 +12,7 @@
 // Usage:
 //   node tools/check-kit-layering.mjs [--root <repo>] [--cli <@inventarch/cli dist/main.js>] [--strict-offers] [--marketplace-only] [<kit-dir> ...]
 // Exit 0 on pass, 1 on blocking findings, 2 on usage or CLI resolution errors.
+import { catalogue } from '../plugins/ia/scripts/lib/catalogue.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -24,7 +25,7 @@ const SKIP_DIRS = new Set(['tests', 'releases', 'node_modules', '.git', '.scratc
 const SKIP_IA_SUBDIRS = new Set(['distributions', 'work', '.iadb']);
 const IA_HEADER_RE = /^#!\s*ia(?:\s|$)/;
 
-// Explicit approved public-base allowlist (9 current marketplace bases + planned ia-system-kit & ia-dispatch-kit).
+// Explicit approved public-base allowlist (10 current marketplace bases + planned ia-system-kit).
 // Apache-2.0 optional kits authored in inventarch/kits (e.g. ia-grill-kit, ia-assistant-kit) are intentionally NOT listed.
 export const APPROVED_PUBLIC_BASES = Object.freeze([
   'inventarch/ia-approval-kit',
@@ -384,7 +385,15 @@ function readDeclaredCapabilitiesAndPlaybooks(kitDir) {
           if (!head) continue;
           const [, word, name] = head;
           if (word === 'playbook') playbooks.add(name);
-          if (word === 'template' && name.endsWith('-result') && /^    lines \[.+/m.test(block)) results.add(name);
+          if (word === 'template' && name.endsWith('-result')) {
+            const match = /^    lines (\[.*\])[ \t]*$/m.exec(block);
+            if (match) {
+              try {
+                const lines = JSON.parse(match[1]);
+                if (lines.every(line => typeof line === 'string') && lines.some(line => line.trim())) results.add(name);
+              } catch { /* Malformed output cannot satisfy the result contract. */ }
+            }
+          }
           if (word === 'capability') {
             const refs = [...block.matchAll(/@playbook\s+([a-z0-9][a-z0-9-]*)/g)].map(m => m[1]);
             capabilities.set(name, refs);
@@ -541,7 +550,7 @@ export function checkKitLayering({
     const bindingsPath = join(dir, 'bindings.json');
     let offers = [];
     const declared = readDeclaredCapabilitiesAndPlaybooks(dir);
-    if (isApprovedBase && !declared.results.size) {
+    if (catalogue.some(row => row.id === id) && !declared.results.size) {
       findings.push({ kit: id, dir: posix(dir), code: 'RESULT_TEMPLATE_MISSING',
         message: id + ' requires a native *-result template with output lines' });
     }

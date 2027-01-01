@@ -4,7 +4,7 @@ description: "Use this agent when scripts/upkeep.mjs stale reports something: it
 inheritMcp: true
 subagent: true
 mainAgent: false
-tools: [view_file, read_file, grep_search, find_by_name, replace_file_content, edit_file, write_to_file, write_file, run_command, manage_task]
+tools: [read_file, edit_file, write_file, run_command, manage_task]
 ---
 
 # Upkeep

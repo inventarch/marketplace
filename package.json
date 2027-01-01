@@ -9,7 +9,7 @@
     "lint": "biome lint",
     "language": "node tools/check-language.mjs",
     "layering": "node tools/check-kit-layering.mjs",
-    "check": "python tools/validate.py && python tools/selection.py --check && node tools/bundle-kits.mjs --check && node tools/bundle-workbench.mjs --check && node tools/kit.mjs index --check && node tools/kit.mjs package --check && python tools/consistency.py && node tools/release.mjs check && biome lint && node tools/check-language.mjs && node tools/check-kit-layering.mjs",
+    "check": "python tools/validate.py && python tools/selection.py --check && node tools/bundle-kits.mjs --check && node tools/bundle-workbench.mjs --check && node tools/kit.mjs index --check && node tools/office-catalog.mjs --check && node tools/kit.mjs package --check && python tools/consistency.py && node tools/release.mjs check && biome lint && node tools/check-language.mjs && node tools/check-kit-layering.mjs",
     "test:repo": "python -m unittest discover -s tests -v",
     "test:tools": "node --test \"tests/*.test.mjs\"",
     "test:plugins": "node --test \"plugins/*/tests/*.test.mjs\"",

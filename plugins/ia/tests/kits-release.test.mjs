@@ -6,7 +6,7 @@
 // a kit that declares none (ia-method). Only the kits the plugin carries are
 // read, never a kit installed in the IA home.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -39,12 +39,13 @@ test('every kit profile\'s step budget (limit-steps) fits the maxTurns of the co
   assert.ok(profiles >= 4, `${profiles} profiles with a role and a step budget`);
 });
 
-test('the plugin carries the three lane defaults and the public base vocabulary kits, each under Apache-2.0 and format 2 releases', () => {
+test('the plugin carries the three lane defaults, the pure-.ia dispatch base kit, the operating law and the public base vocabulary kits, each under Apache-2.0 and format 2 releases', () => {
   const kits = listKits();
   assert.deepEqual(kits.map(k => k.folder), [
     'ia-approval',
     'ia-authoring',
     'ia-design-base',
+    'ia-dispatch',
     'ia-kb',
     'ia-method',
     'ia-product-base',
@@ -56,6 +57,7 @@ test('the plugin carries the three lane defaults and the public base vocabulary 
   const baseKits = {
     'ia-approval': ['approval-system', 'check-seal'],
     'ia-design-base': ['design-base-system', 'check-design-patterns'],
+    'ia-dispatch': ['ia-dispatch', null],
     'ia-product-base': ['product-base-system', 'check-prds'],
     'ia-repo': ['repo-system', 'check-layers'],
     'ia-repo-law': ['ia-repo-law', 'repo-law-check'],
@@ -69,7 +71,16 @@ test('the plugin carries the three lane defaults and the public base vocabulary 
       assert.ok(JSON.parse(readFileSync(join(kit.dir, 'delivery.json'), 'utf8')).whole.includes(capability), `${kit.id}: ${capability} is whole`);
     } else {
       const [system, gateCheck] = baseKits[kit.folder];
-      assert.ok(Object.hasOwn(JSON.parse(readFileSync(join(kit.dir, 'checks.json'), 'utf8')).checks, gateCheck), `${kit.id} declares ${gateCheck}`);
+      if (gateCheck) {
+        assert.ok(Object.hasOwn(JSON.parse(readFileSync(join(kit.dir, 'checks.json'), 'utf8')).checks, gateCheck), `${kit.id} declares ${gateCheck}`);
+      } else {
+        assert.equal(existsSync(join(kit.dir, 'checks.json')), false, `${kit.id} ships no checks.json (runsCode: false)`);
+        assert.equal(existsSync(join(kit.dir, 'scripts')), false, `${kit.id} ships no scripts/ (runsCode: false)`);
+        const bindings = JSON.parse(readFileSync(join(kit.dir, 'bindings.json'), 'utf8'));
+        const delivery = JSON.parse(readFileSync(join(kit.dir, 'delivery.json'), 'utf8'));
+        assert.ok(Object.keys(bindings.recommend ?? {}).length > 0, `${kit.id} recommends runnable keys`);
+        assert.ok((delivery.whole ?? []).length > 0, `${kit.id} marks its capabilities whole`);
+      }
       const systemSource = readFileSync(join(kit.dir, '.ia', 'src', 'systems', system, 'system.ia'), 'utf8');
       assert.match(systemSource, new RegExp(`^@agent ${system}-steward\\b`, 'm'), `${kit.id}: ${system}-steward`);
       assert.match(systemSource, new RegExp(`^@mandate ${system}-stewardship\\b`, 'm'), `${kit.id}: ${system}-stewardship`);

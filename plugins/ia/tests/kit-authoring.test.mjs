@@ -238,7 +238,7 @@ test('every record file parses as IA text with the expected words, four systems 
   assert.deepEqual(Object.keys(byFile).sort(), Object.keys(EXPECT).sort(), 'no other record files');
   assert.deepEqual(readdirSync(join(KIT, '.ia', 'src', 'systems')).sort(), SYSTEMS);
   const count = Object.fromEntries(SYSTEMS.map(s => [s, recordTriples().filter(r => r.system === s).length]));
-  assert.deepEqual(count, { 'ia-authoring': 11, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 35, 'ia-authoring-record': 44 });
+  assert.deepEqual(count, { 'ia-authoring': 11, 'ia-authoring-catalogue': 17, 'ia-authoring-host': 39, 'ia-authoring-record': 44 });
   const duplicates = records.map(r => `${r.word}/${r.name}`).filter((k, i, a) => a.indexOf(k) !== i);
   assert.deepEqual(duplicates, [], 'duplicate record names');
   // Every system has its steward, and the parts require nothing of the main system.

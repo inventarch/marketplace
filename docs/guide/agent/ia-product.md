@@ -22,7 +22,7 @@ Use [product vocabulary](../../../kits/ia-product-base/assets/product-vocabulary
 
 ## Result contract
 
-Use [`@template prd-result`](../../../kits/ia-product-base/.ia/src/systems/product-base-system/records/result.ia) for a draft at `results/prd-{{name}}.md`. Supply the scalar fields `name, problem, goals, exclusions, requirements, trace, evidence, status`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-product-base-prd-result`](../../../kits/ia-product-base/.ia/src/systems/product-base-system/records/result.ia) for a draft at `results/prd-{{name}}.md`. Supply the scalar fields `name, problem, goals, exclusions, requirements, trace, evidence, status`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-product-base/.ia/src/systems/product-base-system/records/procedures.ia) for the exact phase sequence.
 

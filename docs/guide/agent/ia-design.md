@@ -22,7 +22,7 @@ Use the [design vocabulary](../../../kits/ia-design-base/assets/design-vocabular
 
 ## Result contract
 
-Use [`@template design-result`](../../../kits/ia-design-base/.ia/src/systems/design-base-system/records/result.ia) for a draft at `results/design-{{name}}.md`. Supply the scalar fields `name, component, tokens, slots, recipe, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-design-base-result`](../../../kits/ia-design-base/.ia/src/systems/design-base-system/records/result.ia) for a draft at `results/design-{{name}}.md`. Supply the scalar fields `name, component, tokens, slots, recipe, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-design-base/.ia/src/systems/design-base-system/records/procedures.ia) for the exact phase sequence.
 

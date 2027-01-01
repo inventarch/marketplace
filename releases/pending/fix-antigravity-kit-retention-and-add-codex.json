@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Retain kits on non-Claude hosts and defer Office Connect in Codex",
+  "summary": "The plugin retains host manifests across supported layouts. Codex starts only the local IA door by default. User-configured connections remain unchanged.",
+  "plugins": [
+    "ia"
+  ]
+}

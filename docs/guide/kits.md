@@ -39,8 +39,9 @@ Their sources are under [`kits/`](../../kits/README.md). [`kits/index.json`](../
 | [`ia-design-base`](../../kits/ia-design-base/README.md) (`inventarch/ia-design-base-kit`) | Public base vocabulary | `design-base-system` (`@design-token`, `@level`, `@part`, `@slot`, `@pattern`, `@recipe`) and the offline `check-design-patterns` verifier |
 | [`ia-product-base`](../../kits/ia-product-base/README.md) (`inventarch/ia-product-base-kit`) | Public base vocabulary | `product-base-system` (`@prd`) with its relationships and ratification rules, and the offline `check-prds` verifier |
 | [`ia-repo-law`](../../kits/ia-repo-law/README.md) (`inventarch/ia-repo-law-kit`) | Operating law | Nine laws for repositories several agent teams share, and the tool that sets them up: worktree lanes and teardown, Git hooks, the projected `AGENTS.md`, version checks and the CI workflow |
+| [`ia-dispatch`](../../kits/ia-dispatch/README.md) (`inventarch/ia-dispatch-kit`) | Public base method (`runsCode: false`) | Pure-`.ia` acyclic checkpoint dispatch methodology: `dispatch-plan` (`work.dispatch`), `dispatch-execute` (`work.dispatch-run`) and strictly read-only `dispatch-verify` (`work.dispatch-verify`), all delivered whole and unbound-capable |
 
-All nine kits offer a procedure and a native result template. The [preset guide](agent/ia-agent.md) lists the single-term names and links to the complete key tables. All nine are also published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
+The nine kits in the agent preset each offer a procedure and a native result template. The [preset guide](agent/ia-agent.md) lists the single-term names and links to the complete key tables. The separate `ia-dispatch` kit adds checkpoint planning, execution and verification. All ten are published together as the npm package [`@inventarch/public-kits`](../public-kits-package.md), for a door or workspace without the plugin.
 
 ## Anatomy of a kit
 

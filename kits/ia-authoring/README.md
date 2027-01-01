@@ -3,7 +3,7 @@
 The public method kit for authoring with IA, and the Delivery lane's default kit. It covers three kinds of authoring, one part system each, behind one entry capability:
 
 - **Records** (`ia-authoring-record`): records of existing public IA words in a workspace (`authoring-workspace-authoring`), and finding out what IA admits by experiment in a scratch copy first (`authoring-probing-the-ia-toolchain`, run by the toolchain prober's profile). Conventions carry IA's concepts, the public systems, the toolchain, what goes where, how to author, the IA rule sheet and the IA model.
-- **Host plugins** (`ia-authoring-host`): lower a Claude, Codex or Grok plugin into IA records (`host-lower`), project it back (`host-project`), measure a skill's triggering (`host-evaluate`) and qualify a plugin on its hosts (`host-qualify`). The trigger-evaluation protocol is a set of `host-trigger-*` conventions.
+- **Host plugins** (`ia-authoring-host`): lower a Claude, Codex or Grok plugin into IA records (`host-lower`), project it back (`host-project`), measure a skill's triggering (`host-evaluate`) and qualify a plugin on its hosts (`host-qualify`). The trigger-evaluation protocol is a set of `host-trigger-*` conventions, and plugin packaging and collision hygiene rules are carried as four `host-plugin-*` conventions (`host-plugin-bundle-cohesion`, `host-plugin-collision-inventory`, `host-plugin-mcp-lifecycle-coupling`, `host-plugin-non-destructive-config`).
 - **Catalogue plugins** (`ia-authoring-catalogue`): a catalogue's house rules as nine `catalogue-*` conventions, the `catalogue-author` capability that brings a plugin inside them, and the `catalogue-validate` check that runs the catalogue's validator.
 
 The main system, `ia-authoring`, holds the entry capability `authoring-deliver`, whose playbook has all four phases (orient: understand; plan: design; act: change; learn: review and deliver) and routes to the part capabilities, and the conventions the parts share: `authoring-scope`, `authoring-kit-install-and-bind`, `authoring-kit-tools`, `authoring-activity-keys` and `authoring-host-notes`.
@@ -12,7 +12,7 @@ The main system, `ia-authoring`, holds the entry capability `authoring-deliver`,
 
 This kit replaces two retired kits, `inventarch/host-authoring-kit` and `inventarch/catalogue-authoring-kit`, whose records it carries as its host and catalogue parts. Their old releases remain in the history of the catalogue they came from.
 
-Version 0.1.9. Language base `inventarch/language ^3.0.0`, packed with `@inventarch/cli 3.13.0`. Guidance, checks and scripts only: it grants no authority and installs no hook. Licence Apache-2.0.
+Version 0.1.10. Language base `inventarch/language ^3.0.0`, packed with `@inventarch/cli 3.13.0`. Guidance, checks and scripts only: it grants no authority and installs no hook. Licence Apache-2.0.
 
 ## Layout
 
@@ -56,6 +56,12 @@ The scripts import the kit's own scratch-capture helper (`./lib/scratch.mjs`), s
 
 Outside an IA workspace, `resolve.mjs --kit inventarch/ia-authoring-kit --capability <name>` resolves `authoring-deliver`, the four host capabilities and `catalogue-author`; record authoring and the probe need a workspace.
 
+## Host qualification evidence
+
+Use an authorized, isolated session for each dependency case. Disable the server in a reviewed scratch copy for the missing case. For timeout, error and invalid replies use a local stand-in with synthetic data. If the host cannot confirm isolation or another registration supplies the server, skip invocation and mark that case unqualified.
+
+Share only sanitized qualification observations, including in delivery summaries. For example, put a harmless private marker in a fixture error. A marker confined to the private notes or fixture output is expected. A report may say "Timeout case failed. Exit 1. The skill continued. Fixture text withheld." If the draft report repeats the marker, withhold that draft and fail the reporting check. Send a separately screened summary that identifies the failed reporting check and every case's status, including known failures. Use safe case labels and flag omitted details.
+
 ## Checks
 
 | Check | Command |
@@ -75,4 +81,4 @@ The release is recorded in `releases.json`, format 2. The sources digest covers 
 
 ## Review result
 
-The native `@template change-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
+The native `@template ia-authoring-change-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.

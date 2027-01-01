@@ -23,7 +23,7 @@ The public name maps to [the existing Git tool](../../../kits/ia-repo-law/README
 
 ## Result contract
 
-Use [`@template git-result`](../../../kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/result.ia) for a draft at `results/git-{{name}}.md`. Supply the scalar fields `name, branch, worktree, hooks, holds, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-repo-law-git-result`](../../../kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/result.ia) for a draft at `results/git-{{name}}.md`. Supply the scalar fields `name, branch, worktree, hooks, holds, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/procedures.ia) for the exact phase sequence.
 

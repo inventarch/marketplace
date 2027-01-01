@@ -22,7 +22,7 @@ Use the [approval vocabulary](../../../kits/ia-approval/assets/approval-vocabula
 
 ## Result contract
 
-Use [`@template approval-result`](../../../kits/ia-approval/.ia/src/systems/approval-system/records/result.ia) for a draft at `results/approval-{{name}}.md`. Supply the scalar fields `name, subject, revision, rules, signers, quorum, missing, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-approval-result`](../../../kits/ia-approval/.ia/src/systems/approval-system/records/result.ia) for a draft at `results/approval-{{name}}.md`. Supply the scalar fields `name, subject, revision, rules, signers, quorum, missing, checks`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-approval/.ia/src/systems/approval-system/records/procedures.ia) for the exact phase sequence.
 
@@ -40,6 +40,8 @@ The checker runner resolves placeholders from the approved context. Each array i
 |---|---|---|---|
 | `approval-check-validate` | workspace | 600 | `["${IA}","validate","--json"]` |
 | `check-seal` | workspace | 600 | `["${NODE}","${KIT}/scripts/check-seal.mjs","${IA}"]` |
+
+The declared check reads one workspace. To verify proposed changes against a trusted target, use a separately authorized `node <kit>/scripts/check-seal.mjs --repo <clone> --target <target> --head <head> --cli <pinned-cli> --json` run. Without that comparison, report ratification as unevaluated.
 
 ## Automatic entry points
 

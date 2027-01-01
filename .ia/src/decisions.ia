@@ -114,7 +114,7 @@
 
 @decision public-account-offer
   meaning
-    says "At session startup only, once per session, never blocking, in one short message, the core tells the user how to add the remote InventArch MCP server (https://api.inventarch.dev/mcp); the host runs OAuth with PKCE, and the plugin stores no token and makes no network call. An account counts as present when the host already lists an inventarch MCP server in its documented local configuration or a design binding is set in the environment. The offer is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
+    says "At session startup only, once per session, never blocking, in one short message, the core tells the user how to add the remote InventArch MCP server (https://api.inventarch.com/mcp); the host runs OAuth with PKCE, and the plugin stores no token and makes no network call. An account counts as present when the host already lists an inventarch MCP server in its documented local configuration or a design binding is set in the environment. The offer is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
   work
     title "Offer an InventArch account once per session"
     status superseded
@@ -125,7 +125,7 @@
   decision
     question "How does the public core offer an account?"
     decider "Operator"
-    choice "At session startup only, once per session, never blocking, in one short message, the core tells the user how to add the remote InventArch MCP server (https://api.inventarch.dev/mcp); the host runs OAuth with PKCE, and the plugin stores no token and makes no network call. An account counts as present when the host already lists an inventarch MCP server in its documented local configuration or a design binding is set in the environment. The offer is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
+    choice "At session startup only, once per session, never blocking, in one short message, the core tells the user how to add the remote InventArch MCP server (https://api.inventarch.com/mcp); the host runs OAuth with PKCE, and the plugin stores no token and makes no network call. An account counts as present when the host already lists an inventarch MCP server in its documented local configuration or a design binding is set in the environment. The offer is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
     rationale "Subscription kits need an account, and the offer must never get in the way of work."
 
 @decision public-governance-probe
@@ -354,7 +354,7 @@
 
 @decision public-kits-package
   meaning
-    says "@inventarch/public-kits carries the kits the core bundles as one npm package, generated in packages/public-kits/ by node tools/kit.mjs package from plugins/ia/config/kits and kits/index.json. Its committed package.json holds its own semver, raised whenever a carried release changes (consistency --base checks it), and ia.kits: each kit's id, latest version, IA archive and manifest sha256, sources digest and folder; it has no scripts, dependencies, entry points or exports. The built files, gitignored, are archives/<archive>.ia.tgz (each recorded release packed again with the pinned CLI, refused unless it is that release) with archives/<archive>.distribution.json (its manifest), kits/<folder>/ byte for byte, index.json, LICENSE and NOTICE; the kit folders stay because an archive carries no sidecars. package --check is a gate in lefthook, npm run check and the gates workflow. .github/workflows/publish-public-kits.yml, started only by workflow_dispatch from main, checks the package against its sources, refuses a version npm already has, builds it and runs npm publish --provenance --access public under OIDC trusted publishing with no token; running it is the operator's step."
+    says "@inventarch/public-kits carries the kits the core bundles as one npm package, generated in packages/public-kits/ by node tools/kit.mjs package from plugins/ia/config/kits and kits/index.json. Its committed package.json holds its own semver, raised whenever a carried release changes (consistency --base checks it), and ia.kits: each kit's id, latest version, IA archive and manifest sha256, sources digest and folder; it has no scripts, dependencies, entry points or exports. The built files, gitignored, are archives/<archive>.ia.tgz (each recorded release packed again with the pinned CLI, refused unless it is that release) with archives/<archive>.distribution.json (its manifest), kits/<folder>/ byte for byte, index.json, LICENSE and NOTICE; the kit folders stay because an archive carries no sidecars. package --check is a gate in lefthook, npm run check and the gates workflow. .github/workflows/publish-public-kits.yml, started only by workflow_dispatch from main, checks the package against its sources, refuses a version npm already has, builds it and runs npm publish --provenance --access public under OIDC trusted publishing with no token; running it is the operator's step. Given a plugin release tag that main contains, it publishes that release's package instead, under the npm tag previous; the provenance of such a version names the main commit that ran the workflow, not the release."
   work
     title "Publish the bundled kits as @inventarch/public-kits"
     status made
@@ -365,7 +365,7 @@
   decision
     question "How do the default kits reach a door or workspace that has no plugin, and how is that package built and published?"
     decider "Operator"
-    choice "@inventarch/public-kits carries the kits the core bundles as one npm package, generated in packages/public-kits/ by node tools/kit.mjs package from plugins/ia/config/kits and kits/index.json. Its committed package.json holds its own semver, raised whenever a carried release changes (consistency --base checks it), and ia.kits: each kit's id, latest version, IA archive and manifest sha256, sources digest and folder; it has no scripts, dependencies, entry points or exports. The built files, gitignored, are archives/<archive>.ia.tgz (each recorded release packed again with the pinned CLI, refused unless it is that release) with archives/<archive>.distribution.json (its manifest), kits/<folder>/ byte for byte, index.json, LICENSE and NOTICE; the kit folders stay because an archive carries no sidecars. package --check is a gate in lefthook, npm run check and the gates workflow. .github/workflows/publish-public-kits.yml, started only by workflow_dispatch from main, checks the package against its sources, refuses a version npm already has, builds it and runs npm publish --provenance --access public under OIDC trusted publishing with no token; running it is the operator's step."
+    choice "@inventarch/public-kits carries the kits the core bundles as one npm package, generated in packages/public-kits/ by node tools/kit.mjs package from plugins/ia/config/kits and kits/index.json. Its committed package.json holds its own semver, raised whenever a carried release changes (consistency --base checks it), and ia.kits: each kit's id, latest version, IA archive and manifest sha256, sources digest and folder; it has no scripts, dependencies, entry points or exports. The built files, gitignored, are archives/<archive>.ia.tgz (each recorded release packed again with the pinned CLI, refused unless it is that release) with archives/<archive>.distribution.json (its manifest), kits/<folder>/ byte for byte, index.json, LICENSE and NOTICE; the kit folders stay because an archive carries no sidecars. package --check is a gate in lefthook, npm run check and the gates workflow. .github/workflows/publish-public-kits.yml, started only by workflow_dispatch from main, checks the package against its sources, refuses a version npm already has, builds it and runs npm publish --provenance --access public under OIDC trusted publishing with no token; running it is the operator's step. Given a plugin release tag that main contains, it publishes that release's package instead, under the npm tag previous; the provenance of such a version names the main commit that ran the workflow, not the release."
     rationale "The operator's rulings rereview-ia-q1-default-kits-package, dec-122 and dec-133 (C7, C7b) send the default kits to a bare door as one npm package that a lock records as one entry, with npm as transport only: the IA engine expands each kit from its archive, so the package must carry the archives and their manifests, by the digests their releases recorded. Generating it from the bundled kits keeps it from drifting, and committing only package.json keeps the claim reviewable without a third copy of every kit's bytes in history."
 
 @decision public-upkeep-agent
@@ -434,10 +434,10 @@
 
 @decision public-account-connector
   meaning
-    says "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia (public-door-mcp), and the InventArch account connector, server inventarch: type http, url https://api.inventarch.dev/mcp, oauth.clientId claude-code, oauth.callbackPort 43822 (the pre-registered public Claude Code client of the API's remote MCP, PKCE S256, callbacks http://localhost:43822/callback and http://127.0.0.1:43822/callback). The plugin ships no secret and stores no token; the host runs the OAuth sign-in (/mcp or claude mcp login inventarch). Claude Code names its tools mcp__plugin_ia_inventarch__<tool> (kit_offerings, kit_download). ia:init section 6 uses them after sign-in: it lists the offerings, downloads each licensed kit through scripts/kit-fetch.mjs (the signed URL goes in on stdin, is never printed or stored, and the archive is written only when its SHA-256 equals the offered digest), installs it with kit.mjs add --from and binds as the kit recommends. The Codex manifest is unchanged: Codex still names only the door (.codex-mcp.json), because this catalogue has not qualified an HTTP server with a pre-registered OAuth client there (task codex-account-connector). tools/validate.py admits that pair, exactly, and nothing else."
+    says "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia (public-door-mcp), and the InventArch account connector, server inventarch: type http, url https://api.inventarch.com/mcp, oauth.clientId claude-code, oauth.callbackPort 43822 (the pre-registered public Claude Code client of the API's remote MCP, PKCE S256, callbacks http://localhost:43822/callback and http://127.0.0.1:43822/callback). The plugin ships no secret and stores no token; the host runs the OAuth sign-in (/mcp or claude mcp login inventarch). Claude Code names its tools mcp__plugin_ia_inventarch__<tool> (kit_offerings, kit_download). ia:init section 6 uses them after sign-in: it lists the offerings, downloads each licensed kit through scripts/kit-fetch.mjs (the signed URL goes in on stdin, is never printed or stored, and the archive is written only when its SHA-256 equals the offered digest), installs it with kit.mjs add --from and binds as the kit recommends. The Codex server selection is superseded by public-codex-account-connector. Codex needs dynamic client registration for this configuration. tools/validate.py admits that pair, exactly, and nothing else."
   work
     title "Bundle the InventArch account connector with the core"
-    status made
+    status superseded
     owner "InventArch maintainers"
     start "2026-11-01"
     ended "2026-11-01"
@@ -445,14 +445,14 @@
   decision
     question "Which MCP servers does the core ship, and how does an account connect?"
     decider "Thomas"
-    choice "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia (public-door-mcp), and the InventArch account connector, server inventarch: type http, url https://api.inventarch.dev/mcp, oauth.clientId claude-code, oauth.callbackPort 43822 (the pre-registered public Claude Code client of the API's remote MCP, PKCE S256, callbacks http://localhost:43822/callback and http://127.0.0.1:43822/callback). The plugin ships no secret and stores no token; the host runs the OAuth sign-in (/mcp or claude mcp login inventarch). Claude Code names its tools mcp__plugin_ia_inventarch__<tool> (kit_offerings, kit_download). ia:init section 6 uses them after sign-in: it lists the offerings, downloads each licensed kit through scripts/kit-fetch.mjs (the signed URL goes in on stdin, is never printed or stored, and the archive is written only when its SHA-256 equals the offered digest), installs it with kit.mjs add --from and binds as the kit recommends. The Codex manifest is unchanged: Codex still names only the door (.codex-mcp.json), because this catalogue has not qualified an HTTP server with a pre-registered OAuth client there (task codex-account-connector). tools/validate.py admits that pair, exactly, and nothing else."
-    rationale "Nobody should hand-run claude mcp add, an admin CLI or an environment edit: signing in once should be enough to set everything up. The API has one pre-registered public client for Claude Code and no dynamic client registration, and Claude Code accepts that client in a plugin's .mcp.json (claude plugin validate passes it), so the plugin can carry the whole connection without a secret. This supersedes public-door-mcp, which made the door the only MCP server. Options considered: (1) Keep the single IA door and tell the user to run claude mcp add by hand; (2) Bundle the account connector with the Claude Code OAuth client in the core; (3) Ship an installer script that registers the server and the client for the user. Chosen: (2)."
+    choice "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia (public-door-mcp), and the InventArch account connector, server inventarch: type http, url https://api.inventarch.com/mcp, oauth.clientId claude-code, oauth.callbackPort 43822 (the pre-registered public Claude Code client of the API's remote MCP, PKCE S256, callbacks http://localhost:43822/callback and http://127.0.0.1:43822/callback). The plugin ships no secret and stores no token; the host runs the OAuth sign-in (/mcp or claude mcp login inventarch). Claude Code names its tools mcp__plugin_ia_inventarch__<tool> (kit_offerings, kit_download). ia:init section 6 uses them after sign-in: it lists the offerings, downloads each licensed kit through scripts/kit-fetch.mjs (the signed URL goes in on stdin, is never printed or stored, and the archive is written only when its SHA-256 equals the offered digest), installs it with kit.mjs add --from and binds as the kit recommends. The Codex server selection is superseded by public-codex-account-connector. Codex needs dynamic client registration for this configuration. tools/validate.py admits that pair, exactly, and nothing else."
+    rationale "Nobody should hand-run claude mcp add, an admin CLI or an environment edit: signing in once should be enough to set everything up. Claude Code uses a pre-registered public client, and Claude Code accepts that client in a plugin's .mcp.json (claude plugin validate passes it), so the plugin can carry the whole connection without a secret. This supersedes public-door-mcp, which made the door the only MCP server. Options considered: (1) Keep the single IA door and tell the user to run claude mcp add by hand; (2) Bundle the account connector with the Claude Code OAuth client in the core; (3) Ship an installer script that registers the server and the client for the user. Chosen: (2)."
   relationships
     supersedes @decision public-door-mcp
 
 @decision public-account-pointer
   meaning
-    says "At session startup only, once per session, never blocking, in one line, the core points the user to sign in to InventArch through the bundled connector: run /mcp and choose inventarch (or claude mcp login inventarch). It makes no network call, reads no credentials and writes nothing. An account counts as present when a design binding is set in the environment or the host lists an inventarch MCP server the user added by hand in its documented local configuration. Limits: a sign-in to the bundled connector is kept with the host's credentials, which the core never opens, so after a sign-in the pointer still shows once at startup, says to ignore it when already signed in, and never blocks. It is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
+    says "At session startup only, once per session, never blocking, in one line, the core points the user to sign in to InventArch through the bundled connector: run /mcp and choose inventarch (or claude mcp login plugin:ia:inventarch). It makes no network call, reads no credentials and writes nothing. An account counts as present when a design binding is set in the environment or the host lists an inventarch MCP server the user added by hand in its documented local configuration. Limits: a sign-in to the bundled connector is kept with the host's credentials, which the core never opens, so after a sign-in the pointer still shows once at startup, says to ignore it when already signed in, and never blocks. It is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
   work
     title "Point at the connector sign-in instead of teaching claude mcp add"
     status made
@@ -463,7 +463,7 @@
   decision
     question "What does the session-start account offer say now that the core bundles the connector?"
     decider "Thomas"
-    choice "At session startup only, once per session, never blocking, in one line, the core points the user to sign in to InventArch through the bundled connector: run /mcp and choose inventarch (or claude mcp login inventarch). It makes no network call, reads no credentials and writes nothing. An account counts as present when a design binding is set in the environment or the host lists an inventarch MCP server the user added by hand in its documented local configuration. Limits: a sign-in to the bundled connector is kept with the host's credentials, which the core never opens, so after a sign-in the pointer still shows once at startup, says to ignore it when already signed in, and never blocks. It is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
+    choice "At session startup only, once per session, never blocking, in one line, the core points the user to sign in to InventArch through the bundled connector: run /mcp and choose inventarch (or claude mcp login plugin:ia:inventarch). It makes no network call, reads no credentials and writes nothing. An account counts as present when a design binding is set in the environment or the host lists an inventarch MCP server the user added by hand in its documented local configuration. Limits: a sign-in to the bundled connector is kept with the host's credentials, which the core never opens, so after a sign-in the pointer still shows once at startup, says to ignore it when already signed in, and never blocks. It is suppressed by 'accountOffer': false in ~/.ia/config.json, by IA_NO_ACCOUNT_OFFER=1, or by a non-empty CI."
     rationale "With the connector bundled, the offer no longer teaches a command; it points at the sign-in. Calling the API to learn whether the user is signed in would break the no-network rule and would not help a first-time user; reading the host's credentials file would break the public-core-hooks promise that the hook reads no credentials, so a sign-in through the connector is not detected and the pointer stays one line that may be ignored. This supersedes public-account-offer. Options considered: (1) Keep the single IA door and tell the user to run claude mcp add by hand; (2) Point at the sign-in the bundled connector already offers; (3) Detect the sign-in by calling the API. Chosen: (2)."
   relationships
     supersedes @decision public-account-offer
@@ -843,6 +843,185 @@
     rationale "Coordinating marketplace, kits, apps and kb on @inventarch/cli 3.13.0 unlocks ia kit check and keeps packed archives reproducible while preserving 3.2.0 and 3.4.0 consumer compatibility. Enforcing 0.x layering against an explicit 11-kit public-base allowlist closes kit-check.ts's license-only and 0.x non-blocking gaps immediately in CI ahead of CLI 3.14.0."
   relationships
     supersedes @decision public-cli-3-11-1
+
+# Office marketplace catalog projection and read-only connector status probe (2026-12-28).
+
+@decision public-office-catalog-spine
+  meaning
+    says "Project the public kits under kits/ into a reproducible ia.marketplace-catalog/1 neighbor catalog (kits/office-catalog.json and plugins/ia/config/office-catalog.json) with lifecycle spine stages, concise capabilities, zero-path install commands and accountRequired false, without mutating any published kit release."
+  work
+    title "Project the public kits into the Office marketplace catalog spine"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "How does the public marketplace expose kit lifecycle spine metadata and zero-account install instructions to Office without mutating immutable published kit releases?"
+    options ["A generate kits/office-catalog.json and plugins/ia/config/office-catalog.json deterministically from kits/index.json, release descriptors, checks.json, sources.lock.json and packages/public-kits/package.json via tools/office-catalog.mjs and tools/kit.mjs office-catalog", "B edit each kit's published releases/<version>.json to add Office metadata", "C hardcode kit versions and descriptions inside the Office client"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A tools/office-catalog.mjs (also invoked as node tools/kit.mjs office-catalog --check or --write) deterministically builds ia.marketplace-catalog/1 from kits/index.json, each kit's .ia/release.json and checks.json, sources.lock.json and packages/public-kits/package.json, assigning every public kit one lifecycle spineStage (lobby, design, planning, build, review or operations), concise capability slugs, a deterministic zero-path installCommand pinned to the catalogue's CLI and @inventarch/public-kits version, a plugin-relative pluginCommand and accountRequired false. The generator fails closed when a kit lacks spine metadata or drifts, writes both kits/office-catalog.json and plugins/ia/config/office-catalog.json, and touches no published kit archive or releases/<version>.json."
+    rationale "Published per-version kit release files are immutable (public-releases-format-2), while Office needs one schema-versioned catalog showing every Apache-2.0 public kit, which tower floor stage it equips, and how to install it with zero InventArch account. Projecting a separate catalog file verified by tests keeps kit digests untouched and prevents Office from drifting behind the repository."
+
+@decision public-local-connector-status
+  meaning
+    says "Ship plugins/ia/scripts/office-status.mjs to emit ia.local-connector-status/1: a strictly read-only, zero-secret probe of local inventarch MCP connector configuration (with opt-in credential-free reachability) and opt-in local harness dock presence for claude, codex and antigravity."
+  work
+    title "Ship a read-only local connector and harness dock status probe in plugins/ia"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "How does Office inspect local inventarch MCP connector readiness and local harness dock presence without mutating ~/.ia, scanning arbitrary workspaces or exposing credentials?"
+    options ["A ship plugins/ia/scripts/office-status.mjs emitting ia.local-connector-status/1 with offline-by-default connector checks, opt-in credential-free HEAD reachability, and opt-in read-only harness dock probes for claude, codex and antigravity", "B read host OAuth credential files directly from ~/.claude or ~/.codex", "C scan user home directories for active agent workspaces"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A plugins/ia/scripts/office-status.mjs emits ia.local-connector-status/1 without writing any file, requesting dedicated credential stores or emitting any secret, token or raw user home path. By default it is offline and reports whether the inventarch MCP connector is configured across the bundled plugin manifest and documented local host configs, which can contain credentials. Report presence only, with credentialsEmitted false and userConfigured null if inspection is incomplete and no match is known. Explicit --check-reachability sends a bounded credential-free HEAD request to https or loopback http URLs only. Harness dock probing for claude, codex and antigravity is strictly opt-in (--probe-harnesses, IA_OFFICE_PROBE_HARNESSES=1 or ~/.ia/config.json), checks only documented config locations, PATH binary presence, current-session environment signals and bounded TTL-checked heartbeats under <IA home>/office-docks/, marks relative IA_HOME invalid and skips workspace inspection inside IA_HOME including aliases, and never scans arbitrary user workspaces."
+    rationale "Office needs honest local connector and harness container presence signals while upholding public-core-hooks and public-account-pointer guarantees that the plugin never emits configuration secrets, never makes unsolicited network calls and never mutates ~/.ia or scans arbitrary directories."
+
+@decision public-codex-account-connector
+  meaning
+    says "Bundle the InventArch account connector (type http, url https://api.inventarch.com/mcp, no secret or header) beside the IA door in plugins/ia/.codex-mcp.json, and detect the active carrier host manifest dynamically in retained.mjs and method-closure.mjs across Claude, Antigravity, Codex and Gemini CLI."
+  work
+    title "Bundle the InventArch account connector in Codex and support host-native manifests in retained kit capture"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-28"
+    source "docs/decisions.md"
+  decision
+    question "Should plugins/ia/.codex-mcp.json carry the hosted InventArch MCP connector beside the IA door, and how should kit retention identify the host manifest across generated host bundles?"
+    options ["A add inventarch (type http, url https://api.inventarch.com/mcp) to plugins/ia/.codex-mcp.json pinned by tools/validate.py, and dynamically detect the carrier host manifest (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) in retained.mjs and method-closure.mjs", "B keep Codex limited to the IA door alone and require .claude-plugin/plugin.json in every host bundle"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A plugins/ia/.codex-mcp.json declares both server ia (the workbench/door launcher) and server inventarch (type http, url https://api.inventarch.com/mcp, with no secret, token or custom headers; Codex handles Streamable HTTP OAuth natively). tools/validate.py pins that exact pair and refuses any alteration. plugins/ia/scripts/lib/retained.mjs and method-closure.mjs detect whichever host manifest exists on the active carrier (.claude-plugin/plugin.json, plugin.json, .codex-plugin/plugin.json or gemini-extension.json) with fallback only for missing candidates, and fail closed if no regular host manifest exists."
+    rationale "This supersedes the Codex exclusion in public-account-connector. Codex needs dynamic registration and live sign-in verification. Only the plugin scripts gain host manifest support here. Native ia_method depends on a separately released and pinned door with equivalent support for each host."
+
+@decision public-kit-ia-dispatch
+  meaning
+    says "Ship kits/ia-dispatch 0.5.0 (inventarch/ia-dispatch-kit) as a pure-.ia, Apache-2.0, runsCode: false public base kit bundled into plugins/ia/config/kits/ia-dispatch and @inventarch/public-kits, providing acyclic evidence-gated checkpoint dispatch planning, attempt envelope coordination and read-only independent verification (work.dispatch, work.dispatch-run and work.dispatch-verify, all delivered whole and unbound-capable) without minting schemas or shipping executable scripts."
+  work
+    title "Ship ia-dispatch as a pure-.ia public base kit"
+    status made
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    ended "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How does the public catalogue provide reusable milestone and checkpoint dispatch methodology without shipping runtime scripts or private workflow engines?"
+    decider "Operator"
+    choice "Ship kits/ia-dispatch 0.5.0 (inventarch/ia-dispatch-kit, system ia-dispatch, steward ia-dispatch-steward, mandate ia-dispatch-stewardship) as a pure-.ia Apache-2.0 public base kit bundled into plugins/ia/config/kits/ia-dispatch and @inventarch/public-kits. It depends only on inventarch/language ^3.0.0 (locked at 3.2.0 and verified on 3.2.0 and 3.4.0 consumers), mints zero schemas, ships zero scripts or hook sidecars (runsCode: false), and offers exact non-wildcard keys work.dispatch (dispatch-plan), work.dispatch-run (dispatch-execute) and work.dispatch-verify (dispatch-verify), all marked whole in delivery.json and listed in bindings.json unbound so they resolve both in bound workspaces and outside a workspace."
+    rationale "Keeping checkpoint DAG planning, immutable attempt envelopes, budget ceilings, bounded context slicing, ephemeral workspace landing, reconcile-before-retry and read-only verification in one pure-.ia public base kit gives both standalone adopters and downstream work kits a single portable dispatch contract without leaking host-specific workflow engines, runtime scripts or cross-base dependencies."
+
+@decision public-server-choice
+  meaning
+    says "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia, and the InventArch account connector, server inventarch: type http, url ${user_config.server}/mcp, with no OAuth client of its own: Claude Code names itself by the address where its maker publishes who it is, the only identity the servers admit. The person picks the server in Claude Code, in the plugin's Server option (userConfig.server in the Claude manifest), from a fixed list: Production https://api.inventarch.com (the default), Staging https://api.staging.inventarch.com and Local https://api.localhost. The kit registry follows the choice: at session start scripts/bootstrap.mjs writes the chosen server's /registry address for inventarch in the IA CLI's user registry file, for Staging and Local only, and records what it wrote in the IA home. Back on Production it removes that entry, so the CLI's built-in registry applies. It keeps every other entry, never replaces an address the person set, writes only when that file does not match the choice, and never stops a session. This write is the one exception to the read-only hooks of public-core-hooks: it happens at a session start in Claude Code, never when the script is run by hand. IA_REGISTRY, --registry and a workspace's .ia/registries.json still win. Codex, Google Antigravity and Gemini CLI have no such option and stay on Production, and scripts/workspace-setup.mjs registers a workstation on the same chosen server, with --environment (production, staging or local) for one run; it joins an organization the person belongs to and starts none. The plugin ships no secret and stores no token; the host runs the OAuth sign-in. The kit tools, scripts/kit-fetch.mjs and ia:init section 6 stay as public-account-connector and public-kit-archive-connector describe them. tools/validate.py admits exactly this pair of servers and this one option."
+  work
+    title "Let the person choose the InventArch server"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "Which InventArch server do the account connector and the kit registry use, and who chooses it?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The core ships two MCP servers, both in plugins/ia/.mcp.json: the IA door, server ia, and the InventArch account connector, server inventarch: type http, url ${user_config.server}/mcp, with no OAuth client of its own: Claude Code names itself by the address where its maker publishes who it is, the only identity the servers admit. The person picks the server in Claude Code, in the plugin's Server option (userConfig.server in the Claude manifest), from a fixed list: Production https://api.inventarch.com (the default), Staging https://api.staging.inventarch.com and Local https://api.localhost. The kit registry follows the choice: at session start scripts/bootstrap.mjs writes the chosen server's /registry address for inventarch in the IA CLI's user registry file, for Staging and Local only, and records what it wrote in the IA home. Back on Production it removes that entry, so the CLI's built-in registry applies. It keeps every other entry, never replaces an address the person set, writes only when that file does not match the choice, and never stops a session. This write is the one exception to the read-only hooks of public-core-hooks: it happens at a session start in Claude Code, never when the script is run by hand. IA_REGISTRY, --registry and a workspace's .ia/registries.json still win. Codex, Google Antigravity and Gemini CLI have no such option and stay on Production, and scripts/workspace-setup.mjs registers a workstation on the same chosen server, with --environment (production, staging or local) for one run; it joins an organization the person belongs to and starts none. The plugin ships no secret and stores no token; the host runs the OAuth sign-in. The kit tools, scripts/kit-fetch.mjs and ia:init section 6 stay as public-account-connector and public-kit-archive-connector describe them. tools/validate.py admits exactly this pair of servers and this one option."
+    rationale "The address was fixed in the plugin, so trying a staging or local server meant editing shipped files or setting a system variable. A person should choose it where they connect. A fixed list keeps the sign-in away from an address nobody reviewed. The kit registry follows because kits and account should come from one server. The servers refuse the earlier fixed client claude-code. Limits: with Production, kits still come from api.inventarch.dev, the registry built into the pinned CLI, until a CLI release changes it; a computer that tried that client keeps it until claude mcp logout; Gemini CLI and Google Antigravity publish no identity the servers admit, so they cannot sign in yet; the list needs Claude Code 2.1.271 or later, and an older one cannot load the plugin; the host shows the addresses, since an option carries no separate label. This supersedes public-account-connector. Options considered: (1) Keep the fixed address and use a system variable; (2) A Server option with a fixed list; (3) A free address field. Chosen: (2)."
+  relationships
+    supersedes @decision public-account-connector
+
+# The Personal Lobby's bootstrap and one contract for its server and guard (2026-12-29).
+
+@decision public-lobby-bootstrap
+  meaning
+    says "A Codex conversation may select another attached repository and establish that repository's own session before any desk is authorized. Selection never grants execution."
+  work
+    title "Establish a destination session from the Personal Lobby"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-29"
+    source "docs/decisions.md"
+  decision
+    question "How can a conversation reach the repository its objective names without already holding authority there?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "The core ships the Codex lobby, its session records and an optional tool guard. A closed list of typed operations is available before authorization: intake, browsing, session, diagnosis, project discovery and a prepared handoff. No shell, file or unknown tool is on it. A session record names its conversation, root, generation, build and expiry, and a redirect ends it. The server and the guard compare the digest of the code they run, so a stale server is named. Every refusal carries a code and one corrective step. A handoff carries information and never authority. A launch repository without IA keeps its own tools without a session, and one that has only the IA language keeps them after it opens its session. In a lobby, the guard confines patches, known path arguments and working folders to the launch repository until a redirect ends that exemption. Without a lobby, a language-only project with a session can start its shell in another folder. The person can lift the guard for one conversation by typing \"Skip IA\" or \"Bypass IA\"; only text that Codex marks as the person's own counts, and \"Resume IA\" ends it. An operator registers the guard with scripts/lobby-repair.mjs, which previews by default. The plugin's own Codex hooks stay empty."
+    rationale "The guard asked for a desk before a session could establish one, so its own diagnostics were blocked. The server lives as long as the host and the guard is new for every call, so an edited plugin folder left two builds in one conversation under one version number. One generic refusal hid missing bindings, missing mandates and stale software. A repository without IA records cannot reach an authorized state, so refusing its tools would lock it permanently; the owner accepted that exemption on 2026-12-29 against one reviewer's preference for an allow-list. The same day the owner accepted that an exempt shell can write any folder the host allows, that IA_WORKBENCH_DISABLED=1 turns the guard off and that the handoff credential check knows common formats only. The owner asked for the typed bypass after the live trial, where the guard ignored that request and the whole hook had to be disabled."
+
+@decision public-desk-discovery
+  meaning
+    says "Opening the local workbench discovers declared desks and suggests missing recurring handoffs without assigning work or changing authority."
+  work
+    title "Discover desks and preview recurring handoffs"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "How does a workspace adopt a recurring handoff and find it again?"
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "Scope each desk key to an admitted workspace. Validate owner, method, mandates and bindings. Focus a unique match, preserve pins and assignments, and show ties or missing evidence. Suggest recurring handoffs from published stages, admitted profiles or scoped delegated capabilities with a declared input and outcome. Separate owner approval rechecks the current proposal before creating the declaration."
+    rationale "A workspace steward and an installed kit do not establish a handoff. A separate owner decision keeps discovery read only and protects existing declarations."
+
+@decision public-desk-commands
+  meaning
+    says "Under the Codex guard a declared desk may run one plain read command or an exact command its owner declared. Everything else in a shell stays refused."
+  work
+    title "Let a declared desk run verified commands"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-30"
+    source "docs/decisions.md"
+  decision
+    question "How can ordinary engineering work run in a guarded workspace without lifting the guard?"
+    options ["A verified reads and the desk's declared commands", "B any shell command for the desk", "C no shell, as before"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
+    rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."
+
+@decision public-repository-identity
+  meaning
+    says "A repository in the Personal Lobby is known by a stable ID that its owner confirms. A path only finds a checkout. Each step takes its permissions from the selected destination."
+  work
+    title "Know a repository by its ID and take access from the destination"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "How can one conversation work in several repositories, their worktrees and repositories without IA?"
+    options ["A a confirmed ID, verified worktrees and ordinary repositories that the person names", "B exact folders only, as before", "C every repository adopts IA first"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. The owner's typed confirmation writes a random ID to the private lobby pointer, under the hash of the checkout path, and to the repository's shared Git folder. Both must agree. A worktree inherits membership when it points to the registered repository and that repository lists it. Write access covers only the selected checkout. A repository confirmed with IA records stays managed when they break or disappear. A repository without IA that the person names gets the host's own permissions, with patches kept inside it and sign-in files refused by name. Its .ia records are context. Only text that Codex marks as typed by the person can choose another repository. A lobby without confirmed IDs keeps exact folders until its owner confirms once."
+    rationale "The owner asked for this on 2026-12-31. A path cannot tell a repository from another one put in its place, and exact folders hide valid worktrees. A file that an agent reads could name a destination, because the agent writes the objective and the label. The part of public-lobby-bootstrap that ended the exemption of a repository without IA after a redirect no longer applies once IDs are confirmed. A plugin cannot confine a full-access terminal, so the guide says so."
+
+@decision public-door-patch
+  meaning
+    says "The default MCP door is 3.13.1. The kit packing CLI stays at 3.13.0. Workbench honours matching exact project pins from 3.11.1 through 3.x."
+  work
+    title "Update the default MCP door independently of kit packing"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "How can the default door retain kits across hosts without changing the kit packing cohort?"
+    options ["A pin the door separately", "B repack every kit"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. Use 3.13.1 for direct and unpinned launches. Verify door tools and language bases against the bundle and keep exact workspace selection and handshake checks."
+    rationale "The host manifest fix ships in the door runtime. This amends the shared pin in public-cli-3-13-0 while preserving the qualified CLI and existing kit archives."
+
+@decision public-defer-codex-connector
+  meaning
+    says "Codex bundles the local IA door alone until Office Connect is ready."
+  work
+    title "Defer automatic Office Connect startup in Codex"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "Should a Codex plugin install start the account connector before explicit sign-in?"
+    options ["A defer the connector", "B start both servers"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. Defer the hosted server from public-codex-account-connector. Keep the local door, host manifest retention and manually configured connections."
+    rationale "Bundling the server initiates network contact before sign-in. Restore it after explicit sign-in and host behaviour are verified."
 
 @decision public-agent-catalogue
   meaning

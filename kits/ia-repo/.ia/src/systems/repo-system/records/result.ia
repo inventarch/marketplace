@@ -1,6 +1,6 @@
 #! ia 1.0
 
-@template structure-result
+@template ia-repo-structure-result
   meaning
     says "A draft structure result for local review. Rendering does not authorize a write or delivery."
     answers "What should a structure handoff contain?"

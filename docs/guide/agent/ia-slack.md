@@ -22,7 +22,7 @@ Use [Slack vocabulary](../../../kits/ia-slack-base/assets/slack-vocabulary.md). 
 
 ## Result contract
 
-Use [`@template intake-result`](../../../kits/ia-slack-base/.ia/src/systems/slack-system/records/result.ia) for a draft at `results/intake-{{name}}.md`. Supply the scalar fields `name, source, audience, request, owner, draft, missing`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
+Use [`@template ia-slack-base-intake-result`](../../../kits/ia-slack-base/.ia/src/systems/slack-system/records/result.ia) for a draft at `results/intake-{{name}}.md`. Supply the scalar fields `name, source, audience, request, owner, draft, missing`. Choose a local filename slug for name. Keep unknowns explicit and record which checks actually ran. A result template is a scaffold. The preset does not render or publish it.
 
 Read the [native procedure cells](../../../kits/ia-slack-base/.ia/src/systems/slack-system/records/procedures.ia) for the exact phase sequence.
 

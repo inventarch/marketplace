@@ -168,4 +168,4 @@ A change to any record here is a new kit release: bump `version` in `.ia/release
 
 ## Review result
 
-The native `@template plan-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
+The native `@template ia-method-plan-result` supplies a draft scaffold. Use a safe local name and review the rendered result before any separate write or delivery.
