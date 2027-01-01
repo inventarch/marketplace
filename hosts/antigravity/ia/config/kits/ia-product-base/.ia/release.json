@@ -48,8 +48,8 @@
   "description": "The public base Product Requirement Document kit (product-base-system): the prd word with its canonical schema, authoring guide, ratification and decomposition rules, consented relationships to specs, decisions, plans, dockets and approvals, and the offline check-prds verifier. Draft or revise a PRD with one evidence row per requirement and explicit gaps.",
   "source": {
     "repository": "https://github.com/inventarch/marketplace.git",
-    "commit": "a27e2ab55a741d3df62b4f543e2f317145cdfa60",
+    "commit": "9c4e0c880eac7e6153a47d6f6486f2ae49adf564",
     "recipe": "ustar-v1",
-    "epoch": 1798839689
+    "epoch": 1798840434
   }
 }

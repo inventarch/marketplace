@@ -65,7 +65,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/.ia/release.json",
-      "sha256": "9bba15819c5e38bbee1ae25fedf957467b8f6a84dcfb0012791a39546f8842b3"
+      "sha256": "a6939612a96c83ce5eafafff214bb5d342579155fbe597c34805dab1e3349104"
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/.ia/src/systems/approval-system/records/authoring-guides.ia",
@@ -89,7 +89,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/.ia/src/systems/approval-system/records/procedures.ia",
-      "sha256": "22f6292ace3c2fb1ca7ad7166c94fcc16bebb7389fd053d9be17b19e93dbed84"
+      "sha256": "ed93279c46f91869b53985b1481cd7d34b1e8a8c1a5b3811fbb1c959c3b1e7e5"
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/.ia/src/systems/approval-system/records/result.ia",
@@ -165,11 +165,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/releases/0.2.0.json",
-      "sha256": "a3beb04d929710d4c19992f324ba7fafe376949980a3f0dfa88800dc6f981cd7"
+      "sha256": "47c20f2c983c698cd33c8d18b3132a35cedb4a6f1ce078d55b896e739f3fef4e"
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/releases.json",
-      "sha256": "11b3173e40399f9f44253c702f370513b0e111467c108916b0589fd5b8fe56a5"
+      "sha256": "d9d0a540c23655d90b26efdc3b1c9722ea9eb13ccb52ac004511edd12caf87bd"
     },
     {
       "path": "plugins/ia/config/kits/ia-approval/scripts/check-seal.mjs",
@@ -993,7 +993,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/.ia/release.json",
-      "sha256": "9ac22255d88cd0f2b50372765b68d8e9869424dbe64f6627917e019db0c17b00"
+      "sha256": "0d25eec2cdf4910c5da0587d4196b56637fe62932e131a5436b020b6ca81f30b"
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/.ia/src/systems/product-base-system/records/authoring-guides.ia",
@@ -1017,7 +1017,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/.ia/src/systems/product-base-system/records/procedures.ia",
-      "sha256": "75360f0d0a2591fb0f80746672f9b0703e6f50c7343974c00b1bb8232887a8f1"
+      "sha256": "c876eebbe4d80a0b333843164d5c366ddd2c25c88a4c3e64cff6db175a321fe7"
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/.ia/src/systems/product-base-system/records/result.ia",
@@ -1085,11 +1085,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/releases/0.2.0.json",
-      "sha256": "ce9e3793a8a60326caee15ce59997167ff0867d3d48014c3e23ae7a6b2c40aaa"
+      "sha256": "e32dda6e46516c0737f4b57bf24e665cf21dcdaad7d891e95b820bacf8387324"
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/releases.json",
-      "sha256": "df06a28583374d2e6f75a02e37005b126d29f64adbea290832bb1ca4bed323ab"
+      "sha256": "8efa63e68e6f6bb137a9844cf197ee71db298a24c37f4bd3324f6799cd7d4255"
     },
     {
       "path": "plugins/ia/config/kits/ia-product-base/scripts/check-prds.mjs",
@@ -1213,7 +1213,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/release.json",
-      "sha256": "2329cf122fe3d03bc074fddee3a611f50544e1237a3b446ffef7cfe56dc5bbd3"
+      "sha256": "d671f84952ba91904252759fdbf927e4797c87fef0b424fff135ae445b412546"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/compliance.ia",
@@ -1229,7 +1229,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/procedures.ia",
-      "sha256": "d1ba7f074b12b81d9ad40739af05d65970fe7c5b9d65c09551071afd2d54a824"
+      "sha256": "9dfc57654b044f5a64d039f878b4024d9bb1a89beaacad4ca1dbc47a1af01329"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/.ia/src/systems/ia-repo-law/records/result.ia",
@@ -1285,11 +1285,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/releases/0.3.0.json",
-      "sha256": "d7a61abea9200db6f0ea3691ea3913d3a1b5fbc606677d51e8c01ff7ec575069"
+      "sha256": "8ad10fbc6e55b78a8259e4e0922c39bcfb2a673a1a99dc4fd6be79fabdfee04f"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/releases.json",
-      "sha256": "3f2ac9134cb333b8067b787c278fb8eaf83d67cf8c1dbd7a11e0acfb3cd6faa1"
+      "sha256": "65369a540ce0c40f8bb626dcca5916956e42c78c6f0024dbe6f76cf9774b8854"
     },
     {
       "path": "plugins/ia/config/kits/ia-repo-law/scripts/repo-law.mjs",
@@ -1305,7 +1305,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/.ia/release.json",
-      "sha256": "1a6e66576f915783cddec7939d299646251331e3a7490f2773bb51ce2126797c"
+      "sha256": "a4d7ecad81c06fc19e5225bd7b182994a5fff7a617342fc0e2a8da4a3c336efd"
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/.ia/src/systems/slack-system/records/authoring-guides.ia",
@@ -1329,7 +1329,7 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/.ia/src/systems/slack-system/records/procedures.ia",
-      "sha256": "44bef790a00595b80d49fe63849cf202c953b242290b990156e2e1e06619b7b4"
+      "sha256": "cf2f570291f395567a91d76ef62090ff8819ef17b5d7a295fdc6f65c92689e71"
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/.ia/src/systems/slack-system/records/result.ia",
@@ -1389,11 +1389,11 @@
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/releases/0.2.0.json",
-      "sha256": "c04bffdd4e29c639c259a8cdd6448e06f6d02824865b3afa9d8e71a3d03eb5d5"
+      "sha256": "5743c7fbcdc113198977b5c51b023e258195f654e5d33d065c13a43e2be83272"
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/releases.json",
-      "sha256": "6dcd42bb70ca43d1e9ddabe7a29ef9094800d9e279cbb8e97d0ce3419d26aa77"
+      "sha256": "fdbdcf62ab7aa904496589b6edc4110d57c64858ee4135c1dd408d6af35eb6a8"
     },
     {
       "path": "plugins/ia/config/kits/ia-slack-base/scripts/check-slack-channels.mjs",
@@ -1553,7 +1553,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/binding.mjs",
-      "sha256": "44c48827a9153c9bebe6e82648eaf343f1ecaea07235e564cbe5525e8928835b"
+      "sha256": "0a3b42b1abbe57e60b8e2881c4ca4cd6d6ac726e78ab4037aa7283a7b07e2a81"
     },
     {
       "path": "plugins/ia/scripts/lib/catalogue.mjs",

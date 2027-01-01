@@ -20,9 +20,9 @@
       {
         "id": "inventarch/ia-approval-kit",
         "version": "0.2.0",
-        "archive": "de4f0cd0dce14c9a237fc7df49db5ce6db9e9490cbfac7fc638e9359b78c3861",
-        "manifest": "dc7a87837b6d3cfe672f9869fcebcaa3dd5d310edbf45b2271a5a87564269e7d",
-        "sources": "7aa2afc7e2c08a2f832cdf7b1ac111c2125fd1d3faf97632ee563ed5b48286ab",
+        "archive": "43f8f0df4dc399d2c506458feb3178214dd637e98f718fd53b8f5dbab55d56d6",
+        "manifest": "5eeab5f5b56057230865b616a514132ce0c30d40be85245d626e23111b48e247",
+        "sources": "c23e7cfc305f3b2e059518c6bf04943463b8f0fd04cae83c3a9a632f5cb2639d",
         "folder": "ia-approval"
       },
       {
@@ -68,9 +68,9 @@
       {
         "id": "inventarch/ia-product-base-kit",
         "version": "0.2.0",
-        "archive": "081d437c4c7d31f4295048c7760a0fe2b55658a82fff0c2a07d185eaea2c2d91",
-        "manifest": "fcd9f39330e40acb65862b184aac2ed84457aecc9551c0a9913461f17c7f54e5",
-        "sources": "e44e43df90f76a6489165d2cb72b7363b6f7404a5f91c61acae7b926250716c9",
+        "archive": "cacb2420500c1183175ff44679f7b762fbc1f9c9db17ddf0538863a69bd3bae4",
+        "manifest": "9db364d25f78da59e32889868aeb9fcf4f3205f1723fcebd6d629844a94de520",
+        "sources": "2c7f25bf5f5143da0816a8679c7fac7991837bb503d934700b6cd06b34064b19",
         "folder": "ia-product-base"
       },
       {
@@ -84,17 +84,17 @@
       {
         "id": "inventarch/ia-repo-law-kit",
         "version": "0.3.0",
-        "archive": "12e5ce5b71005cbb311933c32947e78da620fcace137c0df95b69a9eff545259",
-        "manifest": "f314410045561286ea5596bd9d903d1db18dfc479ebef54236d5f2e91fae3b03",
-        "sources": "235ec00d819d35d1a03b79f52bff843e6a83e7e7bb05d2116427552d8d952c5a",
+        "archive": "86a090f9dfcd8a48c1ef15c7ab5d5fd9cea1750f442e0ed19ccf1a3c2697b1ff",
+        "manifest": "043b13504c5fc49621af190863e3b4153753b525578cdff27f20e97e155db227",
+        "sources": "b16fae16d47563ff4c3359caebd2a20939df65b8238f16e06e2a8dacaa9f2383",
         "folder": "ia-repo-law"
       },
       {
         "id": "inventarch/ia-slack-base-kit",
         "version": "0.2.0",
-        "archive": "f5a9ac7702a127da3f405311e51b3c12c0c3eeaf1df20cb7ff9631b08823cbc5",
-        "manifest": "54c377e1d3efa90e23867a2804971f8dca8fb69d677a564a884818f1d503447a",
-        "sources": "771766e7c7a8009d9dfad14c75c53bc60108779ce5df58fb25fcc41cd3695e4e",
+        "archive": "93feacec93fd1990b77227d090b1063419eeaf6839da4cf376eb8929215410c4",
+        "manifest": "56c0e20c8170b3f2834afce3e23b4386a625f35932988c11656ffff191362bef",
+        "sources": "57009663d4097f1fc87e53c60d2fcabc28de6e17163384e5f6688c79c5761098",
         "folder": "ia-slack-base"
       }
     ]

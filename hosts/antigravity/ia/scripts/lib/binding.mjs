@@ -235,7 +235,12 @@ export function bindingsBytes(root, data) {
 // All CLI writers share this lock. Recheck a pending preset while holding
 // it and keep the low-level writer's descriptor and stale-content checks.
 export function publishBindings(root, data, { beforeWrite, timeoutMs } = {}) {
-  const guard = acquireClosureLock(join(root, '.ia', '.ia-bindings.lock'), { timeoutMs });
+  const path = join(root, '.ia', '.ia-bindings.lock');
+  let guard;
+  try { guard = acquireClosureLock(path, { timeoutMs }); }
+  catch (error) {
+    throw new BindingError(`Cannot lock ${path}. Ask the workspace owner to verify the previous writer and the bindings before retrying. ${error.message}`, 'IA-CORE-BINDINGS-CHANGED');
+  }
   try {
     beforeWrite?.();
     return writeBindings(root, data);
