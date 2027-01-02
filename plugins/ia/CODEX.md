@@ -52,14 +52,50 @@ Until the owner has run `--confirm-registry` once with this release, folders are
 
 In a repository with IA records the guard never allows a subagent or another server's tool, whatever the mandate says. The one exception is the language-only exemption below. A repository that declares no desk is read-only and has no shell.
 
-With a desk, reads, covered patches and two kinds of shell command are possible. Resolve `delivery.change` first, then send one plain command at a time:
+With a desk, reads, covered patches and shell commands are possible. Resolve `delivery.change` first. Where the desk's sandbox works, as described below, the desk may run any command that starts inside the repository. The mandate must include Execution. Without that sandbox, send one plain command at a time, of one of two kinds:
 
 - A read from the repository root using the supported options. For example, `rg -i -n -A 3 limit apps`, `git log -n 5 -- apps`, `git diff HEAD~1 -- apps` and `ls -la apps`. Give each `rg` flag and each option value as a separate word. Quote a search pattern that has special characters.
 - A command that the desk's owner listed under `commands` in `.ia/src/desks.json`, written exactly so and started in the repository root. The mandate must include Execution.
 
 Both kinds start in the repository root. Write paths from there, without `..`, `~` or a trailing backslash, and use double quotes around text with spaces. A folder in `covers` never includes agent instructions (`AGENTS.md`, `CLAUDE.md` and their variants, `.claude`, `.agents`) or a `CODEOWNERS` file. Those need their exact path.
 
-Pipes, chaining, redirection, variables, unknown options and paths outside the repository are refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so only Codex's own sandbox bounds what it writes. A desk cannot patch any `desks.json`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+Pipes, chaining, redirection, variables, unknown options and paths outside the repository are then refused, and so are commit and push. The guard checks what a command is, not what a program does. A declared test command runs repository code, which the desk can change, so without the sandbox nothing bounds what it writes. A desk cannot patch any `desks.json` in `.ia`, nor create a nested `.git`, `.ia` or `.codex`. Keep the desk's own mandate and `workspace.ia` out of its `covers`.
+
+### The desk's sandbox
+
+The text of a command cannot show what it does. So the guard starts every command that is not a plain read in Codex's own sandbox. Git's plain reads, such as `git status`, go there too, because Git starts programs that a repository's settings and hooks name. They count as reading, and where the sandbox does not work they run as before. It makes the permissions for each command from the desk and the checkout. Nobody keeps a list or changes `config.toml`, and a conversation with full access gets the same sandbox.
+
+A command can:
+
+- read the repository, the system folders and the program folders in `PATH` outside the home folder;
+- change the files that a patch of this desk could change, build output that Git ignores (`dist`, `build`, `coverage`, `.nx` and similar) and a home folder of its own inside the Git folder;
+- commit on the branch that the conversation started on, or on one that its own commands made.
+
+The permissions belong to the checkout itself, not to its path. A worktree can lie anywhere and can move: it must point to its repository, and the repository must list it. A copy of a worktree, or a folder whose `.git` file names another repository, gets no sandbox. A different repository or worktree at an old path starts with nothing: no branch of the conversation, no earlier test of the sandbox.
+
+It cannot reach the internet, other repositories, the person's home folder or any sign-in. Of the environment it gets only a short list of system variables. It cannot change other branches, tags, Git's settings or hooks, installed packages, or the reserved names that a patch cannot change. The hooks folder that `core.hooksPath` names and every settings file that `include.path` or `includeIf` names stay closed as well, for commands and for patches, also when they lie in the desk's folders or do not exist yet. A file with such a name that a command makes in the desk's folders is moved to `ia-guard/desks` in the Codex home and reported. When that is another drive, it goes beside the checkout. If it cannot be moved, the run ends with an error. A `.git` that a command makes among build files is moved out too.
+
+A new branch belongs to the conversation whose command made it. A branch that someone makes in a terminal, or that another conversation makes, stays closed. To work on one, start a conversation on it. When commands of two conversations run in one repository at the same time, a worktree keeps the new branch that it is on, and any other new branch belongs to nobody.
+
+Before a desk's first command, and once a day, the guard tests the sandbox: it tries to read closed files, to write outside the desk, to use the sign-ins of `gh` and the system, and to reach the internet. If one of these works, if Codex is missing, or if Codex already runs the conversation in a sandbox of its own, the two kinds of command above remain, and the refusal names the gap.
+
+Files whose names suggest a secret, such as `.env`, are named as a warning. They stay readable, because a project may need them. Keep real keys out of the repository.
+
+**Push and pull request.** Commit, then call `ia_lobby_publish` with a title. The IA server pushes the current branch and opens its pull request, or adds to the open one. It uses the person's sign-in of the GitHub CLI, which no command can reach. The repository, the branch and the commit come from the checkout. It refuses the main branch, a branch of someone else, history that was rewritten, and any commit that changes a file outside the desk. It never merges. The method behind `delivery.change` must list the effect `external-write`; `scripts/desk.mjs --engineering` drafts one that does. It works with github.com only.
+
+Limits to know:
+
+- **Only a desk's commands are confined.** A terminal that the person opens, a conversation after "Skip IA" and one in a repository without IA have whatever access Codex and the system give them. With full access, that is everything.
+- The sandbox adds one to three seconds to each command.
+- On Windows, a command cannot make links or start the tools of Git Bash. So Git hooks do not run, `git clone` of a local folder fails, and commands run in Windows PowerShell or an installed PowerShell 7, not the Store edition. esbuild cannot follow the links that pnpm makes. The checks of the pull request cover these.
+- A command cannot install packages. The person does that.
+- On Windows, esbuild and some other tools list every folder above the project. For a project with esbuild, those folders open for reading and everything in them is closed by name. A file that appears there while a command runs can be read by it. This does not happen for a project in the home folder, where esbuild then fails.
+- A command can write loose objects in the shared Git folder. `ia_lobby_publish` verifies its commits before it pushes. Keep `main` protected on GitHub.
+- With more than 300 branches of other people, only the first 300 are locked, those in use first. Publishing checks the branch in any case.
+- A process that keeps running after its command can still prepare something for a Git that runs outside the sandbox, such as one in an editor or a terminal.
+- Tried with Codex 0.180.0 on Windows. On macOS and Linux the same test decides.
+
+### Desks, methods and handoffs
 
 `default` in `.ia/src/desks.json` names the desk for an objective that matches no other desk or work item. A tie still asks, and so does an objective that holds the name of another desk, such as "review", or that starts with a word such as review, approve, merge, release or deploy.
 

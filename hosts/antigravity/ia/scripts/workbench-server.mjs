@@ -7,6 +7,8 @@ import {codeOf,CODES,doorRefusal,enrolled,LobbyError} from './lib/lobby-contract
 import {temporaryDoor,temporaryEvidence} from './lib/temporary-door.mjs';
 import {current,inspect} from './lib/codex-enrollment.mjs';
 import {refusal} from './lib/codex-policy.mjs';
+import {publish} from './lib/codex-publish.mjs';
+import {bootstrapOperation} from './lib/codex-bootstrap.mjs';
 import {personalLobby,registry} from './lib/personal-lobby.mjs';
 import { enrollment } from './lib/codex-enrollment.mjs';
 import { spawn } from 'node:child_process';
@@ -104,6 +106,10 @@ const lobbyTools=[
       personalLobby:{const:true,description:'On prepare only, send to the owner-registered personal lobby project. Omit for a repository.'},
       threadId:{type:'string',maxLength:64},packet:packetSchema}},
     annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}},
+  {name:'ia_lobby_publish',description:'Push the current branch of the selected repository and open its pull request, or add to the open one. The only way to push from a desk: a shell there has no sign-in and no internet. Commit first. The repository, branch and commit come from the checkout and cannot be chosen here. Refuses the main branch, a branch of someone else, any file outside the desk and any push that would replace commits. Never merges.',
+    inputSchema:{type:'object',additionalProperties:false,required:['title'],properties:{title:{type:'string',minLength:1,maxLength:256},
+      body:{type:'string',maxLength:60000,description:'The description, in Markdown.'},draft:{type:'boolean'}}},
+    annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:true}},
 ];
 const failure=(code,message)=>({_meta:{},isError:true,structuredContent:{error:{code,message,next:CODES[code]}},
   content:[{type:'text',text:code+': '+message+(CODES[code]?' Next: '+CODES[code]:'')}]});
@@ -394,6 +400,19 @@ export async function start(host,home){
           answer=prepare(home,sessionKey,saved,saved.name,input,issued,Date.now(),state);
         }
         return ok({_meta:{},isError:false,structuredContent:answer,content:[{type:'text',text:JSON.stringify(answer)}]});
+      }
+      if(name==='ia_lobby_publish'){
+        const known=bootstrapOperation('mcp__ia__'+name,args);
+        if(!known||known.invalid||!args.title?.trim())throw new LobbyError('IA-LOBBY-ARGUMENTS','Give a title, and optionally body and draft.');
+        const trusted=authorize(cwd),target=tracked&&(routes.current(sessionKey)||trusted&&!lobby.snapshot()&&boundary(cwd,trusted));
+        if(!target||target.kind==='preview')throw new LobbyError('IA-LOBBY-SESSION-REQUIRED','Publishing needs a desk session in an admitted repository.');
+        const {record,code}=inspect(home,sessionKey,target);
+        if(!record)throw new LobbyError(code,'The selected repository has no current session.');
+        if(record.policy?.status!=='scoped'||record.policy.workspaceOnly)throw new LobbyError('IA-LOBBY-DESK-UNRESOLVED','Publishing needs a declared desk.');
+        const why=refusal({cwd:target.root,tool_name:'mcp__ia__'+name,tool_input:args},target,record);
+        if(why)throw new SelectionError(why);
+        const done=await publish({home,thread:sessionKey,root:target.root,covers:record.policy.covers,...args});
+        return ok({_meta:{},isError:false,structuredContent:done,content:[{type:'text',text:JSON.stringify(done)}]});
       }
       // A restarted host reaches ia_session with only the saved selection.
       const resumed=tracked&&name==='ia_session'?routes.resumable(sessionKey):undefined;

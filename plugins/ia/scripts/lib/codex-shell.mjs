@@ -3,9 +3,9 @@ import {dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
 
 // The hook sees one string and not the shell that will read it. Accept only
 // text that PowerShell, cmd and a POSIX shell split into the same words, and
-// only programs and options listed here. Everything unknown is refused.
-// This checks what a command is, not what a program does: a declared test
-// command runs repository code, and only the host's sandbox bounds that.
+// only programs and options listed here. A plain read runs as it is. Everything
+// else goes to the desk's sandbox (codex-sandbox.mjs). Without that, a command
+// must match the desk's own list exactly, and nothing bounds what it does.
 const bare=/^[\w./\\:=+-][\w./\\:=+@~-]*$/;
 const quoted=/^(?:"([^"$`%!]*)"|'([^'"$`%!|&<>^]*)')$/;
 function words(command){
@@ -134,6 +134,8 @@ function reads(list,root,cwd){
 
 const simple=/^[\w./:=+@-]+(?: [\w./:=+@-]+)*$/;
 export const declarable=command=>typeof command==='string'&&command.length<=256&&simple.test(command)&&!command.startsWith('@');
+// Git starts programs that the settings of a repository name, also for a read.
+export const gitRead=command=>/^\s*git(?:\s|$)/.test(command);
 // 'read' for a verified read, 'declared' for the workspace's own exact command.
 // Both start at the root. A subfolder can hold a planted program or Git folder.
 export function commandKind(command,root,cwd,declared=[]){

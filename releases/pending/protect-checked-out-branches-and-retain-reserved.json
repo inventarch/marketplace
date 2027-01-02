@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Protect checked-out branches and retain reserved files across volumes",
+  "summary": "Desks protect other worktrees' active branches and locks. Commands preserve new reserved files outside the checkout even when home is on another drive, and report a failure if the move fails.",
+  "plugins": [
+    "ia"
+  ]
+}

@@ -168,6 +168,16 @@ export function bypass(home,id){
   }
 }
 
+// The latest settings Codex recorded for this conversation itself. A change in
+// the middle of a turn adds a row, so the newest one counts.
+export function settings(home,id){
+  if(typeof id!=='string'||!uuid.test(id))return;
+  for(const row of history(transcripts(home,id),['"turn_context"','"thread_settings_applied"'])){
+    if(row.type==='turn_context')return row.payload;
+    if(row.type==='event_msg'&&row.payload?.type==='thread_settings_applied')return row.payload.thread_settings;
+  }
+}
+
 // What the person typed in this conversation, newest first. It decides where
 // work may go. A file, a tool result or another agent's text never counts.
 export function* said(home,id){

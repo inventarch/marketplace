@@ -7,7 +7,9 @@ import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
 import {one,refs,texts,participant,methodFor,matchesStageDesk,refusalCause} from './desk-evidence.mjs';
-import {commandKind} from './codex-shell.mjs';
+import {commandKind,gitRead} from './codex-shell.mjs';
+import {closedByGit} from './git-settings.mjs';
+import {owned} from './desk-files.mjs';
 import {lockedKitId,lockedKitRows} from './kit.mjs';
 
 // A declaration narrows what the host may do. Only admitted record references
@@ -116,13 +118,7 @@ function covered(root,cwd,path,groups){
   if(!path||path.trim()!==path||/[\x00-\x1f*?"<>|]/.test(path)||path.includes('\\')||path.includes(':')||isAbsolute(path)||path.split('/').some(x=>!x||x==='..'||x==='.'||/[. ]$/.test(x)))return false;
   const abs=resolve(cwd,path);
   const name=relative(root,abs).split(sep).join('/');
-  // Instructions and review owners need an exact entry, not just their folder.
-  const parts=name.split('/'),steers=/^(?:(?:AGENTS|CLAUDE)(?:\..*)?\.md|CODEOWNERS)$/i.test(parts.at(-1))||parts.some(part=>/^\.(?:claude|agents)$/i.test(part));
-  if(groups!==whole&&steers&&!groups.every(group=>group.includes(name)))return false;
-  // These start another repository or workspace, or hide one behind a short name.
-  if(groups!==whole&&name.split('/').some((part,i)=>/^\.(?:git|codex)$|~\d/i.test(part)||i&&part.toLowerCase()==='.ia'))return false;
-  if(escape(relative(root,abs))||groups!==whole&&(!groups.length||!groups.every(group=>group.some(prefix=>
-    prefix.endsWith('/')?name.startsWith(prefix):name===prefix))))return false;
+  if(escape(relative(root,abs))||groups!==whole&&!owned(name,groups))return false;
   let next=root;
   for(const part of name.split('/')){
     next=join(next,part);
@@ -249,26 +245,37 @@ export function refusal(event,selection,record){
   const read=graph.has(ia)||knowledge.has(ia);
   const patch=['apply_patch','Write','Edit'].includes(tool);
   const shell=terminals.has(tool);
-  const key=patch||shell?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
+  const publish=ia==='ia_lobby_publish';
+  const key=patch||shell||publish?'delivery.change':graph.has(ia)?'knowledge.structure':'knowledge.find';
   // No record can allow these, so do not send the owner to change one.
-  if(!read&&!patch&&!shell)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
+  if(!read&&!patch&&!shell&&!publish)return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. The guard never allows this tool in a repository with IA records, whatever its mandate says.');
   if(shell&&(p?.status!=='scoped'||p.workspaceOnly))return say('IA-LOBBY-OPERATION-UNSUPPORTED','Operation unavailable in this host. A shell needs a declared desk, and this conversation has none.');
   let command;
   if(shell){
-    command=Object.keys(input).every(k=>k==='command')?commandKind(input.command,root,event.cwd,p.commands):undefined;
+    const plain=typeof input.command==='string'&&Object.keys(input).length===1;
+    command=plain?commandKind(input.command,root,event.cwd,p.commands):undefined;
+    // Its text cannot show what a command does, so everything but a plain read
+    // runs in a sandbox made for this desk. The list counts only without one.
+    // Git's reads go there too, because Git starts what a repository's settings
+    // name. They stay reads for the mandate, and without a sandbox they run as
+    // they are.
+    const gap=command==='read'&&!gitRead(input.command)?'':!plain?'the guard cannot read this call':!record.peer&&escape(relative(root,event.cwd))?'it starts outside this repository':
+      record.sandbox?record.sandbox():'its state is unknown here';
+    if(gap===null&&command!=='read')command='sandboxed';
     if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read from its root, inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
-      (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.'));
+      (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.')+' Any other command needs the desk\'s own sandbox, and now '+gap+'. CODEX.md explains it.');
   }
   if(p?.status!=='scoped'){
     const [code,why]=unresolved[p?.cause]??unresolved.desk;
     const absent=(read||patch)&&!(record.languageOnly&&graph.has(ia))&&unbound(root,key);
     return say(code,why+(absent?' Separately, '+key+' is not bound in this workspace.':''));
   }
-  const move=read||command==='read'?'Observation':command?'Execution':'Synthesis';
-  const effect=read||command==='read'?'read':'local-write';
-  if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
+  const move=read||command==='read'?'Observation':command||publish?'Execution':'Synthesis';
+  const effect=publish?'external-write':read||command==='read'?'read':'local-write';
+  if(!p.moves.includes(move)||!p.effects.includes(effect))return say('IA-LOBBY-MANDATE-REFUSES',p.workspaceOnly?'This workspace declares no desk, so the guard allows only reading for '+p.desk+'.':
+    p.moves.includes(move)?'The method of '+p.desk+' does not list the effect '+effect+'.':'Desk mandate refuses '+move+' for '+p.desk+'.');
   if(p.stage&&(!['accept','start'].includes(p.stage.status)||p.stage.actor!==p.owner))return say('IA-LOBBY-ASSIGNMENT','No current matching stage assignment.');
-  if(patch||command==='declared'){
+  if(patch||publish||command&&command!=='read'){
     if(p.stage&&p.stage.status!=='start')return say('IA-LOBBY-ASSIGNMENT','The stage has not started.');
   }
   if(patch){
@@ -276,6 +283,12 @@ export function refusal(event,selection,record){
     if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
     // It names the desk's own commands and the default desk.
     if(targets.some(target=>/(?:^|[\\/])desks\.json$/i.test(target)))return say('IA-LOBBY-COVERAGE','A desk cannot change a desk declaration. The workspace owner does that.');
+    let closed;
+    try{closed=closedByGit(root)}catch(error){return say('IA-LOBBY-COVERAGE','The Git settings of this checkout cannot be read, so no patch is checked against them: '+error.message+'.')}
+    // macOS finds a file under any spelling of its case. Windows is the same, and its relative() knows.
+    const fold=path=>process.platform==='darwin'?path.toLowerCase():path;
+    if(targets.some(target=>closed.some(place=>!escape(relative(fold(place),fold(resolve(record.peer?root:event.cwd,target)))))))
+      return say('IA-LOBBY-COVERAGE','A desk cannot change the hooks or the included settings files that Git uses here. Git would run them outside the sandbox.');
     if(!targets.every(target=>{
       if(!record.peer)return covered(root,event.cwd,target,p.covers);
       const absolute=target.split(sep).join('/');
