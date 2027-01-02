@@ -1593,7 +1593,7 @@
     },
     {
       "path": "plugins/ia/scripts/lib/personal-lobby.mjs",
-      "sha256": "48c4af72abc017dc49f9583348f33f70b38dddb2f47717bab25d6cb305f8ddbf"
+      "sha256": "3088ff904e0a0f9e21505eb12f0209aeaec9e18c677e91850ed50baee3cd73b0"
     },
     {
       "path": "plugins/ia/scripts/lib/pin.mjs",

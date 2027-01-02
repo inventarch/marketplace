@@ -295,7 +295,7 @@ function mentions(project,objective){
         const phrase=normalize(term);
         if(!phrase)continue;
         for(let i=input.indexOf(' '+phrase+' ');i>=0;i=input.indexOf(' '+phrase+' ',i+1)){
-          hits.push({member,start:i,end:i+phrase.length});
+          hits.push({member,start:i,end:i+phrase.length,own:phrase===normalize(member.name)});
         }
       }
     }
@@ -311,7 +311,10 @@ function mentions(project,objective){
     for(const h of hits.filter(h=>!hits.some(other=>other.start<=h.start&&other.end>=h.end&&(other.start<h.start||other.end>h.end)))){
       const prefix=input.slice(0,h.start+1),suffix=input.slice(h.end+1);
       const lead=consulted.exec(prefix);
-      found.push({name:h.member.name,direct:aimed(prefix,suffix),source:!!lead&&!breaks.test(lead[1]+' '),
+      // A word that another repository has too names neither of them, unless it
+      // is this one's own name.
+      const shared=!h.own&&hits.some(other=>other.member!==h.member&&other.start===h.start&&other.end===h.end);
+      found.push({name:h.member.name,shared,direct:aimed(prefix,suffix),source:!!lead&&!breaks.test(lead[1]+' '),
         // Clearly ruled out, against only possibly so.
         barred:barred(governed.trimEnd()+prefix,suffix),
         excluded:compared.test(prefix)||negative.test(prefix)||/ leave /.test(prefix)||negative.test(before)||restricts(before)||
@@ -323,7 +326,7 @@ function mentions(project,objective){
 // Whether a message sends work to this member: true, false where it rules the
 // member out, or nothing where it does not mention it.
 export function sends(project,text,name){
-  const found=mentions(project,text).filter(m=>m.name===name);
+  const found=mentions(project,text).filter(m=>m.name===name&&(!m.shared||m.barred));
   return found.length?found.some(m=>!m.barred):undefined;
 }
 // The same for a folder, which the person writes as a full path.

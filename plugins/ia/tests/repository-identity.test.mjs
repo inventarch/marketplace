@@ -376,3 +376,37 @@ test('full paths and sign-in names are read exactly',()=>{
   for(const text of ['cat .env','.env.local','a/.env','cat ~/.ssh/config','--file=.npmrc','C:\\u\\.aws\\credentials'])assert.equal(namesSecret(text),true,text);
   for(const text of ['.env.example','process.env.HOME','src/environment.ts','.envrc-notes'])assert.equal(namesSecret(text),false,text);
 });
+
+// Two projects, where repositories share words.
+async function sharing(t){
+  const f=await inLobby(t),file=join(f.folder,'.ia','office','projects.json'),index=JSON.parse(readFileSync(file,'utf8'));
+  for(const m of index.projects[0].members){
+    if(m.name==='Office'||m.name==='Knowledge')m.terms.push('atlas');
+    if(m.name==='Knowledge')m.terms.push('apps');
+  }
+  writeFileSync(file,JSON.stringify(index));
+  assert.equal((await agree(f.home)).applied,true);
+  return f;
+}
+test('a word that two repositories share opens neither, whatever the agent passes',async t=>{
+  const {home,repos,open,server}=await sharing(t),at=async id=>(await server.call('ia_session',{},id)).body?.root;
+  for(const [args,who] of [[{destination:'Office'},'Office'],[{destination:'Knowledge'},'Knowledge'],[{destination:'Office',objective:'Fix the menu in Office'},'Office']]){
+    const id=talk(home,'Fix the menu in Atlas'),r=await open(server,id,args);
+    assert.equal(r.refused,'IA-LOBBY-DESTINATION-UNASKED',JSON.stringify(args));
+    assert.notEqual(await at(id),repos[who]);
+  }
+});
+test('a name that is a term elsewhere opens only the repository with that name',async t=>{
+  const {home,repos,open,server}=await sharing(t),id=talk(home,'Fix the menu in Apps');
+  assert.equal((await open(server,id,{destination:'Knowledge'})).refused,'IA-LOBBY-DESTINATION-UNASKED');
+  await open(server,id,{destination:'Apps'});
+  assert.equal((await server.call('ia_session',{},id)).body.root,repos.Apps);
+});
+test('after a shared word, the person names the repository and it opens',async t=>{
+  const {home,repos,open,server}=await sharing(t),id=talk(home,'Fix the menu in Atlas','I mean Office');
+  await open(server,id,{destination:'Office'});
+  assert.equal((await server.call('ia_session',{},id)).body.root,repos.Office);
+  // Ruling the word out still counts for each repository that has it.
+  const no=talk(home,'Work in Office','Do not touch Atlas');
+  assert.equal((await open(server,no,{destination:'Office'})).refused,'IA-LOBBY-DESTINATION-UNASKED');
+});
