@@ -134,6 +134,8 @@ function reads(list,root,cwd){
 
 const simple=/^[\w./:=+@-]+(?: [\w./:=+@-]+)*$/;
 export const declarable=command=>typeof command==='string'&&command.length<=256&&simple.test(command)&&!command.startsWith('@');
+// Git starts programs that the settings of a repository name, also for a read.
+export const gitRead=command=>/^\s*git(?:\s|$)/.test(command);
 // 'read' for a verified read, 'declared' for the workspace's own exact command.
 // Both start at the root. A subfolder can hold a planted program or Git folder.
 export function commandKind(command,root,cwd,declared=[]){

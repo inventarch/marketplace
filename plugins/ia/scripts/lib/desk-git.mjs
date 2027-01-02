@@ -1,4 +1,5 @@
-import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
+import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
 import {dirname,join,resolve} from 'node:path';
 import {digest} from './workbench-source.mjs';
 
@@ -52,10 +53,12 @@ export function mainBranch(common){
   return ['main','master','trunk'].find(name=>all.includes(name))??'main';
 }
 
-// A conversation works on the branch that it found, and on branches made after
-// that. Every other branch belongs to someone else. The first look counts, so
-// a switch to another branch changes nothing.
-const place=(home,thread,root)=>join(home,'ia-guard','branches',digest(JSON.stringify([checkoutId(root),thread]))+'.json');
+// A conversation works on the branch that it found, and on branches that its
+// own commands made. Every other branch belongs to someone else, also one that
+// is new. The first look counts, so a switch to another branch changes nothing.
+const notes=home=>join(home,'ia-guard','branches');
+const key=(root,thread)=>digest(JSON.stringify([checkoutId(root),thread]));
+const place=(home,thread,root)=>join(notes(home),key(root,thread)+'.json');
 const saved=(home,thread,root)=>{try{return JSON.parse(readFileSync(place(home,thread,root),'utf8'))}catch{return}};
 export function noteBranches(home,thread,root){
   if(!existsSync(join(root,'.git')))return;
@@ -63,12 +66,58 @@ export function noteBranches(home,thread,root){
   if(existsSync(path))return;
   const {common,tree}=gitFolder(root);
   mkdirSync(dirname(path),{recursive:true,mode:0o700});
-  writeFileSync(path,JSON.stringify({start:headBranch(tree??common)??null,others:branches(common),published:[]}),{flag:'wx',mode:0o600});
+  writeFileSync(path,JSON.stringify({start:headBranch(tree??common)??null,published:[]}),{flag:'wx',mode:0o600});
 }
-export function deskBranches(home,thread,root){
+// Git writes the first line of a branch's log when it makes the branch. A
+// branch made again under an old name has another one.
+const born=(common,name)=>digest(gitText(join(common,'logs','refs','heads',...name.split('/'))).split('\n',1)[0]);
+const claimed=(home,thread,root,name)=>join(notes(home),key(root,thread)+'.'+digest(name).slice(0,16)+'.json');
+const made=(home,thread,root,common,name)=>{
+  try{const claim=JSON.parse(readFileSync(claimed(home,thread,root,name),'utf8'));return claim.name===name&&claim.born===born(common,name)}catch{return false}
+};
+const running=pid=>{try{process.kill(pid,0);return true}catch(error){return error.code==='EPERM'}};
+// Call this before a command, and the answer after it. It gives the branches
+// that the command made to this conversation. When another conversation ran a
+// command here meanwhile, only the branch that this worktree is now on is
+// certain. Any other new one goes to nobody and is returned.
+export function watchBranches(home,thread,root){
+  const {common,tree}=gitFolder(root),dir=join(notes(home),'runs'),file=join(dir,randomUUID()+'.json');
+  const info=lstatSync(common,{bigint:true}),repository=[info.dev,info.ino,info.birthtimeNs].join(':'),checkout=checkoutId(root);
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  for(const name of readdirSync(dir))try{if(Date.now()-lstatSync(join(dir,name)).mtimeMs>86400000)rmSync(join(dir,name),{force:true})}catch{ /* gone */ }
+  const run={repository,checkout,thread,pid:process.pid,start:Date.now()};
+  writeFileSync(file,JSON.stringify(run),{flag:'wx',mode:0o600});
+  // A name that is here now and not this conversation's stays with whoever has it.
+  const others=new Set(branches(common).filter(name=>!made(home,thread,root,common,name)));
+  return ()=>{
+    const fresh=branches(common).filter(name=>!others.has(name)&&!made(home,thread,root,common,name));
+    const peers=readdirSync(dir).map(name=>{try{return JSON.parse(readFileSync(join(dir,name),'utf8'))}catch{return}})
+      .filter(other=>other&&other.repository===repository&&other.thread!==thread&&(other.end?other.end>=run.start:running(other.pid)));
+    const here=peers.some(other=>other.checkout===checkout)?undefined:headBranch(tree??common),open=[];
+    for(const name of fresh){
+      if(saved(home,thread,root)&&(!peers.length||name===here))writeFileSync(claimed(home,thread,root,name),JSON.stringify({name,born:born(common,name)}),{mode:0o600});
+      else open.push(name);
+    }
+    writeFileSync(file,JSON.stringify({...run,end:Date.now()}),{mode:0o600});
+    return open;
+  };
+}
+// A peer can check out a new branch after the initial snapshot. Read the
+// current inventory for each permission plan and publish request.
+export function deskBranchPolicy(home,thread,root){
   const note=saved(home,thread,root);
-  return name=>!!note&&(name===note.start||!note.others.includes(name));
+  const {common,tree}=gitFolder(root),foreign=new Set();
+  if(tree)foreign.add(headBranch(common));
+  const peers=join(common,'worktrees');
+  if(existsSync(peers))for(const entry of readdirSync(peers)){
+    const other=join(peers,entry);
+    if(other!==tree)foreign.add(headBranch(other));
+  }
+  foreign.delete(undefined);
+  const mine=name=>!!note&&!foreign.has(name)&&(name===note.start||made(home,thread,root,common,name));
+  return {foreign,mine};
 }
+export const deskBranches=(home,thread,root)=>deskBranchPolicy(home,thread,root).mine;
 export const startedOn=(home,thread,root,name)=>saved(home,thread,root)?.start===name;
 export const published=(home,thread,root,name)=>!!saved(home,thread,root)?.published.includes(name);
 export function notePublished(home,thread,root,name){

@@ -10,6 +10,7 @@ import { lookup, unresolved, verifyOrdinary, verifyRoute } from './lib/codex-rou
 import { recoveryRead } from './lib/codex-recovery.mjs';
 import { confined, inForce, refusal, secretIn, startsOutside } from './lib/codex-policy.mjs';
 import { handOver, sandboxGap, secretNames, shell } from './lib/codex-sandbox.mjs';
+import { commandKind, gitRead } from './lib/codex-shell.mjs';
 import { noteBranches } from './lib/desk-git.mjs';
 import { shared } from './lib/desk-files.mjs';
 import { registry } from './lib/personal-lobby.mjs';
@@ -54,7 +55,10 @@ function inSandbox(home,event,task,notes){
   const {command}=event.tool_input,places=shared(task.covers),names=secretNames(task.root),kind=shell();
   const id=handOver(home,{...task,thread:event.session_id,command});
   const plain=command.replace(/[^\w ./:=+@-]+/g,' ').replace(/ +/g,' ').trim().slice(0,100);
-  return output({permissionDecision:'allow',updatedInput:{command:starter(home)(id,plain)},additionalContext:[
+  const updatedInput={command:starter(home)(id,plain)};
+  if(gitRead(command)&&commandKind(command,task.root,task.cwd)==='read')
+    return output({permissionDecision:'allow',updatedInput,additionalContext:['IA runs this read in the sandbox of '+task.desk+', because Git can start programs that the files here name.',...notes].filter(Boolean).join(' ')});
+  return output({permissionDecision:'allow',updatedInput,additionalContext:[
     'IA runs this in the sandbox of '+task.desk+', from '+task.cwd+', with '+kind.name+'. It can change '+places.slice(0,12).join(', ')+(places.length>12?' and '+(places.length-12)+' more':'')+
       ', and commit on this conversation\'s own branch. There is no internet and no sign-in.',
     kind.old&&/&&|\|\|/.test(command)?'This shell does not know && and ||. Use ; and $?.':'',

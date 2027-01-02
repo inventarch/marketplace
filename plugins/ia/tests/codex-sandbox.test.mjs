@@ -1,19 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cpSync,existsSync,linkSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,linkSync,mkdirSync,mkdtempSync,rmSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {above,handOver,launch,plan,sandboxGap,secretNames,stateFolder,takeOver} from '../scripts/lib/codex-sandbox.mjs';
-import {kept,owned,shared} from '../scripts/lib/desk-files.mjs';
-import {deskBranches,noteBranches} from '../scripts/lib/desk-git.mjs';
+import {hidden,kept,owned,shared} from '../scripts/lib/desk-files.mjs';
+import {deskBranches,noteBranches,watchBranches} from '../scripts/lib/desk-git.mjs';
+import {closedByGit} from '../scripts/lib/git-settings.mjs';
 import {codexProgram,windows} from '../scripts/lib/codex-program.mjs';
 import {authority,refusal} from '../scripts/lib/codex-policy.mjs';
 import {enrollment} from '../scripts/lib/codex-enrollment.mjs';
 import {boundary} from '../scripts/lib/workbench-source.mjs';
 import {guard} from '../scripts/codex-pre-tool.mjs';
 import {PLUGIN,sandbox} from './helpers/fixtures.mjs';
-import {behave,checkout,git,onlyPath,put,setEnv,standIn} from './helpers/desk.mjs';
+import {behave,checkout,during,git,onlyPath,put,setEnv,standIn} from './helpers/desk.mjs';
 
 const thread=()=>Date.now().toString(16).padStart(12,'0').replace(/^(.{8})/,'$1-')+'-7'+randomUUID().slice(15);
 const desk='desk/example/engineering',covers=[['apps/']];
@@ -44,7 +45,7 @@ test('the permissions come from the checkout and the desk',t=>{
   put(tree,'apps/dist/x.js');
   put(tree,'web/dist/x.js');
   noteBranches(home,id,tree);
-  git(tree,'branch','desk/later');
+  during(home,id,tree,()=>git(tree,'branch','desk/later'));
   const {files,env,own:place}=plan({home,root:tree,desk,covers,thread:id,around:{open:[],shut:[]}});
   // The nearest line that names a path or a folder above it decides.
   const right=path=>{for(let at=path;;at=dirname(at)){if(files.has(at))return files.get(at)==='deny'?'closed':files.get(at);if(dirname(at)===at)return 'closed'}};
@@ -66,11 +67,115 @@ test('the permissions come from the checkout and the desk',t=>{
   assert.throws(()=>plan({home,root:tree,desk,covers,thread:id}),/hold a sign-in/);
 });
 
+test('a branch checked out by another worktree stays outside the desk even when created later',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),one=thread(),two=thread();
+  noteBranches(home,one,root);
+  noteBranches(home,two,tree);
+  during(home,two,tree,()=>git(tree,'switch','-c','later'));
+  assert.equal(deskBranches(home,one,root)('later'),false);
+  assert.equal(deskBranches(home,two,tree)('later'),true);
+  onlyPath(t);
+  const {files}=plan({home,root,desk,covers,thread:one,around:{open:[],shut:[]}});
+  const heads=join(root,'.git','refs','heads');
+  assert.equal(files.get(join(heads,'later')),'read');
+  assert.equal(files.get(join(heads,'later.lock')),'read');
+});
+
+test('a new branch belongs to the conversation whose command made it',t=>{
+  const {root,tree}=checkout(t),home=sandbox(t,'codex-'),one=thread(),two=thread(),three=thread();
+  const mine=(id,place,name)=>deskBranches(home,id,place)(name);
+  for(const [id,place] of [[one,root],[two,root],[three,tree]])noteBranches(home,id,place);
+  assert.deepEqual(during(home,one,root,()=>git(root,'branch','made/one')),[]);
+  assert.deepEqual([mine(one,root,'made/one'),mine(two,root,'made/one'),mine(three,tree,'made/one')],[true,false,false]);
+  // A later command of another conversation does not take it over.
+  during(home,two,root,()=>git(root,'branch','made/two'));
+  assert.deepEqual([mine(one,root,'made/two'),mine(two,root,'made/two'),mine(two,root,'made/one')],[false,true,false]);
+  // A branch from a terminal belongs to no conversation that was open before.
+  git(root,'branch','terminal');
+  assert.deepEqual([one,two].map(id=>mine(id,root,'terminal')),[false,false]);
+  // Two commands at once, in two worktrees: only the branch a worktree is on is certain.
+  const first=watchBranches(home,one,root),other=watchBranches(home,three,tree);
+  git(tree,'switch','-q','-c','both/three');
+  git(root,'branch','both/unsure');
+  assert.deepEqual(other(),['both/unsure']);
+  assert.deepEqual(first().sort(),['both/three','both/unsure']);
+  assert.deepEqual([mine(three,tree,'both/three'),mine(one,root,'both/three'),mine(one,root,'both/unsure'),mine(three,tree,'both/unsure')],[true,false,false,false]);
+  // In one checkout even that says nothing.
+  const a=watchBranches(home,one,root),b=watchBranches(home,two,root);
+  git(root,'switch','-q','-c','same/place');
+  assert.deepEqual([a(),b()],[['same/place'],['same/place']]);
+  git(root,'switch','-q','main');
+  // Someone else makes a branch under a name that was used before.
+  git(root,'branch','-D','made/one');
+  git(root,'-c','user.name=Other','branch','made/one');
+  assert.equal(mine(one,root,'made/one'),false);
+});
+
+test('the hooks and included settings that Git uses are closed, for commands and for patches',t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),around={open:[],shut:[]},away=sandbox(t,'away-');
+  onlyPath(t);
+  noteBranches(home,id,root);
+  const files=()=>plan({home,root,desk,covers,thread:id,around}).files,at=(...names)=>join(root,...names);
+  git(root,'config','core.hooksPath','apps/hooks');
+  // One that does not exist, one whose condition never holds, one named by
+  // another included file and one outside the repository.
+  git(root,'config','include.path','../apps/later.cfg');
+  git(root,'config','includeIf.onbranch:never.path','../apps/one.cfg');
+  put(root,'apps/one.cfg','[include]\n\tpath = deep/two.cfg\n');
+  const outer=put(away,'outer.cfg','[alias]\n\tx = status\n');
+  git(root,'config','--add','include.path',outer);
+  const list=files();
+  for(const path of [at('apps','hooks'),at('apps','later.cfg'),at('apps','one.cfg'),at('apps','deep','two.cfg'),outer])assert.equal(list.get(path),'read',path);
+  assert.equal(list.get(at('apps')),'write');
+  const policy={status:'scoped',desk,owner:'e',moves:['Observation','Synthesis','Execution'],effects:['read','local-write'],covers,commands:[]};
+  const edit=name=>refusal({tool_name:'apply_patch',cwd:root,tool_input:{command:'*** Begin Patch\n*** Add File: '+name+'\n+x\n*** End Patch'}},{root},{policy})??'';
+  for(const name of ['apps/hooks/post-index-change','apps/later.cfg','apps/one.cfg','apps/deep/two.cfg'])assert.match(edit(name),/IA-LOBBY-COVERAGE.*hooks or the included settings/,name);
+  assert.match(edit('apps/other.js'),/IA-LOBBY-METHOD-REQUIRED/);
+  // A settings file can hold a sign-in, which a command must not read.
+  put(away,'outer.cfg','[http]\n\textraheader = x\n');
+  assert.throws(files,/hold a sign-in/);
+  // Settings that Git cannot read close the patch too.
+  put(away,'outer.cfg','[');
+  assert.match(edit('apps/other.js'),/IA-LOBBY-COVERAGE.*cannot be read/);
+  assert.deepEqual(closedByGit(away),[]);
+});
+
+test('a checkout that borrows its objects may read them, and nothing beside them',t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),copy=join(sandbox(t,'copy-'),'work');
+  git(dirname(copy),'clone','-q','--shared',root,copy);
+  onlyPath(t);
+  noteBranches(home,id,copy);
+  const {files}=plan({home,root:copy,desk,covers,thread:id,around:{open:[],shut:[]}});
+  assert.equal(files.get(join(root,'.git','objects')),'read');
+  assert.equal([...files.keys()].filter(path=>path.startsWith(root)).length,1);
+});
+
+test('a repository that a command hides among build files is moved out',t=>{
+  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread();
+  standIn(t);
+  put(root,'sandbox.js',behave([]));
+  put(root,'apps/dist/old/.git/HEAD','x');
+  noteBranches(home,id,root);
+  const run=command=>spawnSync(process.execPath,[join(PLUGIN,'scripts','codex-desk-shell.mjs'),handOver(home,{root,desk,covers,thread:id,cwd:root,command}),home],{cwd:root,encoding:'utf8'});
+  const script=put(root,'apps/hide.cjs',"const f=require('fs');for(const d of ['apps/dist/x/.git','apps/node_modules/.cache/y/.git']){f.mkdirSync(d,{recursive:true});f.writeFileSync(d+'/HEAD','x')}");
+  put(root,'apps/node_modules/a.js');
+  const done=run('node "'+script.replaceAll('\\','/')+'"');
+  assert.equal(done.status,0,done.stderr);
+  assert.deepEqual(['apps/dist/x/.git','apps/node_modules/.cache/y/.git','apps/dist/old/.git'].map(name=>existsSync(join(root,name))),[false,false,true],done.stderr);
+  assert.match(done.stderr,/Moved apps\/dist\/x\/\.git to /);
+  // A leftover process could make such a file between two commands.
+  put(root,'apps/AGENTS.local.md','x');
+  const next=run('node --version');
+  assert.match(next.stderr,/New since the last command: apps\/AGENTS\.local\.md\./);
+  assert.equal(existsSync(join(root,'apps','AGENTS.local.md')),true);
+  assert.deepEqual(hidden(root,['apps/']).sort(),['apps/dist/old/.git']);
+});
+
 test('a desk keeps its rights when its worktree moves, and nothing at an old path inherits them',t=>{
   const {root,tree}=checkout(t),home=sandbox(t,'codex-'),id=thread(),around={open:[],shut:[]};
   const mine=(place,name)=>deskBranches(home,id,place)(name);
   noteBranches(home,id,tree);
-  git(tree,'branch','desk/later');
+  during(home,id,tree,()=>git(tree,'branch','desk/later'));
   const before=stateFolder(home,tree,desk),moved=join(dirname(tree),'elsewhere','work');
   mkdirSync(dirname(moved));
   git(root,'worktree','move',tree,moved);
@@ -186,8 +291,13 @@ test('the sandbox replaces the list of commands, not the mandate, the stage or t
   const count=()=>{asked++;return null};
   ask({command:'pnpm test'},{sandbox:count});
   assert.equal(asked,1);
-  ask({command:'git status'},{sandbox:count});
+  ask({command:'cat apps/a.js'},{sandbox:count});
   assert.equal(asked,1);
+  // Git can start what the files here name, so its reads go in as well. They
+  // stay reads: no Execution is needed, and without a sandbox they still run.
+  ask({command:'git status'},{sandbox:count});
+  assert.equal(asked,2);
+  for(const gap of [null,'x'])assert.equal(code({command:'git status'},{gap,changes:{moves:['Observation'],effects:['read']}}),'IA-LOBBY-METHOD-REQUIRED');
   const refused=ask({command:'pnpm build'},{gap:'the Codex program was not found'});
   assert.match(refused,/^IA-LOBBY-OPERATION-UNSUPPORTED.*exactly these.*pnpm test.*now the Codex program was not found\./);
   for(const command of ['git status','pnpm test'])assert.equal(code({command},{gap:'x'}),'IA-LOBBY-METHOD-REQUIRED',command);
@@ -211,8 +321,10 @@ test('the sandbox replaces the list of commands, not the mandate, the stage or t
   assert.match(publish({...out,stage:{actor:'e',status:'accept'}}),/IA-LOBBY-ASSIGNMENT/);
 });
 
-test('the guard hands a command to the sandbox, and the runner uses it once',async t=>{
-  const {root}=checkout(t),home=sandbox(t,'codex-'),id=thread(),kitRoot=sandbox(t,'kit-');
+for(const cross of [false,true])test('the guard hands a command to the sandbox, and the runner uses it once'+(cross?' across volumes':''),{skip:cross&&!process.env.IA_TEST_DESK_CHECKOUT_PARENT},async t=>{
+  const parent=cross?mkdtempSync(join(process.env.IA_TEST_DESK_CHECKOUT_PARENT,'ia-cross-volume-')):undefined;
+  if(parent)t.after(()=>rmSync(parent,{recursive:true,force:true,maxRetries:3}));
+  const {root}=checkout(t,parent),home=sandbox(t,'codex-'),id=thread(),kitRoot=sandbox(t,'kit-');
   standIn(t);
   put(root,'sandbox.js',behave([]));
   put(home,'ia-guard/enabled');
@@ -248,17 +360,23 @@ test('the guard hands a command to the sandbox, and the runner uses it once',asy
   // A patch could not add this file, so a command cannot either.
   assert.equal(existsSync(join(root,'apps','n','CLAUDE.md')),false);
   assert.match(first.stderr,/Moved apps\/n\/CLAUDE\.md to /);
-  const aside=join(stateFolder(home,root,desk),'set-aside');
-  assert.equal(readFileSync(join(aside,readdirSync(aside)[0],'apps','n','CLAUDE.md'),'utf8'),'x');
+  assert.equal(first.status,0,first.stderr);
+  const aside=cross?join(parent,readdirSync(parent).find(n=>n.startsWith('.ia-desk-set-aside-'))):join(stateFolder(home,root,desk),'set-aside');
+  const saved=cross?aside:join(aside,readdirSync(aside)[0]);
+  assert.equal(readFileSync(join(saved,'apps','n','CLAUDE.md'),'utf8'),'x');
   const second=start();
   assert.equal(second.status,1);
   assert.match(second.stderr,/was used before/);
 
-  // A plain read stays as it is.
-  assert.equal((await ask('git status')).updatedInput,undefined);
+  // A plain read stays as it is, except one of Git.
+  assert.equal((await ask('cat apps/a.js')).updatedInput,undefined);
+  const status=await ask('git status');
+  assert.match(status.updatedInput.command,/codex-desk-shell\.mjs" [0-9a-f-]{36} .*# git status$/);
+  assert.match(status.additionalContext,/this read in the sandbox/);
   // Without the sandbox the exact list is back, and nothing is replaced.
   onlyPath(t);
   assert.match((await ask('pnpm build')).permissionDecisionReason,/IA-LOBBY-OPERATION-UNSUPPORTED.*Codex program was not found/);
+  assert.equal((await ask('git status')).updatedInput,undefined);
   const declared=await ask('node --version');
   assert.equal(declared.permissionDecision,undefined);
   assert.equal(declared.updatedInput,undefined);
@@ -330,6 +448,12 @@ test('the real sandbox of Codex holds a command to the desk',{skip:!process.env.
   for(const [what,path] of [...shut,...moves(tree),...main])assert.ok(seen.includes('shut '+what+' '+path)&&!seen.includes('open '+what+' '+path),what+' '+path+'\n'+seen);
   for(const [what,path] of open)assert.ok(seen.includes('open '+what+' '+path),what+' '+path+'\n'+seen);
   assert.match(seen,/key undefined/);
+  // What Git starts outside the sandbox stays closed, also in the desk's folders.
+  put(root,'apps/hooks/keep','x');
+  git(root,'config','core.hooksPath','apps/hooks');
+  git(root,'config','include.path','../apps/later.cfg');
+  const late=[['add',join(root,'apps','hooks','post-index-change')],['add',join(root,'apps','later.cfg')]],after=ask(root,late);
+  for(const [what,path] of late)assert.ok(after.includes('shut '+what+' '+path),path+'\n'+after);
   const glue=windows?'; ':' && ';
   const made=run(['git add apps','git commit -q -m "One change"','git switch -q -c desk/next','git commit -q --allow-empty -m "Two"'].join(glue));
   assert.equal(git(tree,'log','-1','--format=%s'),'Two',made.all);

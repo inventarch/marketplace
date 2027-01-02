@@ -36,6 +36,25 @@ export function shared(groups){
 // Folders that builds and tests write and Git ignores.
 export const outputs=new Set(['.nx','.turbo','.cache','.next','.vite','.parcel-cache','.svelte-kit','.output','dist','build','out','coverage','target',
   '__pycache__','.pytest_cache','.mypy_cache','.ruff_cache']);
+// kept() passes over the folders of builds, so that a large one costs little.
+// A new repository can hide there. This looks for nothing else, in the folders
+// that a command may write.
+export function hidden(root,places,limit=500000){
+  const found=new Set(),open=[...places];
+  let seen=0;
+  while(open.length){
+    const name=open.pop();
+    let list;
+    try{list=readdirSync(join(root,name),{withFileTypes:true})}catch{continue}
+    for(const item of list){
+      if(++seen>limit)throw Error('too many files');
+      const path=name+(name&&!name.endsWith('/')?'/':'')+item.name;
+      if(/^\.git$/i.test(item.name))found.add(path);
+      else if(item.isDirectory()&&item.name!=='node_modules')open.push(path);
+    }
+  }
+  return [...found];
+}
 // What must stay as it is inside the desk's own folders: reserved names, and
 // files that share their bytes with a file elsewhere.
 export function kept(root,entries,groups,limit=100000){

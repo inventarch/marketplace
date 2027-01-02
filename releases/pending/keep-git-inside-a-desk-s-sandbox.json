@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "patch",
+  "title": "Keep Git inside a desk's sandbox",
+  "summary": "A desk's Git reads now run in its sandbox. The hooks folder and the included settings files that Git uses stay closed for commands and patches, and publishing ignores hooks and address rules of the checkout. A new branch belongs only to the conversation whose command made it. On macOS, Node from nodejs.org now starts in the sandbox.",
+  "plugins": [
+    "ia"
+  ]
+}

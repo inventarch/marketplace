@@ -7,7 +7,8 @@ import {readBindings,selectBinding} from './binding.mjs';
 import {ledger} from './lifecycle.mjs';
 import {LobbyError,say} from './lobby-contract.mjs';
 import {one,refs,texts,participant,methodFor,matchesStageDesk,refusalCause} from './desk-evidence.mjs';
-import {commandKind} from './codex-shell.mjs';
+import {commandKind,gitRead} from './codex-shell.mjs';
+import {closedByGit} from './git-settings.mjs';
 import {owned} from './desk-files.mjs';
 import {lockedKitId,lockedKitRows} from './kit.mjs';
 
@@ -255,9 +256,12 @@ export function refusal(event,selection,record){
     command=plain?commandKind(input.command,root,event.cwd,p.commands):undefined;
     // Its text cannot show what a command does, so everything but a plain read
     // runs in a sandbox made for this desk. The list counts only without one.
-    const gap=command==='read'?'':!plain?'the guard cannot read this call':!record.peer&&escape(relative(root,event.cwd))?'it starts outside this repository':
+    // Git's reads go there too, because Git starts what a repository's settings
+    // name. They stay reads for the mandate, and without a sandbox they run as
+    // they are.
+    const gap=command==='read'&&!gitRead(input.command)?'':!plain?'the guard cannot read this call':!record.peer&&escape(relative(root,event.cwd))?'it starts outside this repository':
       record.sandbox?record.sandbox():'its state is unknown here';
-    if(gap===null)command='sandboxed';
+    if(gap===null&&command!=='read')command='sandboxed';
     if(!command)return say('IA-LOBBY-OPERATION-UNSUPPORTED','The guard cannot verify this command. For '+p.desk+' it allows one plain read from its root, inside the repository (git status, git diff, rg, Get-Content, cat and similar), without pipes, chaining, redirection or variables'+
       (p.commands?.length?', and exactly these from its root: '+p.commands.join('; ')+'.':'.')+' Any other command needs the desk\'s own sandbox, and now '+gap+'. CODEX.md explains it.');
   }
@@ -279,6 +283,12 @@ export function refusal(event,selection,record){
     if(!targets)return say('IA-LOBBY-ARGUMENTS','Unverified patch format.');
     // It names the desk's own commands and the default desk.
     if(targets.some(target=>/(?:^|[\\/])desks\.json$/i.test(target)))return say('IA-LOBBY-COVERAGE','A desk cannot change a desk declaration. The workspace owner does that.');
+    let closed;
+    try{closed=closedByGit(root)}catch(error){return say('IA-LOBBY-COVERAGE','The Git settings of this checkout cannot be read, so no patch is checked against them: '+error.message+'.')}
+    // macOS finds a file under any spelling of its case. Windows is the same, and its relative() knows.
+    const fold=path=>process.platform==='darwin'?path.toLowerCase():path;
+    if(targets.some(target=>closed.some(place=>!escape(relative(fold(place),fold(resolve(record.peer?root:event.cwd,target)))))))
+      return say('IA-LOBBY-COVERAGE','A desk cannot change the hooks or the included settings files that Git uses here. Git would run them outside the sandbox.');
     if(!targets.every(target=>{
       if(!record.peer)return covered(root,event.cwd,target,p.covers);
       const absolute=target.split(sep).join('/');

@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {delimiter,dirname,join} from 'node:path';
 import {program,windows} from '../../scripts/lib/codex-program.mjs';
+import {watchBranches} from '../../scripts/lib/desk-git.mjs';
 import {sandbox} from './fixtures.mjs';
 
 export function put(root,name,text=''){
@@ -36,6 +37,14 @@ export function checkout(t,within){
   git(root,'branch','colleague');
   git(root,'worktree','add','-q','-b','desk/work',tree);
   return {root,tree};
+}
+// What the runner does around a command of this conversation.
+export function during(home,thread,root,work){
+  // Two runs in one millisecond count as at the same time.
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,3);
+  const end=watchBranches(home,thread,root);
+  work();
+  return end();
 }
 // Each variable gets its first value back after the test.
 const first={...process.env},value=name=>first[Object.keys(first).find(key=>key.toUpperCase()===name.toUpperCase())];

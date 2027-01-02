@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {appendFileSync,readFileSync} from 'node:fs';
+import {appendFileSync,chmodSync,existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {origin,publish} from '../scripts/lib/codex-publish.mjs';
 import {noteBranches} from '../scripts/lib/desk-git.mjs';
 import {sandbox} from './helpers/fixtures.mjs';
-import {git,put} from './helpers/desk.mjs';
+import {during,git,put} from './helpers/desk.mjs';
 import {lobbyFixture} from './helpers/lobby.mjs';
 
 // A bare repository stands in for GitHub, and "hub" for the GitHub CLI.
@@ -31,13 +31,14 @@ function project(t){
     return pulls.at(-1);
   }};
   const go=more=>publish({home,thread:'t',root,covers:[['apps/']],title:'A change',hub,...more});
-  return {root,home,there,pulls,sent,commit,go,on:name=>git(there,'rev-parse','--verify','-q','refs/heads/'+name),refused:(want,more)=>assert.rejects(go(more),error=>error.code==='IA-LOBBY-PUBLISH'&&want.test(error.message)||assert.fail(error.message))};
+  const make=(...name)=>during(home,'t',root,()=>git(root,'switch','-q','-c',...name));
+  return {root,home,there,pulls,sent,commit,go,make,on:name=>git(there,'rev-parse','--verify','-q','refs/heads/'+name),refused:(want,more)=>assert.rejects(go(more),error=>error.code==='IA-LOBBY-PUBLISH'&&want.test(error.message)||assert.fail(error.message))};
 }
 
 test('a desk pushes its own branch and opens one pull request',async t=>{
-  const {root,home,pulls,sent,commit,go,on}=project(t);
+  const {root,home,pulls,sent,commit,go,on,make}=project(t);
   noteBranches(home,'t',root);
-  git(root,'switch','-q','-c','desk/change');
+  make('desk/change');
   commit('apps/a.txt');
   // A hook of the checkout takes no part.
   put(root,'.git/hooks/pre-push','#!/bin/sh\nexit 1\n');
@@ -53,13 +54,13 @@ test('a desk pushes its own branch and opens one pull request',async t=>{
 });
 
 test('nothing outside the desk, the repository or the branch is published',async t=>{
-  const {root,home,pulls,commit,on,refused,go}=project(t);
+  const {root,home,pulls,commit,on,refused,go,make}=project(t);
   await refused(/is on main, which others build on/);
   noteBranches(home,'t',root);
   git(root,'switch','-q','colleague');
   commit('apps/a.txt');
-  await refused(/was here before this conversation/);
-  git(root,'switch','-q','-c','desk/change','main');
+  await refused(/is not this conversation's/);
+  make('desk/change','main');
   await refused(/no commit of its own/);
   commit('web/b.txt','2');
   await refused(/outside the desk: web\/b\.txt/);
@@ -83,7 +84,7 @@ test('nothing outside the desk, the repository or the branch is published',async
   assert.equal(pulls.length,0);
   assert.throws(()=>on('desk/change'));
   // A copy of main that holds the change would hide it.
-  git(root,'switch','-q','-c','desk/hidden','main');
+  make('desk/hidden','main');
   commit('web/b.txt','3');
   const old=git(root,'rev-parse','origin/main');
   git(root,'update-ref','refs/remotes/origin/main','HEAD');
@@ -95,16 +96,36 @@ test('nothing outside the desk, the repository or the branch is published',async
   const hub=join(root,'..','hub.git');
   git(hub,'update-ref','refs/heads/main',git(hub,'-c','user.name=T','-c','user.email=t@example.com','commit-tree','-p','main','-m','Later','main^{tree}'));
   // A name that is taken on GitHub, and history that was rewritten.
-  git(root,'switch','-q','-c','taken');
+  make('taken');
   commit('apps/a.txt');
   git(join(root,'..','hub.git'),'branch','taken','main');
   await refused(/did not make/);
-  git(root,'switch','-q','-c','desk/again');
+  make('desk/again');
   await go();
   const before=on('desk/again');
   git(root,'commit','-q','--amend','-m','Rewritten');
   await refused(/push was refused/);
   assert.equal(on('desk/again'),before);
+});
+
+test('no hook and no address rule of the checkout takes part in publishing',async t=>{
+  const {root,home,commit,go,on,make,there,refused}=project(t),ran=join(home,'ran');
+  noteBranches(home,'t',root);
+  make('desk/change');
+  commit('apps/a.txt');
+  // Made outside, as a person would. Git starts it for each change of a ref.
+  const hook=put(root,'apps/hooks/reference-transaction','#!/bin/sh\necho ran >> "'+ran.replaceAll('\\','/')+'"\n');
+  chmodSync(hook,0o755);
+  git(root,'config','core.hooksPath','apps/hooks');
+  // A shorter rule loses against the whole address, for a fetch and for a push.
+  const wrong=join(root,'..','wrong'),place=join(root,'..');
+  put(root,'apps/rules.cfg','[url '+JSON.stringify(wrong)+']\n\tinsteadOf = '+JSON.stringify(place)+'\n\tpushInsteadOf = '+JSON.stringify(place)+'\n');
+  git(root,'config','include.path','../apps/rules.cfg');
+  assert.equal((await go()).pushed,true);
+  assert.equal(on('desk/change'),git(root,'rev-parse','HEAD'));
+  assert.equal(existsSync(ran),false);
+  put(root,'apps/rules.cfg','[url '+JSON.stringify(wrong)+']\n\tpushInsteadOf = '+JSON.stringify(there)+'\n');
+  await refused(/sends .* to another address/);
 });
 
 test('only one plain GitHub address counts as the origin',t=>{

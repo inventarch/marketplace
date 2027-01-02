@@ -63,17 +63,19 @@ Pipes, chaining, redirection, variables, unknown options and paths outside the r
 
 ### The desk's sandbox
 
-The text of a command cannot show what it does. So the guard starts every command that is not a plain read in Codex's own sandbox. It makes the permissions for each command from the desk and the checkout. Nobody keeps a list or changes `config.toml`, and a conversation with full access gets the same sandbox.
+The text of a command cannot show what it does. So the guard starts every command that is not a plain read in Codex's own sandbox. Git's plain reads, such as `git status`, go there too, because Git starts programs that a repository's settings and hooks name. They count as reading, and where the sandbox does not work they run as before. It makes the permissions for each command from the desk and the checkout. Nobody keeps a list or changes `config.toml`, and a conversation with full access gets the same sandbox.
 
 A command can:
 
 - read the repository, the system folders and the program folders in `PATH` outside the home folder;
 - change the files that a patch of this desk could change, build output that Git ignores (`dist`, `build`, `coverage`, `.nx` and similar) and a home folder of its own inside the Git folder;
-- commit on the branch that the conversation started on, or on a new one.
+- commit on the branch that the conversation started on, or on one that its own commands made.
 
 The permissions belong to the checkout itself, not to its path. A worktree can lie anywhere and can move: it must point to its repository, and the repository must list it. A copy of a worktree, or a folder whose `.git` file names another repository, gets no sandbox. A different repository or worktree at an old path starts with nothing: no branch of the conversation, no earlier test of the sandbox.
 
-It cannot reach the internet, other repositories, the person's home folder or any sign-in. Of the environment it gets only a short list of system variables. It cannot change other branches, tags, Git's settings or hooks, installed packages, or the reserved names that a patch cannot change. A file with such a name that a command makes in the desk's folders is moved to `ia-guard/desks` in the Codex home and reported.
+It cannot reach the internet, other repositories, the person's home folder or any sign-in. Of the environment it gets only a short list of system variables. It cannot change other branches, tags, Git's settings or hooks, installed packages, or the reserved names that a patch cannot change. The hooks folder that `core.hooksPath` names and every settings file that `include.path` or `includeIf` names stay closed as well, for commands and for patches, also when they lie in the desk's folders or do not exist yet. A file with such a name that a command makes in the desk's folders is moved to `ia-guard/desks` in the Codex home and reported. When that is another drive, it goes beside the checkout. If it cannot be moved, the run ends with an error. A `.git` that a command makes among build files is moved out too.
+
+A new branch belongs to the conversation whose command made it. A branch that someone makes in a terminal, or that another conversation makes, stays closed. To work on one, start a conversation on it. When commands of two conversations run in one repository at the same time, a worktree keeps the new branch that it is on, and any other new branch belongs to nobody.
 
 Before a desk's first command, and once a day, the guard tests the sandbox: it tries to read closed files, to write outside the desk, to use the sign-ins of `gh` and the system, and to reach the internet. If one of these works, if Codex is missing, or if Codex already runs the conversation in a sandbox of its own, the two kinds of command above remain, and the refusal names the gap.
 
@@ -90,6 +92,7 @@ Limits to know:
 - On Windows, esbuild and some other tools list every folder above the project. For a project with esbuild, those folders open for reading and everything in them is closed by name. A file that appears there while a command runs can be read by it. This does not happen for a project in the home folder, where esbuild then fails.
 - A command can write loose objects in the shared Git folder. `ia_lobby_publish` verifies its commits before it pushes. Keep `main` protected on GitHub.
 - With more than 300 branches of other people, only the first 300 are locked, those in use first. Publishing checks the branch in any case.
+- A process that keeps running after its command can still prepare something for a Git that runs outside the sandbox, such as one in an editor or a terminal.
 - Tried with Codex 0.180.0 on Windows. On macOS and Linux the same test decides.
 
 ### Desks, methods and handoffs
