@@ -975,6 +975,22 @@
     choice "A. The guard accepts text that common shells split alike, a closed list of read programs and options, and paths inside the repository. The desk declaration lists other commands exactly, and they need Execution. It may also name a default desk for objectives that match nothing else. A method rule whose activation is undecided counts as in force and is named at each step. No desk can patch a desk declaration. The owner drafts an engineering desk with scripts/desk.mjs --engineering and pins an edited lobby registry again with scripts/lobby-repair.mjs --confirm-registry. Both need a typed answer in a terminal. When the workspace lock differs from the bundled or newest home kit, the server can lend the door a temporary copy of the locked version already in the IA home. The guard still verifies its archive."
     rationale "ia init grants nothing, the guard refused every shell, an objective had to name its desk, and a method with conditional rules could never patch. So no workspace could do ordinary work without lifting the guard. The owner chose A on 2026-12-30. A declared test runs repository code that the desk can change, so the host's sandbox still bounds what it does. This changes the blanket shell restriction in CODEX.md. The authorization requirement in public-lobby-bootstrap still holds."
 
+@decision public-lobby-start
+  meaning
+    says "A conversation that starts in the private lobby folder can work in every attached repository that the person names, one after another, under that repository's rules."
+  work
+    title "Work in the repositories from the lobby folder"
+    status open
+    owner "InventArch maintainers"
+    start "2026-12-31"
+    source "docs/decisions.md"
+  decision
+    question "Can the owner's private agent stay in the lobby folder and still work in the attached repositories?"
+    options ["A the lobby folder is a start like any attached repository", "B it only receives handoffs, as before", "C it works everywhere without a selection"]
+    decider "The merge of the pull request that adds this record, reviewed by a code owner"
+    choice "A. In the lobby folder, the list of every project is in reach. A repository still needs the person's own word, and its session, desk and permissions apply after the selection. Work that names no repository stays in the lobby folder. A name that two projects use for different repositories selects neither. The lobby folder is never a destination for a conversation that starts elsewhere. Without confirmed IDs nothing changes."
+    rationale "The owner described this on 2026-12-31: the private agent stays in the lobby and does the work itself or delegates it, without another chat. Until now the lobby folder counted as an unrelated project, so the agent had to start in an attached repository. The projects of the list group repositories for conversations that start in one of them. They do not separate the owner from their own repositories."
+
 @decision public-repository-identity
   meaning
     says "A repository in the Personal Lobby is known by a stable ID that its owner confirms. A path only finds a checkout. Each step takes its permissions from the selected destination."

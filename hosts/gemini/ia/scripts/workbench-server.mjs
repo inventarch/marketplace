@@ -387,6 +387,7 @@ export async function start(host,home){
         if(action==='verify')answer=verify(home,sessionKey,input.threadId,Date.now(),state);
         else{
           const saved=lookup(home,sessionKey);
+          if(input.personalLobby&&state?.start)throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','This conversation already runs in the personal lobby.');
           if(input.personalLobby&&(!saved||saved.code==='IA-LOBBY-DESTINATION-UNRESOLVED'||saved.target===authorize(cwd)))
             throw new LobbyError('IA-LOBBY-HANDOFF-SELECTION','First select another attached repository for this task. The guard uses that selection to validate a personal handoff.');
           const target=routes.current(sessionKey);
@@ -405,7 +406,8 @@ export async function start(host,home){
       }
       const trusted=authorize(cwd);
       if(!trusted)throw Error('Select a trusted project in the host');
-      if(tracked&&lobby.snapshot()&&!lookup(home,sessionKey))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
+      const lobbied=tracked&&lobby.snapshot();
+      if(lobbied&&!lobbied.start&&!lookup(home,sessionKey))throw new LobbyError('IA-LOBBY-DESTINATION-UNRESOLVED','No destination is selected in this conversation.');
       if(tracked&&registry(home,cwd,authorize).broken)throw new LobbyError('IA-LOBBY-REGISTRY','A lobby is configured, but its registry does not verify.');
       const destination=tracked&&routes.current(sessionKey);
       const selection=destination||boundary(cwd,trusted);

@@ -1,0 +1,9 @@
+{
+  "format": "inventarch-marketplace.release-note.v1",
+  "bump": "minor",
+  "title": "Work in repositories from the lobby folder",
+  "summary": "In Codex, a conversation that starts in the owner's private lobby folder can now select the attached repositories, one after another, and work in each under its own rules. The person still has to name each repository. Work that names none stays in the lobby folder. This needs the one-time `scripts/lobby-repair.mjs --confirm-registry`.",
+  "plugins": [
+    "ia"
+  ]
+}

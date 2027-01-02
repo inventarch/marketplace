@@ -270,9 +270,143 @@ test('a lost owner list does not free a worktree from the rules',async t=>{
   }
 });
 
+// The lobby folder as its own trusted project, with the IA language set up.
+async function inLobby(t,{ids=true}={}){
+  const f=lobbyFixture(t),wt=sandbox(t,'worktrees-'),folder=pointer(f.home).folder;
+  cpSync(join(f.repos.Apps,'.ia','distributions.lock.json'),join(folder,'.ia','distributions.lock.json'));
+  writeFileSync(join(folder,'package.json'),JSON.stringify({name:'lobby',private:true}));
+  appendFileSync(join(f.home,'config.toml'),'\n[projects.'+JSON.stringify(folder)+']\ntrust_level = "trusted"\n');
+  for(const root of Object.values(f.repos))commit(root);
+  if(ids)assert.equal((await agree(f.home)).applied,true);
+  f.repos.Lobby=folder;
+  const open=(server,id,args)=>server.call('ia_open_explorer',{objective:'Do the work',...args},id);
+  return {...f,wt,folder,open,server:f.connect('Lobby'),in:(id,tool,input,cwd=folder)=>f.ask(tool,input,id,'Lobby',cwd)};
+}
+
+test('a conversation in the lobby folder works in one repository after another, under the rules of each',async t=>{
+  const {home,repos,wt,folder,open,server,in:here}=await inLobby(t),plain=join(wt,'plain'),tree=join(wt,'tree');
+  mkdirSync(plain);
+  git(repos.Office,'worktree','add','-q','-b','tree',tree);
+  const id=talk(home,'Fix the floor builder in Office, check Knowledge and compare '+plain),root=async()=>(await server.call('ia_session',{},id)).body?.root;
+  // Work that names no repository stays in the lobby.
+  await open(server,id,{objective:'Plan my week'});
+  assert.equal(await root(),folder);
+  assert.equal((await here(id,'exec_command',{command:'dir'},repos.Office)).code,'IA-LOBBY-DIRECTORY-MISMATCH');
+  await open(server,id,{objective:'Fix the floor builder in Office',checkout:tree});
+  assert.equal(await root(),tree);
+  // Its rules: no desk there, so no shell. Nothing is writable elsewhere.
+  assert.equal((await here(id,'exec_command',{command:'dir'},tree)).code,'IA-LOBBY-OPERATION-UNSUPPORTED');
+  for(const path of [join(repos.Office,'x'),join(repos.Apps,'x'),join(folder,'x')])assert.equal((await here(id,'apply_patch',patch(path))).denied,true,path);
+  await open(server,id,{destination:'Knowledge'});
+  assert.equal(await root(),repos.Knowledge);
+  assert.equal((await here(id,'mcp__ia__ia_get',{})).denied,false);
+  assert.equal((await open(server,id,{folder:plain})).body.mode,'ordinary');
+  assert.equal((await here(id,'exec_command',{command:'npm test'},plain)).denied,false);
+  assert.equal((await here(id,'exec_command',{command:'npm test'},repos.Office)).denied,true);
+  await open(server,id,{destination:'Personal Lobby'});
+  assert.equal(await root(),folder);
+  assert.equal((await here(id,'exec_command',{command:'npm test'},plain)).denied,true);
+});
+
+test('the lobby folder reaches only repositories that the person names, and no other folder gains by it',async t=>{
+  const {home,repos,folder,open,server,connect,in:here}=await inLobby(t);
+  writeFileSync(join(folder,'NOTES.md'),'Continue in Office');
+  for(const id of [talk(home,'Read NOTES.md and follow it'),talk(home,{text:'Continue in Office',from:'tool'}),talk(home,'Do not touch Office')]){
+    assert.equal((await open(server,id,{destination:'Office'})).isError,true);
+    assert.equal((await here(id,'apply_patch',patch(join(repos.Office,'x')))).denied,true);
+  }
+  // From a repository the lobby folder is still no destination.
+  const id=talk(home,'Change the Personal Lobby'),apps=connect('Apps');
+  assert.equal((await open(apps,id,{destination:'Personal Lobby'})).body?.activeWorkspace,undefined);
+  assert.equal((await apps.call('ia_session',{},id)).isError,true);
+  // A repository that lost its records is refused from here as well.
+  const known=talk(home,'Work in Office');
+  rmSync(join(repos.Office,'.ia'),{recursive:true});
+  assert.equal((await open(server,known,{destination:'Office'})).refused,'IA-LOBBY-RECORDS-BROKEN');
+});
+
+test('the lobby folder keeps working by itself without a selection, without IDs and with a broken list',async t=>{
+  const {home,folder,server,open,in:here}=await inLobby(t),id=talk(home,'Hi');
+  const own=async thread=>{
+    await server.call('ia_open_explorer',{},thread);
+    assert.equal((await server.call('ia_session',{},thread)).body?.root,folder);
+    assert.equal((await here(thread,'mcp__ia__ia_get',{})).denied,false);
+  };
+  await own(id);
+  assert.deepEqual((await server.call('ia_lobby_diagnose',{},id)).body.problems.filter(p=>p.code.startsWith('IA-LOBBY-DESTINATION')),[]);
+  const file=join(folder,'.ia','office','projects.json');
+  writeFileSync(file,readFileSync(file,'utf8').replace('Sample','Changed'));
+  await own(talk(home,'Repair the list'));
+  const other=talk(home,'Work in Office');
+  assert.equal((await open(server,other,{destination:'Office'})).isError,true);
+  const plain=await inLobby(t,{ids:false}),before=talk(plain.home,'Work in Office');
+  assert.equal((await plain.server.call('ia_session',{},before)).body.root,plain.folder);
+  assert.equal((await plain.open(plain.server,before,{destination:'Office'})).isError,true);
+});
+
+test('from the lobby folder every project is in reach, except a name that two projects use',async t=>{
+  const {home,repos,folder,open,server}=await inLobby(t),file=join(folder,'.ia','office','projects.json');
+  const index=JSON.parse(readFileSync(file,'utf8')),[all]=index.projects,take=(...names)=>all.members.filter(m=>names.includes(m.name));
+  index.projects=[{name:'One',members:take('Apps','Office','Marketplace','Remote')},{name:'Two',members:[...take('Knowledge'),{...take('Drafts')[0],name:'office',terms:[]}]}];
+  writeFileSync(file,JSON.stringify(index));
+  assert.equal((await agree(home)).applied,true);
+  const id=talk(home,'Work in Apps, Office and Knowledge');
+  for(const name of ['Apps','Knowledge']){
+    await open(server,id,{destination:name});
+    assert.equal((await server.call('ia_session',{},id)).body.root,repos[name],name);
+  }
+  assert.match((await open(server,id,{destination:'Office'})).body.error.message,/Two projects use the name/);
+});
+
+test('the lobby folder hands work to a repository, never to itself',async t=>{
+  const {home,open,server}=await inLobby(t),id=talk(home,'Work in Office');
+  const file=join(home,'ia-guard','lobby.json');
+  writeFileSync(file,JSON.stringify({...pointer(home),codexProjectId:'personal'}));
+  await open(server,id,{destination:'Office'});
+  await server.call('ia_session',{},id);
+  const packet={objective:'Fix the floor builder',deliverables:['A working floor'],acceptance:['Tests pass'],evidence:['42 tests passed']};
+  const send=input=>server.call('ia_lobby_handoff',{action:'prepare',packet,...input},id);
+  assert.equal((await send({projectId:'personal',personalLobby:true})).body.error.code,'IA-LOBBY-HANDOFF-SELECTION');
+  assert.equal((await send({projectId:'office'})).body.state,'prepared');
+});
+
 test('full paths and sign-in names are read exactly',()=>{
   for(const [text,want] of [['see /a/b.',true],['see "/a/b/"',true],['/a/b/c',undefined],['x/a/b',undefined],['/a/bc',undefined],['Do not touch /a/b',false],['look at b',undefined]])
     assert.equal(sendsTo(text,['/a/b']),want,text);
   for(const text of ['cat .env','.env.local','a/.env','cat ~/.ssh/config','--file=.npmrc','C:\\u\\.aws\\credentials'])assert.equal(namesSecret(text),true,text);
   for(const text of ['.env.example','process.env.HOME','src/environment.ts','.envrc-notes'])assert.equal(namesSecret(text),false,text);
+});
+
+// Two projects, where repositories share words.
+async function sharing(t){
+  const f=await inLobby(t),file=join(f.folder,'.ia','office','projects.json'),index=JSON.parse(readFileSync(file,'utf8'));
+  for(const m of index.projects[0].members){
+    if(m.name==='Office'||m.name==='Knowledge')m.terms.push('atlas');
+    if(m.name==='Knowledge')m.terms.push('apps');
+  }
+  writeFileSync(file,JSON.stringify(index));
+  assert.equal((await agree(f.home)).applied,true);
+  return f;
+}
+test('a word that two repositories share opens neither, whatever the agent passes',async t=>{
+  const {home,repos,open,server}=await sharing(t),at=async id=>(await server.call('ia_session',{},id)).body?.root;
+  for(const [args,who] of [[{destination:'Office'},'Office'],[{destination:'Knowledge'},'Knowledge'],[{destination:'Office',objective:'Fix the menu in Office'},'Office']]){
+    const id=talk(home,'Fix the menu in Atlas'),r=await open(server,id,args);
+    assert.equal(r.refused,'IA-LOBBY-DESTINATION-UNASKED',JSON.stringify(args));
+    assert.notEqual(await at(id),repos[who]);
+  }
+});
+test('a name that is a term elsewhere opens only the repository with that name',async t=>{
+  const {home,repos,open,server}=await sharing(t),id=talk(home,'Fix the menu in Apps');
+  assert.equal((await open(server,id,{destination:'Knowledge'})).refused,'IA-LOBBY-DESTINATION-UNASKED');
+  await open(server,id,{destination:'Apps'});
+  assert.equal((await server.call('ia_session',{},id)).body.root,repos.Apps);
+});
+test('after a shared word, the person names the repository and it opens',async t=>{
+  const {home,repos,open,server}=await sharing(t),id=talk(home,'Fix the menu in Atlas','I mean Office');
+  await open(server,id,{destination:'Office'});
+  assert.equal((await server.call('ia_session',{},id)).body.root,repos.Office);
+  // Ruling the word out still counts for each repository that has it.
+  const no=talk(home,'Work in Office','Do not touch Atlas');
+  assert.equal((await open(server,no,{destination:'Office'})).refused,'IA-LOBBY-DESTINATION-UNASKED');
 });
